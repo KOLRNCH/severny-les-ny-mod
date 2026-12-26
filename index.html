@@ -61273,13 +61273,15 @@ vec3 cameraScatter(vec2 uv,vec2 grain,float streak,float grit${phoneLayout ? "" 
 
       const mbStarGroup = new T2.Group();
       mbStarGroup.name = "Mercedes W124 chrome hood star";
-      // Mounted at the visible hood nose crest (z = -1.96 — still 0.90m IN FRONT of the windshield & wipers!)
-      mbStarGroup.position.set(centre, 0.840, -1.96);
+      // Mounted on hood crest (z = -2.06, realistic ~92mm OEM W124 scale — 35% smaller, full ring clears tinsel!)
+      mbStarGroup.position.set(centre, 0.840, -2.06);
+      mbStarGroup.scale.setScalar(0.68);
       mbStarGroup.visible = window.__getActiveCar?.()?.id === "w124";
       shell.add(mbStarGroup);
 
       // 1) Sculpted waisted chrome spring-mount pedestal stem + stepped circular base collar
       const stemPts = [
+        new T2.Vector2(0.034, -0.038),
         new T2.Vector2(0.032, 0.000),
         new T2.Vector2(0.030, 0.008),
         new T2.Vector2(0.020, 0.015),
@@ -61354,8 +61356,8 @@ vec3 cameraScatter(vec2 uv,vec2 grain,float streak,float grit${phoneLayout ? "" 
       for (let i = 0; i <= 256; i += 8) for (let j of [0, 4, 12, 24, 32, 44, 50, 56])
         anchors.push(V().fromBufferAttribute(attr, i * 57 + j));
       const starAnchors = [
-        V(centre, 0.840, -1.96),
-        V(centre, 0.840 + ringCY + ringR + 0.008, -1.96)
+        V(centre, 0.814, -2.06),
+        V(centre, 0.840 + 0.68 * (ringCY + ringR + 0.008), -2.06)
       ];
       return function renderBonnet(peek2) {
         region.set(0, 0);
