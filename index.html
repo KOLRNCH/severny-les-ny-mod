@@ -1297,6 +1297,22 @@ html body.north.home:not(.driverPage) #intro h1[dir]{
  .north #padMethods button{font-size:12px;padding:6px}
 }
 
+.north #shiftKeys{font:400 14px/1.35 var(--ui);color:var(--text);margin:16px 0 12px;letter-spacing:0;border-top:1px solid #ffffff1a;padding-top:10px}
+.north #shiftKeys>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.north #shiftKeys strong{font-weight:500}
+.north #shiftKeys button{font:450 13px/1.25 var(--ui);letter-spacing:0;min-height:32px;height:auto;text-transform:none;text-shadow:none;background:none;border:0;box-shadow:none;padding:6px;color:#c5ccd6}
+.north #shiftKeys #shiftReset{font-size:12px;padding-inline:0;color:#b9c3cf}
+.north #shiftKeys .shiftPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 9px}
+.north #shiftKeys .shiftPair button{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;min-height:46px;color:#f1f3f6;text-align:start;overflow-wrap:anywhere;border-radius:8px;border:1px solid #ffffff14;background:#ffffff09}
+.north #shiftKeys .shiftPair svg{margin-inline-start:auto;width:13px;height:13px;flex-shrink:0;fill:none;stroke:#abb4c1;stroke-width:1.35;stroke-linejoin:round}
+.north #shiftKeys .shiftPair button:is(:hover,:focus-visible,[aria-pressed=true]) svg{stroke:#ffbf85}
+.north #shiftKeys kbd{padding:4px 7px;border-radius:5px;border:1px solid #e4ecfa41;background:#b8c5d511;white-space:nowrap;color:#f8fbff;font:550 12px/1.25 var(--ui)}
+.north #shiftKeys .shiftPair button:is(:hover,:focus-visible,[aria-pressed=true]){background:#ffbf8512;border-color:#ffc48f80}
+.north #shiftKeys .shiftPair button[aria-pressed=true] kbd{background:#ffbf85;border-color:transparent;color:#211b14}
+.north #shiftKeys #shiftReset:hover{color:white;text-decoration:underline}
+.north #shiftHelp{font:400 13px/1.5 var(--ui);margin:0;color:#bec8d5;white-space:pre-wrap}
+.north #shiftHelp.warn{color:#ffbc92}
+@media (max-width:460px){.north #shiftKeys .shiftPair{grid-template-columns:1fr}}
 /* Touch presentation of the same scenes. The game surface, HUD and pedals
    remain independent of menu scrolling and the on-screen keyboard. */
 .handheld body.north{
@@ -1705,6 +1721,115 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
 /* Shared screen space for the five controls. Keep the top controls,
    browser edges, home indicator and editor tools clear at all times. */
 .handheld .north{--touchTop:158px}
+/* One switch shared by the start screen and pause menu. */
+.north #intro #driveModes{
+ position:fixed;right:var(--gutter);top:calc(clamp(16px,4.2vh,46px) + 60px);z-index:5;
+ width:max-content;max-width:calc(100% - var(--gutter) * 2);text-align:start;
+ border:1px solid #fff3;border-radius:13px;
+ background:linear-gradient(112deg,#121517c7,#08090b9e);
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;
+ pointer-events:auto;text-shadow:none;color:#f6f7fa;letter-spacing:normal
+}
+.north:not(.home) #driveModes,.north.driverPage #driveModes{display:none!important}
+.north #intro #driveModes :is(#homeShift,#wheelNotice){
+ display:flex;align-items:center;justify-content:flex-start;position:static;gap:14px;
+ font:500 16px/1.26 var(--ui);text-align:start;white-space:normal;
+ color:#f6f7fa;width:100%;max-width:none;height:auto;padding:14px 17px;border:none;
+ background:none;border-radius:0;box-shadow:none;backdrop-filter:none;letter-spacing:0;
+ -webkit-backdrop-filter:none;cursor:pointer
+}
+.north #intro #driveModes :is(#homeShift,#wheelNotice):is(:hover,:focus-visible){background:#ffffff0e}
+.north #intro #driveModes :is(#homeShift,#wheelNotice):focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.north #intro #driveModes #wheelNotice{padding-block:11px;border-top:1px solid #ffffff21;color:#e3e4ea}
+.north #intro #driveModes #wheelNotice small{display:none}
+.north #intro #driveModes #wheelNotice strong span{position:static;clip-path:none;overflow:visible;width:auto;height:auto}
+.north #intro #driveModes #wheelNotice strong{font:450 15px/1.35 var(--ui)}
+.north #intro #driveModes #wheelNotice .wcArrow{display:block;width:17px;margin-inline: auto 7px}
+.north #intro #driveModes #wheelNotice .wcIcon,.north #homeShift svg{
+ display:block;width:25px;height:25px;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round
+}
+.north #homeShift strong,.north #homeShift small{display:flex;align-items:center;gap:9px;font-weight:510}
+.north #homeShift em{
+ padding:3px 6px;border-radius:5px;color:#ffad98;background:#ff785922;
+ font:600 10px/1.2 var(--ui);text-transform:uppercase;letter-spacing:.065em
+}
+.north #homeShift small{font-size:13px;gap:6px;color:#c5c6cb;margin-top:6px;font-weight:420}
+.north #homeShift kbd{
+ display:inline-flex;align-items:center;justify-content:center;direction:ltr;
+ padding:2px 6px;font:500 12px/1.18 var(--ui);border-radius:5px;background:#ffffff0a;
+ border:1px solid #ffffff3d;color:#eee;white-space:nowrap;letter-spacing:0
+}
+.north #homeShift kbd+kbd{margin-inline-start:6px}
+.north #homeShift i{display:block;position:relative;width:32px;height:18px;border-radius:20px;flex:none;background:#ffffff35;margin-inline-start:auto}
+.north #homeShift i::before{content:'';position:absolute;inset:3px auto auto 3px;width:12px;height:12px;border-radius:50%;background:#fafafa;transition:transform .15s}
+.north #homeShift[aria-pressed=true] i{background:#ffbf85}
+.north #homeShift[aria-pressed=true] i::before{background:#231b13;transform:translateX(14px)}
+.north #homeShift[aria-pressed=true] svg{color:#ffca91}
+html:lang(ar) #driveModes{direction:rtl}
+.handheld .north #pause #quality #gearboxMode{
+ display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:40px;
+ background:none;border:none;border-top:1px solid var(--line);border-radius:0;
+ margin-top:9px;padding:4px 1px 0;color:#eef0f4;gap:9px;font:400 15px var(--ui);
+ text-align:start;white-space:normal
+}
+.handheld .north #quality #gearboxMode svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.5;fill:none;flex:none}
+.handheld .north #quality #gearboxMode small{margin-inline-start:auto;white-space:nowrap}
+.handheld .north #intro #driveModes{
+ top:var(--edgeT);left:50%;right:auto;transform:translateX(-50%);
+ max-width:calc(100vw - 2 * var(--phone-margin) - 340px)
+}
+.handheld .north #intro #driveModes #homeShift{padding:9px 12px;font-size:14px;gap:11px}
+.handheld .north #homeShift small{font-size:12px;margin-top:4px}
+.handheld .north #homeShift kbd{font-size:14px;padding:0 4px;min-width:19px}
+.handheld .north #homeShift em{font-size:9px}
+@media(max-width:730px){
+ .handheld body.north.home:not(.driverPage) #actions #full{width:44px;padding:0;justify-content:center}
+ .handheld body.north.home:not(.driverPage) #actions #full span{display:none}
+ .handheld .north #intro #driveModes{max-width:calc(100vw - 2 * var(--phone-margin) - 104px)}
+}
+@media(max-width:445px){
+ .handheld .north #intro #driveModes #homeShift{font-size:13px;padding:7px 10px;gap:7px}
+ .handheld .north #intro #driveModes #homeShift svg{display:none}
+ .handheld .north #intro #driveModes #homeShift strong{gap:5px}
+}
+@media(max-width:366px){
+ .handheld .north #intro #driveModes #homeShift{font-size:12px;padding:6px;gap:4px}
+ .handheld .north #homeShift small{font-size:11px;gap:3px}
+ .handheld .north #homeShift kbd{padding-inline:2px;min-width:16px}
+ .handheld .north #homeShift kbd+kbd{margin-inline-start:3px}
+ .handheld .north #homeShift em{font-size:8px;padding-inline:3px}
+}
+@media(orientation:landscape) and (max-height:430px) and (min-width:620px){
+ .handheld .north #pause #quality{padding-bottom:2px}
+ .handheld .north #pause #quality #gearboxMode{margin-top:5px;min-height:37px}
+}
+@media(max-height:570px),(max-width:770px){
+ html:not(.handheld) .north #intro #driveModes{top:clamp(16px,4.2vh,46px);right:auto;left:var(--gutter)}
+ html:not(.handheld) .north #intro #driveModes :is(#homeShift,#wheelNotice){padding:8px 11px;font-size:14px;gap:9px}
+ html:not(.handheld) .north #intro #driveModes #wheelNotice strong{font-size:13px}
+}
+@media(max-height:395px),(max-width:480px){
+ html:not(.handheld) .north #intro #driveModes{display:flex;max-width:calc(100% - 2 * var(--gutter) - 115px)}
+ html:not(.handheld) .north #intro #driveModes #wheelNotice{width:auto;border-top:0;border-inline-start:1px solid #fff2}
+ html:not(.handheld) .north #intro #driveModes #wheelNotice :is(span,.wcArrow),html:not(.handheld) .north #homeShift svg{display:none}
+}
+.north #pause #preferences button#gearboxMode{gap:12px}
+.north #gearboxMode small{font-size:13px;font-variant-numeric:tabular-nums;color:#c2c7d0}
+.north #gearboxMode i{display:block;width:32px;height:18px;border-radius:20px;position:relative;background:#ffffff25;flex:none}
+.north #gearboxMode i:after{content:'';position:absolute;inset:3px auto auto 3px;width:12px;height:12px;background:#ddd;border-radius:50%;transition:transform .15s}
+.north #gearboxMode[aria-pressed=true] i{background:#ffbf85}
+.north #gearboxMode[aria-pressed=true] i:after{transform:translateX(14px);background:#241c15}
+.north #gearboxMode[aria-pressed=true] :is(svg:first-child,small){color:#ffc991}
+.north #gearDial.manual:after{
+ content:'M';position:absolute;top:82%;left:50%;transform:translateX(-50%);
+ color:#ffcb98;letter-spacing:0;font:550 10px/1 var(--ui);text-shadow:0 1px 3px #000
+}
+.handheld .north #gearDial.manual:after{font-size:9px}
+.handheld .north.drive #touch button.shiftKey:not(.down),.handheld .north #touchEditor .shiftKey{
+ border-radius:14px;color:#f6f7fb;border-color:#e8f2ff63;
+ background:linear-gradient(180deg,#1c212980,#0e1219a6)
+}
+.handheld .north :is(#touchEditor,#touch) button.shiftKey svg{stroke-linecap:round;stroke-width:1.9}
 .handheld #touchArea{
  position:fixed;inset:calc(var(--edgeT) + var(--touchTop)) var(--edgeR) var(--edgeB) var(--edgeL);
  pointer-events:none;visibility:hidden
@@ -1741,7 +1866,19 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
 .handheld .north #touchEditor button.editKey[aria-pressed=true]{
  border-color:#ffd0a1;outline:1.5px solid #ffc78e;outline-offset:3px;box-shadow:0 0 24px #f7a96335;z-index:1
 }
-.handheld .north #touchEditor .editKey.moving{cursor:grabbing;background:#34251dea;opacity:1!important}
+.handheld .north #touchEditor:is(.dragging,.adjusting){background:transparent}
+#touchEditor:is(.dragging,.adjusting)::before{opacity:0}
+#touchEditor.dragging #touchTools{opacity:.09;pointer-events:none}
+#touchEditor.adjusting #touchTools{opacity:.36}
+#touchMeasure{
+ position:fixed;z-index:3;transform:translateX(-50%);pointer-events:none;
+ padding:4px 10px;border-radius:20px;background:#10141bed;border:1px solid #ffc48b66;
+ color:#ffcf9f;font:550 13px/1.1 var(--ui);font-variant-numeric:tabular-nums
+}
+@media(prefers-reduced-motion:no-preference){
+ #touchTools,#touchEditor::before{transition:opacity .14s ease}
+}
+.handheld .north #touchEditor .editKey.moving{cursor:grabbing;background:#34251d7a;opacity:1!important}
 .handheld .north #touchEditor .editKey span,.handheld .north.drive #touch.freeKeys button span{
  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25
 }
@@ -1870,6 +2007,26 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
  .touchAxis:not(.engaged) .axisFill{transition:height .1s ease-out,left .1s ease-out,width .1s ease-out}
 }
 
+/* A landscape tab can be much shorter than the physical screen. Use the
+   same bounds in the editor and in a race so saved placements still match. */
+@media(orientation:landscape) and (max-height:310px){
+ .handheld .north{--touchTop:clamp(94px,calc(100dvh - var(--edgeT) - var(--edgeB) - 106px),158px)}
+ /* In an exceptionally short tab preserve a usable row below the HUD. */
+ .handheld .north.drive #touchArea{top:max(calc(var(--edgeT) + 52px),min(calc(var(--edgeT) + var(--touchTop)),calc(100dvh - var(--edgeB) - 64px)))}
+ #touchTools{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;
+   width:min(var(--phone-w),760px);padding:3px 8px;border-radius:12px
+ }
+ .touchHeader{grid-column:1/-1}
+ .touchTitle small{display:none}
+ .touchTitle strong{font-size:14px}
+ #touchTools button{height:36px}
+ .touchRanges,.touchModes{gap:8px;margin:0;padding:0;align-items:center}
+ .touchRanges label{font-size:11px;line-height:14px;min-width:0}
+ .touchRanges label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .touchRanges input{height:27px}
+ #touchTools .touchModes button{padding-inline:6px;gap:4px;font-size:11px;height:40px}
+}
 
 /* Centre just the turn cue. A transform here would also move the fixed map. */
 .north.drive #note.sprintNote{
@@ -1976,6 +2133,50 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
  .north #rallyPace{transform:none!important}
 }
 
+</style>
+<style><style>body:not(.home) #wheelNotice,body.driverPage #wheelNotice,.handheld #wheelNotice{display:none!important}
+.north #intro #wheelNotice{
+ position:fixed;z-index:5;right:var(--gutter);top:calc(clamp(16px,4.2vh,46px) + 60px);
+ display:flex;align-items:center;gap:14px;padding:13px 13px 13px 17px;width:max-content;max-width:calc(100vw - 2 * var(--gutter));
+ background:linear-gradient(112deg,#121517c7,#08090b9e);backdrop-filter:blur(14px);border:1px solid #fff3;border-radius:12px;
+ text-align:start;font:inherit;line-height:1.32;color:#faf8f3;cursor:pointer;letter-spacing:normal;text-shadow:none;
+ transition:border-color .18s,background-color .18s
+}
+.north #intro #wheelNotice:hover{border-color:#fff8;background-color:#252627c7}
+.north #intro #wheelNotice:focus-visible,#wheelNews :focus-visible{outline:2px solid #fff;outline-offset:3px}
+#intro #wheelNotice strong{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:510}
+#intro #wheelNotice small{display:block;color:#c5c6cb;font-size:13px;margin-top:3px}
+#intro #wheelNotice i{font-style:normal;font-size:10px;letter-spacing:.07em;color:#ffab97;background:#ff785922;text-transform:uppercase;border-radius:5px;padding:3px 6px}
+#intro #wheelNotice svg,#wheelNews svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#intro #wheelNotice .wcArrow,#wheelNews .wcArrow{width:18px;height:18px;opacity:.8}
+#intro #wheelNotice .wcArrow{margin-left:4px}
+#wheelNews{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:28px;width:min(410px,94vw);max-height:92vh;
+ color:#f9f8f6;overflow:auto;text-align:start;border:1px solid #fff3;
+ border-radius:20px;background:linear-gradient(140deg,#1d2025ef,#0c1015f5);backdrop-filter:blur(25px);
+ box-shadow:0 12px 64px #0006;font:inherit;pointer-events:auto}
+#wheelNews::backdrop{background:#01030980;backdrop-filter:blur(6px)}
+#wheelNews header,#wheelNews .wcClose,#wcLaunch{display:flex;align-items:center;gap:12px}
+#wheelNews header span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ffab97;white-space:pre}
+#wheelNews .wcClose{margin-inline-start:auto;justify-content:center;min-height:0;background:none;color:#ccc;border:0;width:36px;height:36px;padding:0;cursor:pointer;border-radius:50%}
+#wheelNews .wcClose svg{width:22px;height:22px}
+#wheelNews .wcClose:hover{background:#fff2}
+#wheelNews h2{margin:23px 0 14px;font-size:29px;font-weight:500;line-height:1.2;letter-spacing:-.03em}
+#wheelNews p{color:#d1d4d8;font-size:15px;line-height:1.5;margin:12px 0}
+#wheelNews small{display:block;color:#b1bac1;font-size:13px;margin:21px 0 13px}
+#wcLaunch{justify-content:space-between;padding:15px 16px;border-radius:10px;background:#f6f4f0;color:#14161a;font-size:16px;font-weight:550;text-decoration:none}
+#wcLaunch:hover{background:#fff}
+html:lang(ar) :is(#wheelNews,#wheelNotice){direction:rtl}
+html:lang(ar) :is(#wheelNews,#wheelNotice) .wcArrow{transform:scaleX(-1)}
+@media(max-height:575px),(max-width:820px){
+ .north #intro #wheelNotice{gap:9px;padding:9px 11px;top:calc(clamp(16px,4.2vh,46px) + 51px)}
+ #intro #wheelNotice .wcIcon{width:25px;height:25px}
+ #intro #wheelNotice strong{font-size:14px;gap:6px}
+ #intro #wheelNotice small,#intro #wheelNotice .wcArrow{display:none}
+}
+@media(max-width:540px),(max-height:390px){
+ .north #intro #wheelNotice{top:clamp(16px,4.2vh,46px);right:auto;left:var(--gutter)}
+ #intro #wheelNotice strong span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
 </style>
 </head>
 <body>
@@ -2209,6 +2410,14 @@ const driverText={
 
 // Each entry follows the column order en, de, fr, es, pt-BR, ar, ja, zh-Hans.
 const padText={
+  "Снизь скорость до {0}":["Slow down to {0}","Auf {0} abbremsen","Ralentis à {0}","Reduce la velocidad a {0}","Reduza a velocidade para {0}","خفّض السرعة إلى {0}","{0} まで減速してください","请减速至 {0}"],
+  "Сначала притормози":["Slow down first","Erst abbremsen","Ralentis d’abord","Frena primero","Freie primeiro","خفف السرعة أولاً","先に減速してください","请先减速"],
+  "Нейтраль":["Neutral","Leerlauf","Point mort","Punto muerto","Ponto morto","الوضع المحايد","ニュートラル","空挡"],
+  "W · назад":["W · Reverse","W · Rückwärts","W · Reculer","W · Retroceder","W · Ré","W · رجوع","W · 後退","W · 倒车"],
+  "Газ · назад":["Throttle · reverse","Gas · rückwärts","Accélérer · reculer","Acelerar · retroceder","Acelerar · ré","الوقود · رجوع","アクセル · 後退","油门 · 倒车"],
+  "Сменить клавишу":["Rebind key","Taste ändern","Changer de touche","Cambiar tecla","Alterar tecla","تغيير المفتاح","キーを変更","更改按键"],
+  "Нажми клавишу…":["Press a key…","Taste drücken…","Appuie sur une touche…","Pulsa una tecla…","Pressione uma tecla…","اضغط على مفتاح…","キーを押す…","请按键…"],
+  "Клавиша занята или недоступна":["Key in use or unavailable","Taste belegt oder nicht verfügbar","Touche utilisée ou indisponible","Tecla asignada o no disponible","Tecla em uso ou indisponível","المفتاح مستخدم أو غير متاح","使用中または割り当て不可のキーです","按键已被占用或不可用"],
   "Способ управления": ["Input method","Eingabemethode","Mode de contrôle","Método de control","Método de controle","طريقة التحكم","操作方法","操作方式"],
   "Клавиатура": ["Keyboard","Tastatur","Clavier","Teclado","Teclado","لوحة المفاتيح","キーボード","键盘"],
   "Геймпад": ["Controller","Gamepad","Manette","Mando","Controle","يد التحكم","コントローラー","手柄"],
@@ -2274,6 +2483,13 @@ const onlineText={
 
 // en, de, fr, es, pt-BR, ar, ja, zh-Hans
 const phoneText={
+ "Новое":["New","Neu","Nouveau","Nuevo","Novo","جديد","新機能","新功能"],
+ "Выше":["Up","Hoch","Monter","Subir","Subir","أعلى","上げる","升挡"],
+ "Ниже":["Down","Runter","Descendre","Bajar","Reduzir","أدنى","下げる","降挡"],
+ "Ручная коробка":["Manual shifting","Manuell schalten","Boîte manuelle","Cambio manual","Câmbio manual","تبديل يدوي","手動シフト","手动换挡"],
+ "Передача выше":["Shift up","Hochschalten","Monter un rapport","Subir marcha","Subir marcha","رفع الغيار","シフトアップ","升挡"],
+ "Передача ниже":["Shift down","Herunterschalten","Rétrograder","Bajar marcha","Reduzir marcha","خفض الغيار","シフトダウン","降挡"],
+ "Включи ручную коробку в паузе":["Enable manual shifting in the pause menu","Manuelles Schalten im Pausenmenü aktivieren","Active la boîte manuelle dans le menu pause","Activa el cambio manual en la pausa","Ative o câmbio manual no menu de pausa","فعّل التبديل اليدوي في قائمة الإيقاف المؤقت","ポーズメニューで手動シフトを有効にしてください","在暂停菜单中开启手动换挡"],
  "Слайдер руля":["Steering slider","Lenkregler","Curseur de direction","Control de giro","Controle de direção","شريط التوجيه","ハンドルスライダー","转向滑杆"],
  "Слайдер газа":["Throttle slider","Gasregler","Curseur des gaz","Acelerador deslizante","Acelerador deslizante","شريط التسارع","アクセルスライダー","油门滑杆"],
  "Коснись или перетащи":["Tap or drag","Tippen oder ziehen","Touche ou déplace","Toca o arrastra","Toque ou arraste","اضغط أو اسحب","タップまたはドラッグ","轻点或拖动"],
@@ -2448,7 +2664,10 @@ const phoneText={
 <div id="status"><div id="stateLabel"></div><div id="stateText"></div></div></section>
 <div id="touch">
 <div><button data-key="KeyA" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-key="KeyD" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
-<div><button data-key="Space">Ручник</button><button data-key="KeyS">Тормоз</button><button data-key="KeyW">Газ</button></div>
+<div>
+<button type="button" class="shiftKey" hidden data-key="KeyU" aria-label="Передача выше"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>
+<button type="button" class="shiftKey" hidden data-key="KeyJ" aria-label="Передача ниже"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>
+<button data-key="Space">Ручник</button><button data-key="KeyS">Тормоз</button><button data-key="KeyW">Газ</button></div>
 </div>
 <div id="toast" hidden></div>
 <section id="audioPanel" role="dialog" aria-modal="true" aria-labelledby="audioTitle" hidden>
@@ -47479,7 +47698,20 @@ void main() {
           invalid = true;
           return;
         }
-        const flags = (input.digital ? 1 : 0) | (input.assist === false ? 0 : 2);
+        const { manualShift = false, manualReverse = false, rollingReverse = false, shiftStep = 0 } = input;
+        if (typeof manualShift !== "boolean" || typeof manualReverse !== "boolean" || manualReverse && !manualShift || typeof rollingReverse !== "boolean" || rollingReverse && !manualReverse || shiftStep !== 0 && (!manualShift || shiftStep !== 1 && shiftStep !== -1)) {
+          invalid = true;
+          return;
+        }
+        if (manualShift) {
+          const version = rollingReverse ? 5 : manualReverse ? 4 : 3;
+          if (bytes[0] !== 1 && bytes[0] !== version) {
+            invalid = true;
+            return;
+          }
+          bytes[0] = version;
+        }
+        const flags = (input.digital ? 1 : 0) | (input.assist === false ? 0 : 2) | (manualShift ? 4 : 0) | (shiftStep === 1 ? 8 : shiftStep === -1 ? 16 : 0);
         let tags = 0, size = 4;
         for (let i = 0; i < 4; i++) {
           const v = input[sprintAxes[i]];
@@ -47494,7 +47726,7 @@ void main() {
           previous[i] = v;
         }
         count++;
-        if (last && tags === 0 && bytes[last + 2] === flags && repeats < 65535) {
+        if (!shiftStep && last && tags === 0 && bytes[last + 2] === flags && repeats < 65535) {
           view.setUint16(last, ++repeats, true);
           return;
         }
@@ -47815,7 +48047,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         const post = o.userData.delineators || o.geometry.type === "CylinderGeometry" && (fixture || o.geometry.parameters?.height > 3);
         if (!forest && !road && !post) return;
         const material = depthMaterial(forest && o.material.side === T2.DoubleSide ? forest : null);
-        let g = o.geometry, copy;
+        let g = o.geometry, copy, tile;
         if (road) {
           const positions = g.attributes.position;
           let colsN = 1;
@@ -47835,7 +48067,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
           g.setAttribute("position", o.geometry.attributes.position);
           g.setIndex(idx);
           const stride = idx.length / Math.floor((rowsN - 1) / 3);
-          terrain.push({ g, stride, start: -g.attributes.position.getZ(0), scale: 1 / (g.attributes.position.getZ(0) - g.attributes.position.getZ(colsN * 3)) });
+          tile = { g, stride, start: -g.attributes.position.getZ(0), scale: 1 / (g.attributes.position.getZ(0) - g.attributes.position.getZ(colsN * 3)), source: o };
+          terrain.push(tile);
         }
         if (o.isInstancedMesh) {
           copy = new T2.InstancedMesh(g, material, 0);
@@ -47846,6 +48079,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
             if (Number.isFinite(start)) chunks.push([copy, start, o]);
           }
         } else copy = new T2.Mesh(g, material);
+        if (tile) tile.mesh = copy;
         if (post) moving.push([copy, o, fixture]);
         if (endless && forest) copy.boundingSphere = o.boundingSphere;
         copy.matrixAutoUpdate = false;
@@ -47868,6 +48102,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
           if (endless) {
             mesh.count = o.count;
             mesh.boundingSphere = o.boundingSphere;
+            mesh.matrix.makeTranslation(0, 0, renderOriginS - start);
+            mesh.matrixWorldNeedsUpdate = true;
           }
           const alt = o.geometry.userData;
           if (alt.beamDepth) {
@@ -47880,7 +48116,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         if (cam2 === beamCam && detail.mobileDrive) {
           let lo = Infinity, hi = -Infinity;
           for (let j = 0; j < 8; j++) {
-            const s = -terrainCorner.set(j & 1 ? 1 : -1, j & 2 ? 1 : -1, j & 4 ? 1 : -1).unproject(cam2).z;
+            const s = renderOriginS - terrainCorner.set(j & 1 ? 1 : -1, j & 2 ? 1 : -1, j & 4 ? 1 : -1).unproject(cam2).z;
             lo = Math.min(lo, s);
             hi = Math.max(hi, s);
           }
@@ -47889,8 +48125,10 @@ float lampShadow(int i,vec3 p,vec3 n) {
         }
         for (const t of terrain) {
           if (endless) {
-            t.start = -t.g.attributes.position.getZ(0);
+            t.start = -t.source.position.z;
             t.scale = 7 / 3;
+            t.mesh.matrix.makeTranslation(0, 0, renderOriginS - t.start);
+            t.mesh.matrixWorldNeedsUpdate = true;
           }
           const from = Math.max(0, Math.floor((nearS - t.start) * t.scale) - 1);
           const last = Math.ceil((farS - t.start) * t.scale) + 1;
@@ -47904,12 +48142,17 @@ float lampShadow(int i,vec3 p,vec3 n) {
         renderer2.render(scene, cam2);
       }
       const lampKeys = Array(6);
+      let atlasOrigin = 0;
       return function updateShadows2(state) {
         const oldTarget = renderer2.getRenderTarget(), auto = renderer2.autoClear;
         const oldXr = renderer2.xr.enabled;
         renderer2.xr.enabled = false;
         renderer2.autoClear = false;
         const lamps = U.lamps.value;
+        if (atlasOrigin !== renderOriginS) {
+          atlasOrigin = renderOriginS;
+          for (const slot of slots) slot.key = null;
+        }
         try {
           if (state.prime) {
             renderer2.setRenderTarget(atlas);
@@ -47926,7 +48169,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
               copy.frustumCulled = false;
             }
           }
-          for (let i = 0; i < 6; i++) lampKeys[i] = lamps[i].z;
+          for (let i = 0; i < 6; i++) lampKeys[i] = lamps[i].z - renderOriginS;
           for (const slot of slots) {
             if (slot.key !== null && poleImpacts.shadowDirty(-slot.key)) slot.key = null;
           }
@@ -47938,13 +48181,13 @@ float lampShadow(int i,vec3 p,vec3 n) {
               U.lampTiles.value[i].set(0, 0, 0, 0);
               continue;
             }
-            if (endless && Math.abs(state.s + L.z) > 161) continue;
+            if (endless && Math.abs(state.s + key) > 161) continue;
             let slot = slots.find((t) => t.key === key);
             if (!slot) {
               slot = slots.find((t) => t.key === null || !lampKeys.includes(t.key));
               lampCam.position.set(L.x, L.y, L.z);
               lampCam.lookAt(L.x, L.y - 1, L.z);
-              renderTile(lampCam, slot.matrix, slot.x, slot.y, N, N, -L.z - 24, -L.z + 24);
+              renderTile(lampCam, slot.matrix, slot.x, slot.y, N, N, -key - 24, -key + 24);
               slot.key = key;
             }
             U.lampClips.value[i].copy(slot.matrix);
@@ -49102,6 +49345,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         const { group: group2, meshes, trees } = slot;
         group2.name = "Woodland " + s0;
         group2.userData.forestStart = s0;
+        if (streaming) group2.position.z = -s0;
         const instances = streaming ? null : variants.map(() => []);
         const story = streaming && lastLantern && trackDistance(s0 + blockLength) > 20300 && trackDistance(s0) < 62e3;
         let treeIndex = 0, brushIndex = 0;
@@ -49189,6 +49433,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
           }
           if (streaming) {
             const mesh = meshes[kind][0];
+            mat.elements[14] = s0 - s;
             mesh.setMatrixAt(mesh.count, mat);
             mesh.instanceColor.setXYZ(mesh.count, shade, shade, shade);
             mesh.count++;
@@ -49338,22 +49583,24 @@ float lampShadow(int i,vec3 p,vec3 n) {
         const kindByGeometry = new Map(variants.map((parts, k) => [parts[0][0], k]));
         const blocks = chunks.map((group2) => ({ group: group2, sources: group2.children.map((mesh) => [mesh, kindByGeometry.get(mesh.geometry)]).filter((p) => p[1] !== void 0) }));
         let lastX = Infinity, lastZ = Infinity;
-        function put(out, kind, mat, b, tint, tag) {
+        function put(out, kind, mat, b, tint, tag, worldZ) {
           const target = dest[out][0], at = target.count++, a = target.instanceMatrix.array, c = target.instanceColor.array;
           if (at >= a.length / 16) throw Error("Tree instance buffer limit");
           const addr = 16 * at;
           for (let k = 0; k < 16; k++) a[addr + k] = mat[b + k];
+          a[addr + 14] = worldZ - root.position.z;
           if (kind < 9 && out >= 10) a[addr + 5] *= treeProfiles[kind].height / 16;
           c[at * 3] = tint;
           c[at * 3 + 1] = tag;
           c[at * 3 + 2] = tint;
         }
         function build(camera) {
-          const px2 = camera.position.x, pz2 = camera.position.z;
+          const px2 = camera.position.x, pz2 = camera.position.z - renderOriginS;
           const x = Math.round(px2 / 2) * 2, z = Math.round(pz2 / 2) * 2;
           if (x === lastX && z === lastZ) return;
           lastX = x;
           lastZ = z;
+          if (streaming) root.position.z = z;
           for (const parts of dest) parts[0].count = 0;
           const maxRange = 115;
           for (const { group: group2, sources } of blocks) {
@@ -49362,18 +49609,18 @@ float lampShadow(int i,vec3 p,vec3 n) {
             for (const [mesh, kind] of sources) {
               const mat = mesh.instanceMatrix.array, tint = mesh.instanceColor.array;
               for (let j = 0, b = 0; j < mesh.count; j++, b += 16) {
-                const wx = mat[b + 12], wz = mat[b + 14], rx = wx - x, rz = wz - z, d2 = rx * rx + rz * rz;
+                const wx = mat[b + 12], wz = mat[b + 14] + group2.position.z, rx = wx - x, rz = wz - z, d2 = rx * rx + rz * rz;
                 if (d2 > maxRange * maxRange) continue;
                 if (kind < 9) {
                   const nearRoad = Math.abs(wx - roadX2(-wz)) < 12.5;
                   const radius = nearRoad ? 22 : 13;
                   const pad = (nearRoad ? 6 : 4) + 1.6;
                   const hasDetail = d2 < (radius + pad) ** 2, hasCard = d2 > (radius - pad) ** 2;
-                  if (hasDetail) put(kind, kind, mat, b, tint[j * 3], hasCard ? radius : 0);
-                  if (hasCard) put(10 + silhouettes[kind], kind, mat, b, tint[j * 3], hasDetail ? -radius : 0);
+                  if (hasDetail) put(kind, kind, mat, b, tint[j * 3], hasCard ? radius : 0, wz);
+                  if (hasCard) put(10 + silhouettes[kind], kind, mat, b, tint[j * 3], hasDetail ? -radius : 0, wz);
                 } else if (kind === 9) {
-                  if (d2 < 31.6 ** 2) put(kind, kind, mat, b, tint[j * 3], d2 > 16.4 ** 2 ? 24 : 0);
-                } else put(kind, kind, mat, b, tint[j * 3], 0);
+                  if (d2 < 31.6 ** 2) put(kind, kind, mat, b, tint[j * 3], d2 > 16.4 ** 2 ? 24 : 0, wz);
+                } else put(kind, kind, mat, b, tint[j * 3], 0, wz);
               }
             }
           }
@@ -49418,7 +49665,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         try {
           for (const { group: group2, entries } of rearBlocks) {
             if (!group2.visible) continue;
-            const mid = Math.abs(group2.userData.forestStart + blockLength / 2 + camera.position.z);
+            const mid = Math.abs(group2.userData.forestStart + blockLength / 2 + camera.position.z - renderOriginS);
             const distant = compact || mid > 33;
             for (const entry of entries) {
               const { mesh, model } = entry;
@@ -49481,9 +49728,11 @@ float lampShadow(int i,vec3 p,vec3 n) {
     const snowTerrainGLSL = `
  uniform highp sampler2D centreline;
  vec4 snowPath(float s){
+   // The rally profile wraps every 1024 m, exactly dividing the render
+   // origin shift. A local station has the same texel and fraction.
    int i=int(floor(s))+128;
    int n=textureSize(centreline,0).y*1024;
-   int ia=(i+n)%n,ib=(ia+1)%n;
+   int ia=n==1024?(i&1023):(i+n)%n,ib=(ia+1)%n;
    vec4 a=texelFetch(centreline,ivec2(ia%1024,ia/1024),0);
    vec4 b=texelFetch(centreline,ivec2(ib%1024,ib/1024),0);
    return mix(a,b,fract(s));
@@ -49531,7 +49780,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         const run = segment.straight || rally.sector(s + 84).straight;
         widening.value = run?.shift || 0;
         if (run) {
-          wideCentre.value = run.centre;
+          wideCentre.value = run.centre - renderOriginS;
           halfSpan.value = run.span;
         }
       }
@@ -49629,10 +49878,11 @@ float lampShadow(int i,vec3 p,vec3 n) {
         maps: { powderGrid: { value: target.texture }, windOrigin: origin, windCentre, centreline },
         update(renderer2, s, t) {
           if (endless) setWidth(s);
-          origin.value = Math.floor(s * 16) * 0.0625 - 20;
+          const station = Math.floor(s * 16) * 0.0625 - 20;
+          origin.value = station - renderOriginS;
           time.value = t;
           const pixel = 54.4 / 480;
-          windCentre.value = Math.round(roadX2(origin.value + 40) / pixel) * pixel;
+          windCentre.value = Math.round(roadX2(station + 40) / pixel) * pixel;
           for (const span of spans) {
             const offset = endless ? 1024 * Math.round((origin.value - span.lo) / 1024) : 0;
             span.mesh.visible = span.hi + offset > origin.value - 40 && span.lo + offset < origin.value + 86;
@@ -49787,7 +50037,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         camera.updateMatrixWorld(true);
         let lo = Infinity, hi = -Infinity;
         for (let i = 0; i < 8; i++) {
-          const z = -clipPoint.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1).unproject(camera).z;
+          const z = (streaming ? renderOriginS : 0) - clipPoint.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1).unproject(camera).z;
           lo = Math.min(lo, z);
           hi = Math.max(hi, z);
         }
@@ -49860,7 +50110,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         const first = Math.floor(a / jump), last = Math.ceil(b / jump);
         geometry.setDrawRange(((length === span ? span : tailBase) + first) * stride, (last - first) * stride);
       }
-      function writeRow(j, s, xyz2, relief2, profile2) {
+      function writeRow(j, s, xyz2, relief2, profile2, base = 0) {
         const x0 = roadX2(s), h0 = 0.011 * noise(s * 0.52, 6) + 0.012 * noise(s * 0.18, 12);
         const level = roadElevation(s), tilt2 = roadTilt(s);
         const a = 0.21 * Math.sin(0.126 * s + 0.7) + 0.34 * noise(s * 0.042, 13) + 0.061 * noise(s * 0.17, 55);
@@ -49890,10 +50140,10 @@ float lampShadow(int i,vec3 p,vec3 n) {
             const foot = ramp(-0.43, 0.22, d);
             if (d <= 0.25) {
               const field = noise(x * 1.5, s * 0.66), powder = noise(x * 5, s * 2.93);
-              const base = h0 + 0.012 * field + 6e-3 * powder + 0.011 * noise(x * 5.4, s * 0.39);
+              const base2 = h0 + 0.012 * field + 6e-3 * powder + 0.011 * noise(x * 5.4, s * 0.39);
               const ruts = bell2(t0 / (0.181 + spread * 0.42)) * line + 0.57 * bell2(t1 / 0.215) + 0.5 * bell2(t2 / 0.221);
               const edgeFill = 0.05 * foot * (0.72 + 0.35 * field + 0.35 * powder);
-              y = base - 0.054 * ruts + 9e-3 * bell2((Math.abs(t0) - 0.245) / 0.065) + edgeFill;
+              y = base2 - 0.054 * ruts + 9e-3 * bell2((Math.abs(t0) - 0.245) / 0.065) + edgeFill;
               y += (h0 + 0.033 - y) * ramp(-0.04, 0.25, d);
             } else y = h0 + 0.033;
             const contact = ramp(0.015, 0.72, d) * (1 - ramp(0.94, 1.55, d));
@@ -49910,7 +50160,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
             relief2[id] = y;
             xyz2[id * 3] = wx;
             xyz2[id * 3 + 1] = level + tilt2 * reach[i] + y;
-            xyz2[id * 3 + 2] = -s;
+            xyz2[id * 3 + 2] = base - s;
           }
         }
         return x0;
@@ -49930,17 +50180,11 @@ float lampShadow(int i,vec3 p,vec3 n) {
       if (profileTex) profileTex.needsUpdate = true;
       if (!streaming) state = 3061046;
       const wind = powderFlow(THREE, roadX2, halfWidth);
-      const uSnowRefZ = { value: 0 };
-      const uSnowWrapA = { value: new THREE.Vector4() };
-      const uSnowWrapB = { value: new THREE.Vector2() };
-      const updateSnowWrap = (s) => {
-        const ref = Math.floor(s);
-        uSnowRefZ.value = ref;
-        const wrap = (f) => ((ref * f) % 1 + 1) % 1;
-        uSnowWrapA.value.set(wrap(0.1421), wrap(0.654), wrap(0.0347), wrap(0.027));
-        uSnowWrapB.value.set(wrap(0.0083), wrap(8.15));
-      };
-      const uniforms = Object.assign({}, lightUniforms2, wind.maps, { rearWindOff, snowGrain: { value: snowTexture() }, roadProfile: { value: profileTex }, uSnowRefZ, uSnowWrapA, uSnowWrapB });
+      const uniforms = Object.assign({}, lightUniforms2, wind.maps, { rearWindOff, snowGrain: { value: snowTexture() }, roadProfile: { value: profileTex } });
+      if (streaming) {
+        uniforms.grainPhase = { value: new THREE.Vector3() };
+        uniforms.trackPhase = { value: new THREE.Vector3() };
+      }
       const outerSteps = 10, outerCols = 2 * (outerSteps + 1);
       const vertexShader = LANTERN_VERTEX + `
     varying vec3 vSnowPosition, vSnowNormal;
@@ -49955,7 +50199,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
     uniform bool rearWindOff;
     uniform highp sampler2D roadProfile;
     void main() {
-      vec4 p=modelMatrix*vec4(position,1.);
+      vec4 p=vec4(position,1.);
+      ${streaming ? `p.z+=modelMatrix[3].z;` : ``}
       vSnowNormal=normal;
       int row=${streaming ? "gl_VertexID/" + cols + "+1" : "int((-p.z+" + (-start).toFixed(1) + ")*" + steps.toFixed(1) + "+.5)"};
 #ifdef WAVE_HORIZON
@@ -49981,7 +50226,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         driftSection=vec3(1.,0.,0.);
         beamTransmission=1.;
       }else beamTransmission=underWind(p.xyz,vRoadData.x);
-      gl_Position=projectionMatrix * modelViewMatrix * vec4(position,1.);
+      gl_Position=projectionMatrix * viewMatrix * p;
 #ifdef LANTERN_CURVE
           ${lastLantern ? "if(lanternArc.w>0. && -p.z>lanternArc.x)gl_Position=projectionMatrix * viewMatrix * vec4(lanternProject(p.xyz),p.w);" : ""}
 #endif
@@ -49999,9 +50244,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
     varying vec3 rimPoint;
 #endif
     uniform sampler2D snowGrain;
-    uniform float uSnowRefZ;
-    uniform vec4 uSnowWrapA;
-    uniform vec2 uSnowWrapB;
+    ${streaming ? `uniform vec3 grainPhase,trackPhase;` : `const vec3 grainPhase=vec3(0.),trackPhase=vec3(0.);`}
     varying vec3 vSnowPosition, vSnowNormal;
     varying vec4 vRoadData;
     varying vec2 vWear;
@@ -50025,19 +50268,17 @@ float lampShadow(int i,vec3 p,vec3 n) {
         #include <colorspace_fragment>
         return;
       }
-      // Double-precision CPU-rebased local station eliminates >50km float32 texture shimmering!
-      float sLocal=-P.z-uSnowRefZ;
-      vec2 uv=vec2(vRoadData.x,sLocal);
+      vec2 uv=vec2(vRoadData.x,-P.z);
       float shoulder=vRoadData.y;
       float bank=smoothstep(-.28,.36,shoulder);
       float foot=1.-smoothstep(.0,.91,abs(shoulder-.29));
       float forest=smoothstep(1.22,5.1,shoulder-vGlade);
-      vec2 worldUV=vec2(P.x,-sLocal)+vec2(.36,-.5)*P.y;
-      vec4 crust=texture2D(snowGrain,vec2(worldUV.x*.1421,worldUV.y*.1421-uSnowWrapA.x))-.5;
-      vec4 fine=texture2D(snowGrain,vec2(worldUV.x*.654,worldUV.y*.654-uSnowWrapA.y))-.5;
-      vec4 lumps=texture2D(snowGrain,vec2(worldUV.x*.0347,worldUV.y*.0347-uSnowWrapA.z))-.5;
-      vec4 scuff=texture2D(snowGrain,vec2(uv.x*.42,uv.y*.027+uSnowWrapA.w))-.5;
-      vec4 scrape=texture2D(snowGrain,vec2((uv.x+.14*lumps.b)*.137,uv.y*.0083+uSnowWrapB.x))-.5;
+      vec2 worldUV=P.xz+vec2(.36,-.5)*P.y;
+      vec4 crust=texture2D(snowGrain,worldUV*.1421+vec2(0.,grainPhase.x))-.5;
+      vec4 fine=texture2D(snowGrain,worldUV*.654+vec2(0.,grainPhase.y))-.5;
+      vec4 lumps=texture2D(snowGrain,worldUV*.0347+vec2(0.,grainPhase.z))-.5;
+      vec4 scuff=texture2D(snowGrain,uv*vec2(.42,.027)+vec2(0.,trackPhase.x))-.5;
+      vec4 scrape=texture2D(snowGrain,vec2(uv.x+.14*lumps.b,uv.y)*vec2(.137,.0083)+vec2(0.,trackPhase.y))-.5;
       float distortion=crust.b*.073+fine.b*.031+lumps.b*.075;
       float x=uv.x+distortion;
       float car1=abs(x-vRoadData.z)-.783;
@@ -50055,7 +50296,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       float pressure=clamp((rut*vWear.y+.29*trench+.74*oldRuts)*fade,0.,1.);
       float fray=snowBand(abs(car1)-.183,.022,.018+ws)*fade;
       float slush=smoothstep(.03,.31,granular+.047)*(.56+crust.a*.7);
-      float treadPhase=uv.y*8.15+uSnowWrapB.y+abs(car1)*5.75+scuff.b*.63;
+      float treadPhase=uv.y*8.15+trackPhase.z+abs(car1)*5.75+scuff.b*.63;
       float tread=(1.-smoothstep(.14,.34,abs(fract(treadPhase)-.5)))
                   *(1.-smoothstep(.22,.62,fwidth(treadPhase)));
       float grating=pressure*scuff.b*.26+fade*(scuff.b*.201+scrape.b*.185);
@@ -50138,7 +50379,6 @@ float lampShadow(int i,vec3 p,vec3 n) {
       }
       function updateRoad(t, s, camera) {
         if (!Number.isFinite(s)) return;
-        updateSnowWrap(s);
         selectRoadView(camera);
         const { lo, hi } = rangeForView(s, camera);
         const from = Math.max(0, Math.floor((lo - start) * steps));
@@ -50224,18 +50464,18 @@ float lampShadow(int i,vec3 p,vec3 n) {
             t.row = 0;
             t.surface.visible = false;
           }
-          if (t.row === lines) return;
-          const baseS = id * metres;
+          if (t.row === lines) {
+            t.surface.position.z = -id * metres;
+            return;
+          }
           const stop = Math.min(lines, t.row + budget);
           for (; t.row < stop; t.row++) {
             const j = t.row, key = id * span + j - 1;
-            t.axis[j] = writeRow(j, key / steps, t.xyz, t.relief, t.profile);
-            // Rebase vertex Z into tile-local float32 so road geometry stays sub-millimeter past 50km!
-            for (let ci = 0; ci < cols; ci++) t.xyz[(j * cols + ci) * 3 + 2] += baseS;
+            t.axis[j] = writeRow(j, key / steps, t.xyz, t.relief, t.profile, id * metres);
             if (j >= 2) normals(t, j - 1);
           }
           if (t.row !== lines) return;
-          t.surface.position.z = -baseS;
+          t.surface.position.z = -id * metres;
           t.pos.needsUpdate = t.norm.needsUpdate = t.tex.needsUpdate = true;
         }
         let centre = null;
@@ -50305,10 +50545,10 @@ float lampShadow(int i,vec3 p,vec3 n) {
           }
           position.needsUpdate = normal2.needsUpdate = roadData.needsUpdate = true;
           rim.userData.row = slot2.id;
+          rim.position.z = slot2.surface.position.z;
         }
         function update(t, s, camera) {
           if (!Number.isFinite(s)) return;
-          updateSnowWrap(s);
           selectRoadView(camera);
           const { lo, hi } = rangeForView(s, camera);
           const from = Math.floor(lo * steps), to = Math.ceil(hi * steps);
@@ -50336,6 +50576,11 @@ float lampShadow(int i,vec3 p,vec3 n) {
             probe.key = key;
           }
           return sample(0, f - key, x, probe.xyz, probe.relief, probe.profile);
+        };
+        update.rebase = (base) => {
+          const phase = (n) => base % 1e4 * n % 1e4 / 1e4;
+          uniforms.grainPhase.value.set(phase(-1421), phase(-6540), phase(-347));
+          uniforms.trackPhase.value.set(phase(270), phase(83), phase(81500));
         };
         update.ensure = ensure;
         update.wind = wind.update;
@@ -52169,7 +52414,7 @@ vec3 lanternProject(vec3 p){
       }
       const start = roadStation(m + 36);
       const radius = 15.4;
-      k.set(start, roadElevation(start), radius * 1.52, strength / radius);
+      k.set(start - renderOriginS, roadElevation(start), radius * 1.52, strength / radius);
     }
     function lanternOpticalCentre(v) {
       const k = lanternArc.value, d = -v.z - k.x;
@@ -52277,6 +52522,7 @@ uniform vec3 car,aim,beamUp;
 ${LOW_BEAM}
 uniform vec4 lamps[6];
 uniform float skyGlow,clearing,timeOfDay;
+uniform vec2 fogPhase;
 vec3 winterLightingParts(vec3 p,vec3 n,float beamThrough,float air,out float directBeam) {
  vec3 d=p-car;
 
@@ -52375,8 +52621,8 @@ vec3 fogAtLamp(int i,vec3 r,float endT){
    integral+=lit*falloff*phase*(.40+.87*cone);
  }
  vec3 p=lamp.xyz-h;
- float density=1.+.115*sin(dot(p,vec3(.71,.91,.31))-.55*airTime)
-                   +.07*sin(dot(p,vec3(-1.3,1.08,.63))-.33*airTime);
+ float density=1.+.115*sin(dot(p,vec3(.71,.91,.31))-fogPhase.x)
+                   +.07*sin(dot(p,vec3(-1.3,1.08,.63))-fogPhase.y);
  vec3 tint=lamp.w>1.5?${lastLantern ? "streetHue(lamp.w)" : "roseLamp"}*1.34:mix(vec3(.86,.917,1.),vec3(1.54,.67,.193),lamp.w);
  return tint*(.155*density*integral*(hi-lo)/(b*float(taps))*(unshadowedMist?cachedRay[i].w:transmittance(lampDistance(dist))));
 }
@@ -52439,6 +52685,7 @@ vec3 winterFog(vec3 c,vec3 p) {
  return c*through+haze+air*(1.-through);
 }`;
     const lightUniforms = { timeOfDay: { value: 0 }, beamMap: { value: reflectorMap() }, clearing: { value: 0 }, airTime: { value: 0 }, fogLimit: { value: 109 }, car: { value: V() }, aim: { value: V() }, beamUp: { value: V(0, 1, 0) }, lamps: { value: Array.from({ length: 6 }, () => new T.Vector4()) }, skyGlow: { value: 1 } };
+    lightUniforms.fogPhase = { value: new T.Vector2() };
     if (lastLantern) {
       lightUniforms.lanternArc = lanternArc;
       lightUniforms.wordCenter = { value: new T.Vector4(0, 0, 0, 0) };
@@ -52465,6 +52712,7 @@ vec3 winterFog(vec3 c,vec3 p) {
         R.set(L.x - eye.x, L.y - eye.y, L.z - eye.z, tr2);
       }
     }
+    let renderOriginS = 0;
     const world = new T.Scene(), wc = new T.PerspectiveCamera(60, 16 / 9, 0.06, 121 + forwardLampExtra);
     const room = new T.Scene(), cam = new T.PerspectiveCamera(60, 16 / 9, 0.025, 12), cabin = new T.Group();
     room.add(cabin);
@@ -52980,6 +53228,8 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         correct: 0,
         frontSet: 0,
         reverseHold: 0,
+        usedManual: false,
+        manualDownshift: false,
         wallTime: 0,
         damage: 0,
         impact: 0,
@@ -53006,12 +53256,85 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       roadAttitude(car);
       return car;
     }
-    function shiftTo(c, next) {
+    function shiftTo(c, next, manualDownshift = false) {
+      c.manualDownshift = manualDownshift;
       c.shift = 0;
       c.fromGear = c.gear;
       c.nextGear = next;
       c.wait = 1.08;
     }
+    function lowerGearSafe(c, gear, speed = c.speed) {
+      const axleSpin = 0.5 * (c.wheels[2].rolling + c.wheels[3].rolling);
+      const ratio = gear === -1 ? 10.3 : gearRatios[gear];
+      return max(speed, abs(axleSpin)) * 30.15 * ratio < 6750;
+    }
+    function selectDrive(c, gear) {
+      if (c.gear === 0) c.gas = 0;
+      c.gear = c.fromGear = c.nextGear = gear;
+      c.manualDownshift = false;
+      c.shift = -1;
+      c.reverseHold = 0;
+    }
+    const rollingLimitKmh = 25;
+    function manualSelector(c, input) {
+      c.usedManual = true;
+      c.reverseHold = 0;
+      const delta = input.shiftStep;
+      if (c.gear === 0) {
+        if (delta === -1 || delta === 1) {
+          const rolling = input.rollingReverse === true;
+          const limit = rolling ? rollingLimitKmh / 3.6 : 0.48;
+          if (-delta * c.u <= limit && lowerGearSafe(c, delta, rolling ? abs(c.u) : c.speed)) selectDrive(c, delta);
+        }
+        return true;
+      }
+      if (c.gear === -1) {
+        if (delta === 1) selectDrive(c, 0);
+        return true;
+      }
+      if (c.gear === 1 && delta === -1 && (c.shift < 0 || c.nextGear === 1)) {
+        selectDrive(c, 0);
+        return true;
+      }
+      return false;
+    }
+    function leaveManualSelector(c, braking) {
+      let gear = c.u < -0.48 ? -1 : 1;
+      while (gear > 0 && gear < 5 && !lowerGearSafe(c, gear)) gear++;
+      selectDrive(c, gear);
+      c.holdReverseBrake = braking > 0.05;
+    }
+    function forwardGears(c, input, h2) {
+      const sequential = input.manualShift === true;
+      if (sequential) c.usedManual = true;
+      if (c.shift >= 0) {
+        c.shift += h2 / 0.59;
+        if (c.shift >= 0.5) {
+          if (c.manualDownshift && c.nextGear < c.gear && (!lowerGearSafe(c, c.nextGear) || c.protectFirst && c.nextGear === 1 && c.u < -0.48)) c.nextGear = c.gear;
+          c.gear = c.nextGear;
+        }
+        if (c.shift >= 1) c.shift = -1;
+      } else if (c.gear > 0 && !c.wait) {
+        if (sequential) {
+          if (input.shiftStep === 1 && c.gear < 5) shiftTo(c, c.gear + 1);
+          else if (input.shiftStep === -1 && c.gear > 1 && lowerGearSafe(c, c.gear - 1)) {
+            if (input.manualReverse !== true || c.gear !== 2 || c.u >= -0.48) shiftTo(c, c.gear - 1, true);
+          }
+        } else {
+          if (c.gear < 5 && c.speed * 30.15 * gearRatios[c.gear] > upshiftRpm[c.gear]) shiftTo(c, c.gear + 1);
+          else if (c.gear > 1 && c.speed * 30.15 * gearRatios[c.gear - 1] < 3560) shiftTo(c, c.gear - 1);
+        }
+      }
+    }
+    function roundShiftState(c) {
+      for (const k of shiftStateFields) c[k] = Math.round(c[k] * 1e7) / 1e7;
+      c.rpm = Math.round(c.rpm * 1e4) / 1e4;
+      for (const w2 of c.wheels) {
+        w2.rolling = Math.round(w2.rolling * 1e7) / 1e7;
+        w2.slip = Math.round(w2.slip * 1e7) / 1e7;
+      }
+    }
+    const shiftStateFields = "s x body u v yawRate ax az yawAcc speed delta beta gas brake hand roadPitch roadRoll frontSet steerInput correct catchHold exitDrive exitGrip pull bank distance".split(" ");
     const trunkBins = /* @__PURE__ */ new Map();
     function registerTree(x, s, radius, batch) {
       const tree = { x, s, radius };
@@ -53219,43 +53542,58 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         if (c.wakeAge < 0.62) input = { steer: 0, brake: 0, throttle: 0, handbrake: 0, assist: input.assist };
       }
       const mass = driveMass, spd = c.speed;
+      const explicit = input.manualShift === true && input.manualReverse === true;
       if (c.crashing) input = { brake: 0.32, steer: c.steerInput, throttle: 0 };
       c.t += h2;
       c.wait = max(0, c.wait - h2);
       let throttle = sat(input.throttle || 0), braking = sat(input.brake || 0);
-      if (c.gear < 0) {
-        if (throttle > 0.1 && c.u > -0.48) {
-          c.gear = 1;
-          c.shift = -1;
-          c.wait = 0.45;
-          c.reverseHold = 0;
-        } else {
-          let tmp3 = throttle;
-          throttle = braking;
-          braking = tmp3;
-        }
+      if (explicit !== !!c.explicitSelector) {
+        if (c.gear < 0) c.gas = 0;
+        c.explicitSelector = explicit;
+        if (explicit) {
+          c.protectFirst = true;
+          c.holdReverseBrake = false;
+        } else if (c.gear <= 0) leaveManualSelector(c, braking);
+      }
+      if (c.holdReverseBrake && braking <= 0.05) c.holdReverseBrake = false;
+      if (explicit) {
+        if (!manualSelector(c, input)) forwardGears(c, input, h2);
+      } else if (c.holdReverseBrake) {
+        if (c.gear < 0 && c.u >= -0.48) selectDrive(c, 1);
+        braking = max(throttle, braking);
+        throttle = 0;
+        forwardGears(c, input, h2);
       } else {
-        if (braking > 0.55 && spd < 0.45 && throttle < 0.05) c.reverseHold += h2;
-        else c.reverseHold = 0;
-        if (c.reverseHold > 0.42) {
-          c.gear = -1;
-          c.shift = -1;
-          c.wait = 0.45;
-          c.reverseHold = 0;
-          throttle = braking;
-          braking = 0;
+        if (c.gear < 0) {
+          if (throttle > 0.1 && c.u > -0.48) {
+            c.gear = 1;
+            c.shift = -1;
+            c.wait = 0.45;
+            c.reverseHold = 0;
+          } else {
+            let tmp3 = throttle;
+            throttle = braking;
+            braking = tmp3;
+          }
+        } else {
+          if (braking > 0.55 && spd < 0.45 && throttle < 0.05) c.reverseHold += h2;
+          else c.reverseHold = 0;
+          if (c.reverseHold > 0.42) {
+            c.gear = -1;
+            c.shift = -1;
+            c.wait = 0.45;
+            c.reverseHold = 0;
+            throttle = braking;
+            braking = 0;
+          }
         }
+        forwardGears(c, input, h2);
       }
-      if (c.shift >= 0) {
-        c.shift += h2 / 0.59;
-        if (c.shift >= 0.5) c.gear = c.nextGear;
-        if (c.shift >= 1) c.shift = -1;
-      } else if (c.gear > 0 && !c.wait) {
-        if (c.gear < 5 && spd * 30.15 * gearRatios[c.gear] > upshiftRpm[c.gear]) shiftTo(c, c.gear + 1);
-        else if (c.gear > 1 && spd * 30.15 * gearRatios[c.gear - 1] < 3560) shiftTo(c, c.gear - 1);
-      }
-      const reverse = c.gear < 0;
-      c.gas = respond(c.gas, throttle, throttle > c.gas ? 7 : 13, h2);
+      const reverse = c.gear < 0, neutral = c.gear === 0;
+      const rolling = explicit && input.rollingReverse === true;
+      const opposing = rolling && (reverse ? c.u > 0 : c.gear === 1 && c.u < 0);
+      const engineGas = respond(c.gas, throttle, throttle > c.gas ? 7 : 13, h2);
+      c.gas = neutral ? 0 : engineGas;
       c.brake = respond(c.brake, braking, 16, h2);
       c.hand = respond(c.hand, sat(+input.handbrake || 0), input.handbrake ? 20 : 11, h2);
       const fast = smoothEdge(18.9, 25, c.u);
@@ -53355,9 +53693,13 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const turn = c.delta, cb = cos(c.body), sb = sin(c.body);
       const ratio = reverse ? 10.3 : gearRatios[c.gear], cut = c.shift < 0 ? 1 : 1 - 0.73 * bell(c.shift, 0.49, 0.195);
       const rearSpin = 0.5 * (c.wheels[2].rolling + c.wheels[3].rolling);
-      c.rpm = respond(c.rpm, max(860 + sin(c.t * 11) * 14, min(6750, abs(rearSpin) * 30.15 * ratio + max(0, 1 - spd / 6) * c.gas * 1660)), 14, h2);
+      if (neutral) c.rpm = respond(c.rpm, 870 + 14 * sin(c.t * 11) + 5850 * engineGas, engineGas > 0.1 ? 7 : 4, h2);
+      else c.rpm = respond(c.rpm, max(860 + sin(c.t * 11) * 14, min(6750, abs(rearSpin) * 30.15 * ratio + max(0, 1 - spd / 6) * c.gas * 1660)), 14, h2);
       const torque = 195 + 43 * bell(c.rpm, 3900, 1880) - 36 * smoothEdge(5450, 6500, c.rpm);
-      const limiter = reverse ? 1 - smoothEdge(4.1, 7, spd) : 1 - smoothEdge(topSpeedKmh - 3, topSpeedKmh + 3, spd * 3.6);
+      const reverseSpeed = rolling ? max(0, -c.u) : spd;
+      let limiter = reverse ? 1 - smoothEdge(4.1, 7, reverseSpeed) : 1 - smoothEdge(topSpeedKmh - 3, topSpeedKmh + 3, spd * 3.6);
+      if (!reverse && c.usedManual && (input.manualShift === true || c.wait > 0))
+        limiter *= 1 - smoothEdge(6400, 6750, max(abs(c.u), abs(rearSpin)) * 30.15 * ratio);
       const drive = (reverse ? -1 : 1) * min(5500, torque * ratio * 0.89 / 0.318) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
       const slideBrake = reverse || c.crashing || c.brake < 1e-4 || input.handbrake > 0.08 ? 0 : c.brake * smoothEdge(36, 60, spd * 3.6) * smoothEdge(0.102, 0.28, abs(c.beta)) * (1 - smoothEdge(0.04, 0.55, c.hand)) * smoothEdge(-0.8, 0, c.u / max(spd, 1));
       let brakeSupport = 0;
@@ -53392,7 +53734,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const hand = front ? 0 : c.hand;
         const direction = Math.tanh(long * 2.7);
         const brakeDemand = c.brake * (front ? 0.32 : 0.18) * mass * 7.7;
-        const engineDrag = front ? 0 : (1 - c.gas) * (min(295, abs(long) * 14) + 106 * coasting);
+        const engineDrag = front || neutral || opposing ? 0 : (1 - c.gas) * (min(295, abs(long) * 14) + 106 * coasting);
         const diff = front ? 0 : driveClamp((rearSpin - w2.rolling) * 52, -340, 340);
         const share = 0.5 - driveClamp(0.024 * c.ax, -0.14, 0.14) * w2.side * c.exitDrive;
         const ask = (front ? 0 : share * drive + diff) - (engineDrag + brakeDemand) * direction;
@@ -53527,6 +53869,8 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       c.yawAcc = respond(c.yawAcc, driveClamp(yawAcc, -14, 14), 19, h2);
       c.bank = bank;
       c.impact = respond(c.impact, impulse, impulse > c.impact ? 39 : 9, h2);
+      if (neutral) c.gas = engineGas;
+      if (c.usedManual && !endless) roundShiftState(c);
       const crossSpeed = c.v - rearDist * c.yawRate;
       c.sprayL = emitSnow(c, c.plumes[0], crossSpeed, max(c.wheels[0].deep, c.wheels[2].deep), h2);
       c.sprayR = emitSnow(c, c.plumes[1], crossSpeed, max(c.wheels[1].deep, c.wheels[3].deep), h2);
@@ -53971,6 +54315,25 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         return count;
       } };
     }
+    function markerFrame(mesh, capacity) {
+      const absoluteZ = new Float64Array(capacity);
+      function localZ(i, z) {
+        absoluteZ[i] = z;
+        return z + renderOriginS;
+      }
+      function rebase() {
+        mesh.position.z = -renderOriginS;
+        const matrix = mesh.instanceMatrix;
+        for (let i = 0; i < mesh.count; i++) matrix.array[16 * i + 14] = absoluteZ[i] + renderOriginS;
+        matrix.clearUpdateRanges();
+        matrix.needsUpdate = true;
+        if (mesh.count) {
+          mesh.computeBoundingSphere();
+          mesh.boundingSphere.radius += 8;
+        }
+      }
+      return { absoluteZ, localZ, rebase };
+    }
     function installDelineators(markers) {
       const xyz = [], index = [], ring = 16;
       for (const [j, [height, inset]] of [[-0.14, 2e-3], [-0.13, 0], [0.836, 0], [0.96, 0], [0.969, 2e-3], [0.973, 6e-3]].entries()) {
@@ -54065,10 +54428,11 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       mesh.name = "Breakaway verge markers";
       mesh.userData.delineators = true;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      const { absoluteZ, localZ, rebase } = markerFrame(mesh, capacity);
       const centre = V(), scale = V(1, 1, 1), matrix = new T.Matrix4();
       let first = Infinity, last = -Infinity;
       function write(i, x, y, z, q) {
-        mesh.setMatrixAt(i, matrix.compose(centre.set(x, y, z), q, scale));
+        mesh.setMatrixAt(i, matrix.compose(centre.set(x, y, localZ(i, z)), q, scale));
         first = min(first, z, markers[i].z);
         last = max(last, z, markers[i].z);
       }
@@ -54077,11 +54441,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         mesh.count = markers.length;
         markers.forEach((p, i) => detail2.setXY(i, p.side, 0.5 + 0.5 * sin(p.m * 9.163 + p.side * 2.7)));
         detail2.needsUpdate = true;
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.count) {
-          mesh.computeBoundingSphere();
-          mesh.boundingSphere.radius += 8;
-        }
+        rebase();
       }
       let section = null;
       function ensure(s) {
@@ -54096,9 +54456,12 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const slots = new Map(markers.map((p, i) => [id(p), i]));
         const previous = next.map((p) => slots.get(id(p)) ?? -1);
         const dst = mesh.instanceMatrix.array, src = dst.slice(0, 16 * markers.length);
+        const oldZ = absoluteZ.slice(0, markers.length);
         markers.splice(0, markers.length, ...next);
         previous.forEach((old, i) => {
-          if (old >= 0) dst.set(src.subarray(16 * old, 16 * old + 16), 16 * i);
+          if (old < 0) return;
+          dst.set(src.subarray(16 * old, 16 * old + 16), 16 * i);
+          absoluteZ[i] = oldZ[old];
         });
         motion.remap(previous);
         publish();
@@ -54110,12 +54473,14 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         markers,
         motion,
         ensure,
+        rebase,
         step: motion.step,
         reset: motion.reset,
         checkpoint() {
           const restoreMotion = motion.checkpoint();
           const saved = endless ? { section, sites: markers.slice() } : null;
           const matrices = structuredClone(mesh.instanceMatrix.array);
+          const savedZ = absoluteZ.slice();
           return () => {
             if (saved) {
               section = saved.section;
@@ -54123,9 +54488,9 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
             }
             restoreMotion();
             mesh.instanceMatrix.array.set(matrices);
+            absoluteZ.set(savedZ);
             if (saved) publish();
-            mesh.instanceMatrix.clearUpdateRanges();
-            mesh.instanceMatrix.needsUpdate = true;
+            else rebase();
             first = -Infinity;
             last = Infinity;
           };
@@ -54681,7 +55046,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const noop = () => {
         };
         return Object.assign(() => {
-        }, { step: noop, reset: noop, checkpoint: () => noop });
+        }, { step: noop, reset: noop, rebase: noop, checkpoint: () => noop });
       }
       const capacity = 4, sites = [], xyz = [], normals = [], face = [];
       function part(g, x, y, z, panel = false) {
@@ -54758,6 +55123,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       mesh.count = 0;
       mesh.visible = false;
+      const { absoluteZ, localZ, rebase } = markerFrame(mesh, capacity);
       world.add(mesh);
       const matrix = new T.Matrix4(), point = V(), scale = V(1, 1, 1);
       function write(i, x, y, z, q) {
@@ -54768,18 +55134,15 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
             y = max(y, roadSurface(s, off).worldHeight - point.y - 4e-3);
           }
         }
-        mesh.setMatrixAt(i, matrix.compose(point.set(x, y, z), q, scale));
+        mesh.setMatrixAt(i, matrix.compose(point.set(x, y, localZ(i, z)), q, scale));
       }
       const motion = makeMarkerMotion(sites, write, capacity);
       function publish() {
         mesh.count = sites.length;
         mesh.visible = mesh.count > 0;
         sites.forEach((p, i) => turn.setX(i, p.direction));
-        turn.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.count) {
-          mesh.computeBoundingSphere();
-          mesh.boundingSphere.radius += 8;
-        }
+        turn.needsUpdate = true;
+        rebase();
       }
       function place(b) {
         const side = b.outside, first = min(12, b.length * 0.16), last = min(74, b.length * 0.82);
@@ -54825,7 +55188,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         }
       }
       let cell, active = null;
-      function ensureChevrons(s) {
+      function ensureChevrons2(s) {
         const key = Math.floor(s / 16);
         if (key === cell) return;
         cell = key;
@@ -54839,27 +55202,29 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         motion.reset();
         publish();
       }
-      ensureChevrons.mesh = mesh;
-      ensureChevrons.motion = motion;
-      ensureChevrons.step = (car, h2) => {
+      ensureChevrons2.mesh = mesh;
+      ensureChevrons2.rebase = rebase;
+      ensureChevrons2.motion = motion;
+      ensureChevrons2.step = (car, h2) => {
         if (sites.length && motion.step(car, h2)) mesh.instanceMatrix.needsUpdate = true;
       };
-      ensureChevrons.reset = () => {
+      ensureChevrons2.reset = () => {
         motion.reset();
         mesh.instanceMatrix.needsUpdate = true;
       };
-      ensureChevrons.checkpoint = () => {
-        const saved = { cell, active, sites: sites.slice(), matrices: mesh.instanceMatrix.array.slice() };
+      ensureChevrons2.checkpoint = () => {
+        const saved = { cell, active, sites: sites.slice(), matrices: mesh.instanceMatrix.array.slice(), z: absoluteZ.slice() };
         const restore = motion.checkpoint();
         return () => {
           ({ cell, active } = saved);
           sites.splice(0, sites.length, ...saved.sites);
           restore();
+          absoluteZ.set(saved.z);
           mesh.instanceMatrix.array.set(saved.matrices);
           publish();
         };
       };
-      return ensureChevrons;
+      return ensureChevrons2;
     }
     function skipDarkCabinLights(T2, root) {
       const chunk = T2.ShaderChunk.lights_fragment_begin;
@@ -59538,7 +59903,7 @@ vec4 wipeMarks(vec2 p){
           back.position.copy(mirrorArm).applyQuaternion(shellQ);
           back.position.x += x;
           back.position.y += cockpitMassCentre.y + 0.217 + state.ht + state.roadY;
-          back.position.z -= s;
+          back.position.z += renderOriginS - s;
           const fog = lightUniforms.fogLimit.value, samples = lightUniforms.fogSamples.value;
           const compact = rear !== "full" && detail.mirror;
           const far = compact ? 46 : 75;
@@ -59744,7 +60109,7 @@ vec3 wetLight(vec3 point,vec3 ray,vec2 slope,vec3 fine,vec4 moist,float trace,fl
           slot.w = 0;
           wetSpectrum[j].w = 0;
           if (!lamp || lamp.w < 0 || lamp.disabled || abs(lamp.z + st.s) > 44) continue;
-          local.set(lamp.x, lamp.y + 0.055, lamp.z);
+          local.set(lamp.x, lamp.y + 0.055, lamp.z + renderOriginS);
           lanternOpticalCentre(local).applyMatrix4(toCabin);
           const d2 = (local.x - 0.33) ** 2 + (local.y - 1.12) ** 2 + (local.z + 0.91) ** 2;
           if (d2 >= 1600) continue;
@@ -59859,7 +60224,7 @@ vec4 sceneRead(sampler2D t,vec2 p){return texture2D(t,readUV(p));}
             diffuser[j].set(0, 0, 0, 0);
             continue;
           }
-          const v = lanternOpticalCentre(V(p.x, p.y + 0.055, p.z)).applyMatrix4(wc.matrixWorldInverse), z = -v.z;
+          const v = lanternOpticalCentre(V(p.x, p.y + 0.055, p.z + renderOriginS)).applyMatrix4(wc.matrixWorldInverse), z = -v.z;
           if (z <= 0.2 || z >= forwardLampRange) continue;
           const a = wc.projectionMatrix.elements[5] * 0.5 / z;
           const x = 0.5 + v.x * a / wc.aspect, y = 0.5 + v.y * a;
@@ -60386,12 +60751,15 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         velocity: { value: 0 },
         carVelocity: { value: V() },
         noiseTile: { value: tile },
-        centreline: { value: snowProfileMap(T, roadX) }
+        centreline: { value: snowProfileMap(T, roadX) },
+        flakeOffset: { value: new T.Vector2() }
       };
       const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1));
       const N = 5390, slots = 2150;
       g.instanceCount = N;
       const j = new Float32Array(N * 4), births = new Float32Array(N * 4), launches = new Float32Array(N * 4);
+      const sprayS = new Float64Array(slots);
+      let sprayOrigin = 0;
       for (let i = 0; i < 4810; i++) {
         j[i * 4] = rnd();
         j[i * 4 + 1] = rnd();
@@ -60415,6 +60783,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
  attribute vec4 seed,originTime,launch;
  ${snowTerrainGLSL}
  uniform float time,velocity;
+ uniform vec2 flakeOffset;
  uniform vec3 aim,car,carVelocity,beamUp;
  ${LOW_BEAM}
  ${STREET_LAMP_GLSL}
@@ -60469,6 +60838,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     bool nearFlake=kind>2.5;
     vec3 cell=nearFlake?vec3(21.,7.,23.):vec3(48.,13.,65.);
     q=vec3(x*cell.x+time*.384+.40*sin(phase),y*cell.y-time*fall,cell.z*z);
+    q.z+=nearFlake?flakeOffset.x:flakeOffset.y;
     q.x+=cell.x*floor((car.x-q.x+.5*cell.x)/cell.x);
     q.z+=cell.z*floor((car.z-q.z+(nearFlake?7.:16.))/cell.z);
     // Choose the vertical repeat above this flake's own patch of road.
@@ -60574,18 +60944,29 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
             const across = st.v + forward * st.yawRate + side * (1.8 + 4.3 * y + 1.35 * amount);
             const along = st.u - offset * st.yawRate + 2.7 + 6.6 * x;
             births[a] = st.x + c * offset + s * forward;
-            births[a + 2] = -st.s + s * offset - c * forward;
-            births[a + 1] = roadAt(-births[a + 2], births[a]) + 0.16 + 0.22 * z;
+            const station = st.s - s * offset + c * forward;
+            sprayS[a / 4] = station;
+            births[a + 2] = sprayOrigin - station;
+            const roadS = endless ? station : -births[a + 2];
+            births[a + 1] = roadAt(roadS, births[a]) + 0.16 + 0.22 * z;
             births[a + 3] = st.t;
             launches[a] = c * across + s * along;
             launches[a + 2] = s * across - c * along;
-            launches[a + 1] = (dust ? 5.15 : 4.05) + 4.22 * z + 1.85 * amount + verticalSpeed(births[a], -births[a + 2], launches[a], launches[a + 2]);
+            launches[a + 1] = (dust ? 5.15 : 4.05) + 4.22 * z + 1.85 * amount + verticalSpeed(births[a], roadS, launches[a], launches[a + 2]);
             launches[a + 3] = sqrt(amount);
             dirty = true;
           }
         }
       }
       function update(st) {
+        uni.flakeOffset.value.set(renderOriginS % 23, renderOriginS % 65);
+        if (sprayOrigin !== renderOriginS) {
+          sprayOrigin = renderOriginS;
+          for (let i = 0; i < slots; i++) {
+            if (launches[4 * i + 3] > 0) births[4 * i + 2] = sprayOrigin - sprayS[i];
+          }
+          dirty = true;
+        }
         uni.time.value = st.t;
         uni.velocity.value = st.speed;
         const c = cos(st.body), s = sin(st.body);
@@ -60602,13 +60983,15 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         dirty = false;
       }
       update.checkpoint = () => {
-        const saved = structuredClone({ cursor, carry, births, launches, time: uni.time.value, velocity: uni.velocity.value });
+        const saved = structuredClone({ cursor, carry, births, launches, sprayS, sprayOrigin, time: uni.time.value, velocity: uni.velocity.value });
         const velocity = uni.carVelocity.value.clone();
         return () => {
           cursor = saved.cursor;
           Object.assign(carry, saved.carry);
           births.set(saved.births);
           launches.set(saved.launches);
+          sprayS.set(saved.sprayS);
+          sprayOrigin = saved.sprayOrigin;
           uni.time.value = saved.time;
           uni.velocity.value = saved.velocity;
           uni.carVelocity.value.copy(velocity);
@@ -61108,7 +61491,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         u2.vapor.value = age / dissolve;
         const power = smoothEdge(-behind, -6, until) * (1 - smoothEdge(86, reach, until)) * (1 - smoothEdge(0, 0.94, age / dissolve)) * (addressee ? 0.56 + 0.44 * reply : 1);
         axis.w = firstSpan + (fullSpan - firstSpan) * reply;
-        source.set(panel.position.x, panel.position.y + rise * (1 - reply), panel.position.z, power);
+        source.set(panel.position.x, panel.position.y + rise * (1 - reply), panel.position.z + renderOriginS, power);
         panel.visible = until > 0;
       }
       function clearPanel() {
@@ -61912,7 +62295,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       } else impactPose(st);
       bodyOrientation.setFromEuler(seatAxes.set(st.roadPitch + st.bodyPitch, -st.body, st.roadRoll + st.bodyRoll, "YXZ"));
       wc.quaternion.multiplyQuaternions(bodyOrientation, cam.quaternion);
-      headOrigin.set(st.x, cockpitMassCentre.y + 0.217 + st.ht + st.roadY, -st.s);
+      headOrigin.set(st.x, cockpitMassCentre.y + 0.217 + st.ht + st.roadY, renderOriginS - st.s);
       wc.position.copy(cam.position).sub(cockpitMassCentre).applyQuaternion(bodyOrientation).add(headOrigin);
       wc.updateMatrixWorld();
       cam.updateMatrixWorld();
@@ -61944,10 +62327,14 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       const { x, s, t, body } = st;
       const aim = lightUniforms.aim.value.set(0, 0, -1).applyQuaternion(bodyOrientation);
       lightUniforms.beamUp.value.set(0, 1, 0).applyQuaternion(bodyOrientation);
-      lightUniforms.car.value.set(x, 0.85 + st.ht + st.roadY, -s).addScaledVector(aim, 0.53);
+      lightUniforms.car.value.set(x, 0.85 + st.ht + st.roadY, renderOriginS - s).addScaledVector(aim, 0.53);
       lightUniforms.airTime.value = t;
       if (typeof poleGarlandCtrl !== "undefined") poleGarlandCtrl.update(performance.now() * 0.001);
       if (typeof wraithCtrl !== "undefined") wraithCtrl.update(st, typeof window.__gameModeFn === "function" ? window.__gameModeFn() : "run");
+      lightUniforms.fogPhase.value.set(
+        (0.31 * renderOriginS + 0.55 * t) % (2 * PI),
+        (0.63 * renderOriginS + 0.33 * t) % (2 * PI)
+      );
       lightUniforms.unshadowedMist.value = detail.mobileDrive;
       lightUniforms.fogSamples.value = detail.fog ? 2 : 6;
       sortedLights.length = 0;
@@ -61958,7 +62345,10 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       };
       sortedLights.sort((a, b) => rankLamp(a) - rankLamp(b) || b.z - a.z);
       while (sortedLights.length < 6) sortedLights.push(darkLampSlots[sortedLights.length]);
-      for (let i = 0; i < 6; i++) lightUniforms.lamps.value[i].copy(sortedLights[i]);
+      for (let i = 0; i < 6; i++) {
+        const L = lightUniforms.lamps.value[i].copy(sortedLights[i]);
+        L.z += renderOriginS;
+      }
       st.sorted = sortedLights;
       const sky = 0.45 + 0.21 * cos(0.031 * s - 0.46) + 0.12 * sin(0.069 * s);
       lightUniforms.skyGlow.value = sky;
@@ -61975,7 +62365,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       if (typeof _todSkyDome !== "undefined") {
         _todSkyDome.visible = _tod > 0.5;
         if (_todSkyDome.visible) {
-          _todSkyDome.position.copy(wc.position);
+          _todSkyDome.position.set(wc.position.x, wc.position.y, wc.position.z - renderOriginS);
           _todSkyDome.material.uniforms.uTod.value = _tod;
           _todSkyDome.material.uniforms.uTime.value = t;
         }
@@ -62004,7 +62394,19 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       target.scissor.set(x, y, target.width - 2 * x, target.height - top - y);
       target.scissorTest = !!(x || y);
     }
+    const ensureChevrons = endless && typeof installChevrons === "function" ? installChevrons() : null;
+    function centreRenderSpace(s) {
+      if (!endless) return;
+      const base = Math.round(s / 1024) * 1024;
+      if (base === renderOriginS) return;
+      renderOriginS = base;
+      world.position.z = base;
+      updRoad.rebase(base);
+      roadside.rebase();
+      ensureChevrons?.rebase();
+    }
     function renderDriveFrame(st, prior, rear = "lite", exporting = false) {
+      centreRenderSpace(st.s);
       const crop = handheld && !exporting && detail.crop ? visibleFrame : null;
       const border = Math.max(u.fringe.value, u.softEdge.value) > 1e-3 ? 0.013 : 0;
       clipDrive(cockpit, 0.015 + border, outputRect ? null : crop);
@@ -62031,6 +62433,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       u.spray.value.set(st.sprayL, st.sprayR);
       belowDash.quaternion.copy(wc.quaternion).multiply(rotationInv.copy(cam.quaternion).invert());
       belowDash.position.copy(wc.position).sub(offsetEye.copy(cam.position).applyQuaternion(belowDash.quaternion));
+      belowDash.position.z -= renderOriginS;
       belowDash.visible = !peek;
       updRoad(t, st.s, wc);
       cacheFog(wc);
@@ -64171,7 +64574,24 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       return { reset, update };
     }
     {
-      let resetFrames = function() {
+      let resetSelector = function() {
+        gridGear = 1;
+        gridSteps = 0;
+        pendingShifts.length = 0;
+      }, askShift = function(direction) {
+        if (mode !== "run" || car.crashing || desktopPad?.active || window.pioneer.open || movie.blocked) return;
+        if (!manualShift) {
+          flash(tr("\u0412\u043A\u043B\u044E\u0447\u0438 \u0440\u0443\u0447\u043D\u0443\u044E \u043A\u043E\u0440\u043E\u0431\u043A\u0443 \u0432 \u043F\u0430\u0443\u0437\u0435"));
+          return;
+        }
+        if (atGrid) {
+          gridGear = driveClamp(gridGear + direction, -1, 1);
+          dirty = true;
+          refresh();
+          return;
+        }
+        if (pendingShifts.length < 2) pendingShifts.push(direction);
+      }, resetFrames = function() {
         frameStats = { previous: null, ms: 0, n: 0, count: 0, first: 0, last: 0, worst: Infinity, where: 0, slow: 0, width: 0 };
         get("frameReport").hidden = true;
       }, trackFrames = function(now) {
@@ -64327,6 +64747,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }
         syncDesktopMenu(m);
       }, clearKeys = function() {
+        pendingShifts.length = 0;
         touchLayout?.clear();
         keys.clear();
         readyGas = false;
@@ -64347,6 +64768,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         enteringRace = false;
         atGrid = false;
         waitForTriggers = toGrid;
+        resetSelector();
         audioDrive.reset();
         saveDistance(true);
         rankedRun = null;
@@ -64602,12 +65024,13 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         get("compareLens").setAttribute("aria-pressed", String(bypass));
         get("compareLens").innerHTML = (bypass ? "\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u044D\u0444\u0444\u0435\u043A\u0442\u044B" : "\u0411\u0435\u0437 \u044D\u0444\u0444\u0435\u043A\u0442\u043E\u0432") + " <kbd>B</kbd>";
       }, unfocus = function() {
+        gearKeys?.cancel();
         audioDrive.stop();
         clearKeys();
         drag = null;
         if (mode === "run") pause();
       }, makeTouchLayout = function() {
-        const keysByName = { KeyA: "\u0412\u043B\u0435\u0432\u043E", KeyD: "\u0412\u043F\u0440\u0430\u0432\u043E", Space: "\u0420\u0443\u0447\u043D\u0438\u043A", KeyS: "\u0422\u043E\u0440\u043C\u043E\u0437", KeyW: "\u0413\u0430\u0437" };
+        const keysByName = { KeyA: "\u0412\u043B\u0435\u0432\u043E", KeyD: "\u0412\u043F\u0440\u0430\u0432\u043E", Space: "\u0420\u0443\u0447\u043D\u0438\u043A", KeyS: "\u0422\u043E\u0440\u043C\u043E\u0437", KeyW: "\u0413\u0430\u0437", KeyU: "\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u0432\u044B\u0448\u0435", KeyJ: "\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u043D\u0438\u0436\u0435" };
         const keyCodes = Object.keys(keysByName);
         const originals = new Map(keyCodes.map((k) => [k, get("touch").querySelector("[data-key=" + k + "]")]));
         keysByName.Steer = "\u0420\u0443\u043B\u044C";
@@ -64704,6 +65127,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           el.oncontextmenu = (e) => e.preventDefault();
         }
         function active(cfg, key) {
+          if (shiftKey(key)) return manualShift;
           if (key === "Steer") return cfg.steer;
           if (key === "Throttle") return cfg.gas;
           if (key === "KeyA" || key === "KeyD") return !cfg.steer;
@@ -64745,6 +65169,40 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
   </div>`;
         document.body.append(stage, dialog);
         const size = get("editSize"), fade = get("editOpacity"), buttons = /* @__PURE__ */ new Map();
+        const measure = document.createElement("output");
+        measure.id = "touchMeasure";
+        measure.hidden = true;
+        measure.dir = "ltr";
+        dialog.append(measure);
+        let adjusting = null;
+        function showMeasure() {
+          if (!adjusting) return;
+          const box = buttons.get(selected).getBoundingClientRect();
+          measure.textContent = adjusting.input.value + "%";
+          measure.style.left = clamp2(box.left + box.width / 2, 36, innerWidth - 36) + "px";
+          measure.style.top = box.top - 31 + "px";
+          measure.hidden = false;
+        }
+        function finishAdjust(e) {
+          if (!adjusting || e && e.pointerId !== adjusting.id) return;
+          adjusting = null;
+          measure.hidden = true;
+          dialog.classList.remove("adjusting");
+        }
+        for (const input of [size, fade]) {
+          input.onpointerdown = (e) => {
+            if (held || adjusting || e.button !== 0) {
+              e.preventDefault();
+              return;
+            }
+            adjusting = { id: e.pointerId, input };
+            dialog.classList.add("adjusting");
+            showMeasure();
+          };
+          input.onlostpointercapture = finishAdjust;
+        }
+        watchWindow("pointerup", finishAdjust);
+        watchWindow("pointercancel", finishAdjust);
         const valueOf = (input) => +input.value;
         const bounds = () => stage.getBoundingClientRect();
         function metrics() {
@@ -64756,35 +65214,54 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           const { a, width, height, gap } = m, boxes = {};
           const steering = cfg.steer ? ["Steer"] : ["KeyA", "KeyD"];
           const pedals = ["Space", "KeyS", cfg.gas ? "Throttle" : "KeyW"];
-          const order = cfg.left ? [...pedals.reverse(), ...steering] : [...steering, ...pedals];
+          const row = cfg.left ? [...pedals.reverse(), ...steering] : [...steering, ...pedals];
+          const order = manualShift ? [...row, "KeyJ", "KeyU"] : row;
           const split = cfg.left ? pedals.length : steering.length;
           for (const k of order) {
             const scale = cfg[k].size / 100;
             const horizontal = k === "Steer", vertical = k === "Throttle";
             const gasWidth = clamp2(width * 0.84, 48, 74);
             const wheelWidth = Math.min(clamp2(2.42 * width, 134, 248), a.width - 3 * gap - width * 2 - (cfg.gas ? gasWidth : width) - 1);
-            const baseW = horizontal ? wheelWidth : vertical ? gasWidth : width;
-            const baseH = vertical ? clamp2(height * 2.35, 120, 188) : height + (k === "KeyW" ? 8 : 0);
+            const shiftSize = clamp2(height * 0.84, 48, 66);
+            const baseW = shiftKey(k) ? shiftSize * 1.12 : horizontal ? wheelWidth : vertical ? gasWidth : width;
+            const baseH = shiftKey(k) ? shiftSize : vertical ? clamp2(height * 2.35, 120, 188) : height + (k === "KeyW" ? 8 : 0);
             const w2 = clamp2(baseW * scale, horizontal ? 110 : 44, a.width);
-            const h2 = clamp2(baseH * scale, vertical ? 92 : 44, a.height);
+            const h2 = Math.min(a.height, Math.max(vertical ? 92 : 44, baseH * scale));
             boxes[k] = { x: 0, y: a.height - h2, w: w2, h: h2 };
           }
           let start = 0, end = a.width;
           const slot = (k) => cfg[k].x == null || k === "Steer" || k === "Throttle" ? boxes[k].w : width;
-          for (const k of order.slice(0, split)) {
+          for (const k of row.slice(0, split)) {
             boxes[k].x = start;
             start += slot(k) + gap;
           }
-          for (const k of order.slice(split).reverse()) {
+          for (const k of row.slice(split).reverse()) {
             end -= slot(k);
             boxes[k].x = end;
             end -= gap;
           }
           const placed = [];
-          for (const k of [...order].sort((a2, b) => Number(cfg[a2].x != null) - Number(cfg[b].x != null))) {
+          if (manualShift) {
+            const up = boxes.KeyU, down = boxes.KeyJ, brake = boxes.KeyS;
+            const beside = end - start >= Math.max(up.w, down.w);
+            for (const b of [up, down]) {
+              b.x = beside ? cfg.left ? start : end - b.w : brake.x + (brake.w - b.w) / 2;
+            }
+            const spacing = Math.max(5, gap * 0.65);
+            if (beside && a.height < up.h + down.h + spacing && end - start >= up.w + down.w + spacing) {
+              const left = cfg.left ? start : end - up.w - down.w - spacing;
+              down.x = left;
+              up.x = left + down.w + spacing;
+            } else {
+              if (!beside) down.y = brake.y - gap - down.h;
+              up.y = down.y - spacing - up.h;
+            }
+          }
+          const priority = (k) => (shiftKey(k) ? 2 : 0) + Number(cfg[k].x != null);
+          for (const k of [...order].sort((a2, b) => priority(a2) - priority(b))) {
             const box = boxes[k], { w: w2, h: h2 } = box, dx = a.width - w2, dy = a.height - h2;
             const x = cfg[k].x == null ? clamp2(box.x, 0, dx) : cfg[k].x * dx;
-            const y = cfg[k].y == null ? dy : cfg[k].y * dy;
+            const y = cfg[k].y == null ? clamp2(box.y, 0, dy) : cfg[k].y * dy;
             const xs = [x, 0, dx], ys = [y, 0, dy];
             for (const p of placed) {
               xs.push(p.x - w2 - 4, p.x + p.w + 4);
@@ -64800,7 +65277,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
               best2 = d;
             }
             if (best2 === Infinity) {
-              if (cfg.steer || cfg.gas) {
+              if (cfg.steer || cfg.gas || a.height < Math.ceil(order.length / 3) * 48 - 4) {
                 const minWidth = (code) => code === "Steer" ? 100 : 44;
                 const sum = (fn) => order.reduce((n, code) => n + fn(code), 0);
                 const spare = a.width - 4 * (order.length - 1) - sum(minWidth);
@@ -64864,7 +65341,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }
         function apply() {
           labels();
-          const custom = !unchanged(saved);
+          const custom = manualShift || !unchanged(saved);
           get("touch").classList.toggle("freeKeys", custom);
           if (custom) render(saved, originals, false);
           else {
@@ -64888,6 +65365,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           get("steerMode").setAttribute("aria-pressed", String(draft.steer));
           get("gasMode").setAttribute("aria-pressed", String(draft.gas));
           render(draft, buttons, true);
+          showMeasure();
         }
         function move(e) {
           if (!held || held.id !== e.pointerId) return;
@@ -64895,6 +65373,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           const x = clamp2(rect.left - area2.left + e.clientX - held.startX, 0, area2.width - rect.width);
           const y = clamp2(rect.top - area2.top + e.clientY - held.startY, 0, area2.height - rect.height);
           if (Math.hypot(e.clientX - held.startX, e.clientY - held.startY) < 3 && !held.pos) return;
+          if (!held.pos) dialog.classList.add("dragging");
           held.pos = { x: x / Math.max(1, area2.width - rect.width), y: y / Math.max(1, area2.height - rect.height) };
           position(held.el, { x, y }, area2);
         }
@@ -64902,6 +65381,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (!held) return;
           const item = held;
           held = null;
+          dialog.classList.remove("dragging");
           item.el.classList.remove("moving");
           if (item.el.hasPointerCapture(item.id)) item.el.releasePointerCapture(item.id);
           if (commit && item.pos) Object.assign(draft[selected], item.pos);
@@ -64916,7 +65396,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             drawAxis(el, k, k === "Steer" ? 0 : 0.4);
           }
           el.onpointerdown = (e) => {
-            if (held || e.button !== 0) return;
+            if (held || adjusting || e.button !== 0) return;
             e.preventDefault();
             select(k);
             el.setPointerCapture(e.pointerId);
@@ -64965,6 +65445,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           select(draft.gas ? "Throttle" : "KeyW");
         }
         function finish2(save) {
+          finishAdjust();
           release(false);
           if (save) {
             saved = clean(draft);
@@ -65015,21 +65496,44 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         };
         const refreshLayout = () => {
           if (dialog.open) {
+            finishAdjust();
             release(false);
             select(selected);
-          } else if (!unchanged(saved)) apply();
+          } else if (manualShift || !unchanged(saved)) apply();
         };
-        watchWindow("resize", () => {
+        let viewWidth = innerWidth, landscapeView = innerWidth > innerHeight;
+        function releaseTouches() {
           centerAxes();
+          for (const [code, el] of originals) {
+            if (el.dataset.pointer == null) continue;
+            const id = Number(el.dataset.pointer);
+            delete el.dataset.pointer;
+            keys.delete(code);
+            el.classList.remove("down");
+            if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
+          }
+        }
+        watchWindow("resize", () => {
+          const wide = innerWidth > innerHeight;
+          if (wide !== landscapeView && viewWidth !== innerWidth) releaseTouches();
+          viewWidth = innerWidth;
+          landscapeView = wide;
           refreshLayout();
         });
-        watchWindow("blur", () => release(false));
+        const cancelGesture = () => {
+          finishAdjust();
+          release(false);
+        };
+        watchWindow("blur", cancelGesture);
+        watchDocument("visibilitychange", () => {
+          if (document.hidden) cancelGesture();
+        });
         if (window.ResizeObserver) {
           const ro = new ResizeObserver(refreshLayout);
           ro.observe(stage);
           lifetime.signal.addEventListener("abort", () => ro.disconnect(), { once: true });
         }
-        return { apply, axes, clear: centerAxes, labels, get steering() {
+        return { apply, axes, clear: releaseTouches, labels, get steering() {
           return owners.has("Steer");
         } };
       }, deviceToken = function(p) {
@@ -65240,6 +65744,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             lastState = key;
             for (const btn of methodsUI) btn.setAttribute("aria-pressed", String(btn.value === cfg.mode));
             show(list, !expanded);
+            gearKeys?.show(!expanded);
             show(get("padDetails"), expanded);
             show(get("padDeviceRow"), cfg.mode === "gamepad" || pads.length > 1);
             set(link, tr("\u0413\u0435\u0439\u043C\u043F\u0430\u0434") + " \xB7 " + tr(pad ? "\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D" : "\u041D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D"));
@@ -65304,13 +65809,158 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }, get capturing() {
           return input.capturing;
         } };
+      }, makeShiftKeys = function(list, onChange) {
+        const defaults = ["KeyU", "KeyJ"], pref = "shiftKeys.v1";
+        const reserved = /* @__PURE__ */ new Set([
+          ...drivingCodes,
+          "KeyL",
+          "KeyV",
+          "KeyM",
+          "KeyP",
+          "KeyF",
+          "KeyR",
+          "KeyH",
+          "KeyE",
+          "KeyO",
+          "KeyK",
+          "KeyI",
+          "BracketLeft",
+          "BracketRight"
+        ]);
+        const symbols = {
+          Comma: ",",
+          Period: ".",
+          Slash: "/",
+          Semicolon: ";",
+          Quote: "'",
+          Backquote: "`",
+          Minus: "\u2212",
+          Equal: "=",
+          Backslash: "\\",
+          IntlBackslash: "<>",
+          ShiftLeft: "L Shift",
+          ShiftRight: "R Shift",
+          NumpadAdd: "Num +",
+          NumpadSubtract: "Num \u2212",
+          NumpadMultiply: "Num *",
+          NumpadDivide: "Num /",
+          NumpadDecimal: "Num .",
+          PageUp: "PgUp",
+          PageDown: "PgDn",
+          Home: "Home",
+          End: "End",
+          Insert: "Ins",
+          Delete: "Del"
+        };
+        const valid = (c) => typeof c === "string" && !reserved.has(c) && (/^(Key[A-Z]|Digit[0-9]|Numpad[0-9])$/.test(c) || Object.hasOwn(symbols, c));
+        const display2 = (c) => symbols[c] || c.replace(/^Numpad/, "Num ").replace(/^(Digit|Key)/, "");
+        const ru = "\u0424\u0418\u0421\u0412\u0423\u0410\u041F\u0420\u0428\u041E\u041B\u0414\u042C\u0422\u0429\u0417\u0419\u041A\u042B\u0415\u0413\u041C\u0426\u0427\u041D\u042F";
+        const caption = (c) => langCode() === "ru" && c.startsWith("Key") ? display2(c) + " / " + ru[c.charCodeAt(3) - 65] : display2(c);
+        let pair = defaults.slice(), capture = -1;
+        try {
+          const saved = JSON.parse(readPref(pref, "null"));
+          if (Array.isArray(saved) && saved.length === 2 && saved.every(valid) && saved[0] !== saved[1]) pair = saved;
+        } catch {
+        }
+        const group2 = document.createElement("section");
+        group2.id = "shiftKeys";
+        group2.hidden = list.hidden;
+        group2.innerHTML = `
+   <div><strong></strong><button type="button" id="shiftReset"></button></div>
+   <div class="shiftPair">
+     <button type="button" id="shiftUpKey"><span></span><kbd dir="ltr"></kbd></button>
+     <button type="button" id="shiftDownKey"><span></span><kbd dir="ltr"></kbd></button>
+   </div>
+   <p role="status" id="shiftHelp"></p>`;
+        list.before(group2);
+        const reset = get("shiftReset"), hint = get("shiftHelp"), buttons = [get("shiftUpKey"), get("shiftDownKey")];
+        const pedalLabel = (id) => langCode() === "ru" ? tr(id).toLowerCase() : tr(id);
+        for (const b of buttons) {
+          b.firstChild.insertAdjacentHTML("afterend", '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 14l3.4-.8 8.2-8.3a1.4 1.4 0 0 0 0-2l-.5-.5a1.4 1.4 0 0 0-2 0L2.8 10.6Z M9.6 4l2.4 2.4"/></svg>');
+          b.setAttribute("aria-describedby", hint.id);
+        }
+        function render(message = "") {
+          group2.querySelector("strong").textContent = tr("\u0420\u0443\u0447\u043D\u0430\u044F \u043A\u043E\u0440\u043E\u0431\u043A\u0430");
+          reset.textContent = tr("\u041F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E");
+          buttons.forEach((b, i) => {
+            b.firstChild.textContent = tr(i ? "\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u043D\u0438\u0436\u0435" : "\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u0432\u044B\u0448\u0435");
+            b.lastChild.textContent = capture === i ? "\u2026" : caption(pair[i]);
+            b.setAttribute("aria-pressed", String(capture === i));
+            b.title = tr("\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043A\u043B\u0430\u0432\u0438\u0448\u0443");
+          });
+          hint.classList.toggle("warn", !!message);
+          hint.textContent = capture < 0 ? "1 \u2192 N \u2192 R   \xB7   W \u2014 " + pedalLabel("\u0413\u0430\u0437") + "   \xB7   S \u2014 " + pedalLabel("\u0422\u043E\u0440\u043C\u043E\u0437") : tr(message || "\u041D\u0430\u0436\u043C\u0438 \u043A\u043B\u0430\u0432\u0438\u0448\u0443\u2026") + "   \xB7   Esc";
+        }
+        function save() {
+          capture = -1;
+          writePref(pref, JSON.stringify(pair));
+          onChange();
+        }
+        function cancel() {
+          if (capture !== -1) {
+            capture = -1;
+            render();
+          }
+        }
+        reset.onclick = () => {
+          pair = defaults.slice();
+          save();
+        };
+        buttons.forEach((b, i) => b.onclick = () => {
+          capture = capture === i ? -1 : i;
+          render();
+        });
+        watchDocument("pointerdown", (e) => {
+          if (capture !== -1 && !group2.contains(e.target)) cancel();
+        });
+        group2.addEventListener("focusout", (e) => {
+          if (!group2.contains(e.relatedTarget)) cancel();
+        });
+        window.addEventListener("keydown", (e) => {
+          if (capture < 0) return;
+          if (e.code === "Tab" || mode !== "pause" || list.hidden || get("keySheet").hidden || desktopPad.capturing || !get("languageBackdrop").hidden || e.target.isContentEditable || e.target.matches?.("input,textarea,select")) {
+            cancel();
+            return;
+          }
+          if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (e.repeat) return;
+          if (e.code === "Escape") {
+            cancel();
+            return;
+          }
+          if (!valid(e.code) || pair[1 - capture] === e.code) {
+            render("\u041A\u043B\u0430\u0432\u0438\u0448\u0430 \u0437\u0430\u043D\u044F\u0442\u0430 \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430");
+            return;
+          }
+          pair[capture] = e.code;
+          save();
+        }, { capture: true, signal: lifetime.signal });
+        return {
+          cancel,
+          render,
+          get capturing() {
+            return capture >= 0;
+          },
+          show(visible) {
+            group2.hidden = !visible;
+            if (!visible) cancel();
+          },
+          caps: () => pair.map(caption),
+          shortCaps: () => pair.map(display2),
+          direction: (code) => code === pair[0] ? 1 : code === pair[1] ? -1 : 0
+        };
       }, inputState = function() {
-        if (window.pioneer.open || driverDesk?.open) return { steer: 0, throttle: 0, brake: 0, handbrake: 0, assist: assisted };
+        if (window.pioneer.open || driverDesk?.open || wheelNoticeOpen()) return { steer: 0, throttle: 0, brake: 0, handbrake: 0, assist: assisted };
         let a = 0, gas = 0, brake = 0, hand = 0;
         let gp;
         if (desktopPad) {
           const state = desktopPad.read();
-          if (state) return state;
+          if (state) {
+            if (gridGear !== 1 || gridSteps) resetSelector();
+            return state;
+          }
         } else try {
           gp = Array.from(navigator.getGamepads?.() || []).find((p) => p && p.connected);
         } catch {
@@ -65347,7 +65997,9 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }, refresh = function() {
         const m = endless ? max(0, car.distance) : driveClamp(car.distance, 0, routeLength), vel = car.speed * 3.6;
         get("kmh").textContent = Math.round(vel);
-        get("gear").textContent = car.gear < 0 ? "R" : car.gear;
+        const gear = displayGear(), manual = isManual();
+        get("gear").textContent = gear < 0 ? "R" : gear === 0 ? "N" : gear;
+        get("gearDial").classList.toggle("manual", manual);
         if (revArc) updateDial();
         get("elapsed").textContent = display(car.t);
         get("meters").firstChild.nodeValue = endless ? formatDistance(m) : Math.floor(m) + " ";
@@ -65371,12 +66023,16 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           sprintSplits.paint(car.t);
         }
         let label = "", text = "";
-        if (car.gear < 0) {
+        if (gear < 0) {
           label = "\u0417\u0430\u0434\u043D\u0438\u0439 \u0445\u043E\u0434";
-          text = handheld ? "\u0413\u0430\u0437 \xB7 \u0432\u043F\u0435\u0440\u0451\u0434" : "W \xB7 \u0432\u043F\u0435\u0440\u0451\u0434";
+          text = manual ? phoneLayout ? "\u0413\u0430\u0437 \xB7 \u043D\u0430\u0437\u0430\u0434" : "W \xB7 \u043D\u0430\u0437\u0430\u0434" : handheld ? "\u0413\u0430\u0437 \xB7 \u0432\u043F\u0435\u0440\u0451\u0434" : "W \xB7 \u0432\u043F\u0435\u0440\u0451\u0434";
+        } else if (gear === 0 && manual) {
+          label = "\u041D\u0435\u0439\u0442\u0440\u0430\u043B\u044C";
+          const [up, down] = gearKeys?.shortCaps() ?? ["+", "\u2212"];
+          text = down + " \u2192 R   \xB7   " + up + " \u2192 1";
         } else if (car.treeNote > 0) {
           label = "\u0423\u0434\u0430\u0440 \u0432 \u0434\u0435\u0440\u0435\u0432\u043E";
-          text = handheld ? "\u0422\u043E\u0440\u043C\u043E\u0437 \xB7 \u0437\u0430\u0434\u043D\u0438\u0439 \u0445\u043E\u0434" : "S \xB7 \u0437\u0430\u0434\u043D\u0438\u0439 \u0445\u043E\u0434";
+          text = manual ? "1 \u2192 N \u2192 R" : handheld ? "\u0422\u043E\u0440\u043C\u043E\u0437 \xB7 \u0437\u0430\u0434\u043D\u0438\u0439 \u0445\u043E\u0434" : "S \xB7 \u0437\u0430\u0434\u043D\u0438\u0439 \u0445\u043E\u0434";
         } else if (car.slide > 0.19) {
           label = "\u0417\u0430\u043D\u043E\u0441";
           text = Math.round(abs(car.beta) * 180 / PI) + "\xB0  \xB7  " + unitText(car.slideRange.toFixed(1), "\u043C");
@@ -65413,6 +66069,15 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         recycled.lensKmh = driveClamp(recycled.lensKmh, prevKmh - 65 * stepSize, prevKmh + 65 * stepSize);
         tracker.push(recycled);
       }, stepSimulation = function(input) {
+        if (mode === "run" && isManual()) {
+          if (car.crashing) resetSelector();
+          let shiftStep = 0;
+          if (gridSteps) {
+            gridSteps--;
+            shiftStep = -1;
+          } else if (pendingShifts.length) shiftStep = pendingShifts.shift();
+          input = { ...input, manualShift: true, manualReverse: true, rollingReverse: true, shiftStep };
+        } else if (mode === "run" && (gridSteps || pendingShifts.length)) resetSelector();
         const struck = car.crashing, opening = car.wakeAge < 1.32;
         if (endless && mode === "run" && !car.crashing) {
           if (rallyAssisted === null) rallyAssisted = input.assist !== false;
@@ -65422,7 +66087,11 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           }
         }
         if (mode === "run") movie.step(input);
+        const leavingNeutral = mode === "run" && input.manualReverse && input.shiftStep && car.gear === 0;
         driveTick(input);
+        if (leavingNeutral && car.gear === 0 && !car.crashing && !exportingMovie) {
+          flash(-input.shiftStep * car.u > rollingLimitKmh / 3.6 ? tr("\u0421\u043D\u0438\u0437\u044C \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0434\u043E {0}", unitText(rollingLimitKmh, "\u043A\u043C/\u0447")) : tr("\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043F\u0440\u0438\u0442\u043E\u0440\u043C\u043E\u0437\u0438"));
+        }
         if (!endless && mode === "run" && !practice) {
           rankedRun?.checkpoint(car.distance, car.t, input);
           if (!car.crashing && !exportingMovie) sprintSplits.cross(car.distance, car.t);
@@ -65463,6 +66132,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }, draw = function(f, now = null, exporting = false) {
         interpolate(current, tracker[2], tracker[3], f);
         interpolate(older, tracker[0], tracker[1], f);
+        if (atGrid && isManual() && !exporting) current.gear = older.gear = gridGear;
         const full = exporting || mode === "mirrors";
         const rear = full ? "full" : now === null || rearDue(now) ? "lite" : null;
         drawDrive(current, older, rear, exporting);
@@ -65501,6 +66171,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
               return;
             }
             if (!exportingMovie && (endless || !practice)) rankedRun = onlineBoard.start(endless ? "rally" : "sprint");
+            gridSteps = isManual() ? 1 - gridGear : 0;
             atGrid = false;
             waitForTriggers = false;
             frameDeadline = null;
@@ -65789,6 +66460,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         opts.setAttribute("aria-label", opts.querySelector("span").textContent);
         opts.title = home ? "" : opts.querySelector("span").textContent + " \xB7 Esc";
         desktopPad?.cancel();
+        gearKeys?.cancel();
         get("keySheet").hidden = true;
         get("pauseMain").hidden = false;
         if (m === "pause") {
@@ -65819,7 +66491,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }
       }, showPioneerHint = function() {
         hidePioneerHint();
-        if (!showHUD || mode !== "run") return;
+        if (!showHUD || mode !== "run" || phoneLayout && manualShift) return;
         const tip = radioTip = document.createElement("div"), lang = langCode(), words = radioHelp[lang] || radioHelp.en;
         tip.id = "pioneerHint";
         tip.dir = lang === "ar" ? "rtl" : "ltr";
@@ -65898,6 +66570,77 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         if (fraction === revStep) return;
         revStep = fraction;
         revArc.setAttribute("stroke-dashoffset", 100 - fraction);
+      }, wheelNoticeOpen = function() {
+        return !!get("wheelNews")?.open;
+      }, mountWheelNotice = function() {
+        const copy = {
+          ru: ["\u041D\u043E\u0432\u043E\u0435", "\u0420\u0443\u043B\u044C \u0438 \u043F\u0435\u0434\u0430\u043B\u0438", "\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430", "\u0418\u0433\u0440\u0430 \u043D\u0430 \u0440\u0443\u043B\u0435", "\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u0440\u0443\u043B\u044C, \u043F\u043E\u0432\u0435\u0440\u043D\u0438 \u0435\u0433\u043E \u0438 \u043D\u0430\u0436\u043C\u0438 \u043D\u0430 \u043F\u0435\u0434\u0430\u043B\u0438 \u043F\u043E \u043E\u0447\u0435\u0440\u0435\u0434\u0438. \u0418\u0433\u0440\u0430 \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0438\u0442 \u043E\u0441\u0438 \u0438 \u043A\u043D\u043E\u043F\u043A\u0438.", "\u0412\u044B\u0431\u0435\u0440\u0438 \u0443\u0433\u043E\u043B \u043F\u043E\u0432\u043E\u0440\u043E\u0442\u0430, \u043D\u0430\u0441\u0442\u0440\u043E\u0439 \u043A\u043E\u0440\u043E\u0431\u043A\u0443 \u0438 \u0441\u0446\u0435\u043F\u043B\u0435\u043D\u0438\u0435. \u0414\u043B\u044F MOZA R3 \u0435\u0441\u0442\u044C \u0441\u0438\u043B\u043E\u0432\u0430\u044F \u043E\u0442\u0434\u0430\u0447\u0430.", "\u0411\u0435\u0442\u0430 \u0434\u043B\u044F \u041F\u041A \xB7 \u041E\u0431\u0449\u0438\u0439 \u0440\u0435\u0439\u0442\u0438\u043D\u0433 \u043F\u043E \u0436\u0435\u043B\u0430\u043D\u0438\u044E", "\u041D\u0430\u0441\u0442\u0440\u043E\u0438\u0442\u044C \u0440\u0443\u043B\u044C", "\u0417\u0430\u043A\u0440\u044B\u0442\u044C"],
+          en: ["New", "Wheel and pedals", "Connect and configure", "Steering wheel support", "Connect your wheel, turn it and press each pedal in turn. The game detects axes and buttons.", "Set the rotation range, shifter and clutch. Force feedback is available for MOZA R3.", "PC beta \xB7 Optional global ranking", "Set up wheel", "Close"],
+          de: ["Neu", "Lenkrad und Pedale", "Anschlie\xDFen und einrichten", "Fahren mit Lenkrad", "Schlie\xDFe dein Lenkrad an, drehe es und tritt die Pedale nacheinander. Achsen und Tasten werden erkannt.", "Stelle Drehwinkel, Schaltung und Kupplung ein. Force Feedback f\xFCr MOZA R3 ist verf\xFCgbar.", "PC-Beta \xB7 Weltrangliste auf Wunsch", "Lenkrad einrichten", "Schlie\xDFen"],
+          fr: ["Nouveau", "Volant et p\xE9dales", "Connexion et r\xE9glages", "Conduite au volant", "Branche ton volant, tourne-le et appuie sur chaque p\xE9dale \xE0 tour de r\xF4le. Les axes et boutons sont d\xE9tect\xE9s.", "R\xE8gle l\u2019angle, la bo\xEEte et l\u2019embrayage. Retour de force disponible pour MOZA R3.", "B\xEAta PC \xB7 Classement mondial facultatif", "Configurer le volant", "Fermer"],
+          es: ["Nuevo", "Volante y pedales", "Conexi\xF3n y ajustes", "Conducci\xF3n con volante", "Conecta el volante, g\xEDralo y pisa cada pedal por separado. El juego detecta ejes y botones.", "Ajusta el \xE1ngulo, las marchas y el embrague. Hay respuesta de fuerza para MOZA R3.", "Beta para PC \xB7 Clasificaci\xF3n mundial opcional", "Configurar volante", "Cerrar"],
+          pt: ["Novo", "Volante e pedais", "Conex\xE3o e ajustes", "Dirija com volante", "Conecte o volante, gire e pressione cada pedal em sequ\xEAncia. O jogo detecta eixos e bot\xF5es.", "Ajuste a rota\xE7\xE3o, o c\xE2mbio e a embreagem. Retorno de for\xE7a dispon\xEDvel para MOZA R3.", "Beta para PC \xB7 Ranking mundial opcional", "Configurar volante", "Fechar"],
+          ar: ["\u062C\u062F\u064A\u062F", "\u0627\u0644\u0645\u0642\u0648\u062F \u0648\u0627\u0644\u062F\u0648\u0627\u0633\u0627\u062A", "\u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0648\u0627\u0644\u0625\u0639\u062F\u0627\u062F", "\u0627\u0644\u0642\u064A\u0627\u062F\u0629 \u0628\u0627\u0644\u0645\u0642\u0648\u062F", "\u0648\u0635\u0651\u0644 \u0627\u0644\u0645\u0642\u0648\u062F \u0648\u0623\u062F\u0631\u0647 \u0648\u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0643\u0644 \u062F\u0648\u0627\u0633\u0629 \u0639\u0644\u0649 \u062D\u062F\u0629. \u062A\u062A\u0639\u0631\u0641 \u0627\u0644\u0644\u0639\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0631 \u0648\u0627\u0644\u0623\u0632\u0631\u0627\u0631.", "\u0627\u0636\u0628\u0637 \u0632\u0627\u0648\u064A\u0629 \u0627\u0644\u062F\u0648\u0631\u0627\u0646 \u0648\u0646\u0627\u0642\u0644 \u0627\u0644\u062D\u0631\u0643\u0629 \u0648\u0627\u0644\u0642\u0627\u0628\u0636. \u062A\u062A\u0648\u0641\u0631 \u0631\u062F\u0648\u062F \u0627\u0644\u0641\u0639\u0644 \u0628\u0627\u0644\u0642\u0648\u0629 \u0644\u0645\u0642\u0648\u062F MOZA R3.", "\u0646\u0633\u062E\u0629 \u062A\u062C\u0631\u064A\u0628\u064A\u0629 \u0644\u0644\u062D\u0627\u0633\u0648\u0628 \xB7 \u062A\u0631\u062A\u064A\u0628 \u0639\u0627\u0644\u0645\u064A \u0627\u062E\u062A\u064A\u0627\u0631\u064A", "\u0625\u0639\u062F\u0627\u062F \u0627\u0644\u0645\u0642\u0648\u062F", "\u0625\u063A\u0644\u0627\u0642"],
+          ja: ["\u65B0\u6A5F\u80FD", "\u30CF\u30F3\u30B3\u30F3\u3068\u30DA\u30C0\u30EB", "\u63A5\u7D9A\u3068\u8A2D\u5B9A", "\u30CF\u30F3\u30B3\u30F3\u3067\u904B\u8EE2", "\u30CF\u30F3\u30B3\u30F3\u3092\u63A5\u7D9A\u3057\u3001\u30CF\u30F3\u30C9\u30EB\u3092\u56DE\u3057\u3066\u304B\u3089\u5404\u30DA\u30C0\u30EB\u3092\u9806\u306B\u8E0F\u3080\u3068\u3001\u8EF8\u3068\u30DC\u30BF\u30F3\u3092\u691C\u51FA\u3057\u307E\u3059\u3002", "\u56DE\u8EE2\u89D2\u5EA6\u3001\u30B7\u30D5\u30C8\u3001\u30AF\u30E9\u30C3\u30C1\u3092\u8A2D\u5B9A\u3067\u304D\u307E\u3059\u3002MOZA R3 \u306F\u30D5\u30A9\u30FC\u30B9\u30D5\u30A3\u30FC\u30C9\u30D0\u30C3\u30AF\u306B\u5BFE\u5FDC\u3057\u3066\u3044\u307E\u3059\u3002", "PC \u30D9\u30FC\u30BF\u7248 \xB7 \u4E16\u754C\u30E9\u30F3\u30AD\u30F3\u30B0\u53C2\u52A0\u306F\u4EFB\u610F", "\u30CF\u30F3\u30B3\u30F3\u3092\u8A2D\u5B9A", "\u9589\u3058\u308B"],
+          zh: ["\u65B0\u529F\u80FD", "\u65B9\u5411\u76D8\u548C\u8E0F\u677F", "\u8FDE\u63A5\u4E0E\u8BBE\u7F6E", "\u4F7F\u7528\u65B9\u5411\u76D8\u9A7E\u9A76", "\u8FDE\u63A5\u5E76\u8F6C\u52A8\u65B9\u5411\u76D8\uFF0C\u4F9D\u6B21\u8E29\u4E0B\u5404\u4E2A\u8E0F\u677F\u3002\u6E38\u620F\u4F1A\u8BC6\u522B\u63A7\u5236\u8F74\u548C\u6309\u952E\u3002", "\u53EF\u8C03\u8282\u8F6C\u5411\u89D2\u5EA6\u3001\u53D8\u901F\u7BB1\u548C\u79BB\u5408\u5668\u3002MOZA R3 \u652F\u6301\u529B\u53CD\u9988\u3002", "\u7535\u8111\u7248\u6D4B\u8BD5\u7248 \xB7 \u53EF\u9009\u62E9\u53C2\u52A0\u5168\u7403\u6392\u540D", "\u8BBE\u7F6E\u65B9\u5411\u76D8", "\u5173\u95ED"]
+        };
+        const glyph = '<svg class="wcIcon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.4"/><path d="M3 13q13-4 26 0M3 15q10 1 11 14m15-14q-10 1-11 14"/><circle cx="16" cy="16" r="2.1"/></svg>';
+        const arrow = '<svg class="wcArrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>';
+        const btn = document.createElement("button"), d = document.createElement("dialog");
+        btn.id = "wheelNotice";
+        btn.type = "button";
+        btn.setAttribute("aria-haspopup", "dialog");
+        btn.setAttribute("aria-controls", "wheelNews");
+        btn.innerHTML = glyph + "<span><strong><span></span><i></i></strong><small></small></span>" + arrow;
+        get("intro").append(btn);
+        d.id = "wheelNews";
+        d.setAttribute("aria-labelledby", "wcHeading");
+        d.innerHTML = "<header>" + glyph + '<span></span><button type="button" class="wcClose" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><h2 id="wcHeading"></h2><p></p><p></p><small></small><a id="wcLaunch"><span></span>' + arrow + "</a>";
+        document.body.append(d);
+        const close = d.querySelector(".wcClose"), link = d.querySelector("a");
+        function update() {
+          const [tag, title, hint, head, a, b, note, cta, x] = copy[langCode()] || copy.en;
+          btn.querySelector("strong span").textContent = title;
+          btn.querySelector("i").hidden = true;
+          btn.querySelector("small").textContent = hint;
+          d.querySelector("header span").textContent = tag + "  /  \u221234\xB0";
+          d.querySelector("h2").textContent = head;
+          const ps = d.querySelectorAll("p");
+          ps[0].textContent = a;
+          ps[1].textContent = b;
+          d.querySelector("small").textContent = note;
+          link.querySelector("span").textContent = cta;
+          close.setAttribute("aria-label", x);
+        }
+        btn.onclick = () => {
+          if (mode !== "ready" || driverDesk?.open || movie.blocked || window.pioneer.open || wheelNoticeOpen()) return;
+          const dest = new URL("wheel-beta.html", location.href);
+          dest.search = location.search;
+          dest.searchParams.set("setup", "1");
+          dest.hash = location.hash;
+          link.href = dest.href;
+          clearKeys();
+          hideQualityTip();
+          waitForTriggers = true;
+          d.showModal();
+        };
+        close.onclick = () => d.close();
+        d.onclose = () => {
+          clearKeys();
+          waitForTriggers = true;
+          btn.blur();
+        };
+        d.onclick = (e) => {
+          if (e.target === d) {
+            const r = d.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+          }
+        };
+        lifetime.signal.addEventListener("abort", () => {
+          d.remove();
+          btn.remove();
+        }, { once: true });
+        return update;
       }, setupDesktop = function() {
         document.body.classList.add("north");
         get("hidehud").setAttribute("aria-pressed", String(showHUD));
@@ -65961,7 +66704,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           get("keySheet").querySelector("dl").append(label, value);
         }
         const controls = (show) => {
-          if (!show) desktopPad?.cancel();
+          if (!show) {
+            desktopPad?.cancel();
+            gearKeys?.cancel();
+          }
           get("keySheet").hidden = !show;
           get("pauseMain").hidden = show;
           menu.scrollTop = 0;
@@ -66057,9 +66803,62 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icon + '"/></svg><span>' + b.textContent + "</span>";
           }
         }
-        if (phoneLayout) touchLayout = makeTouchLayout();
+        const boxButton = document.createElement("button");
+        boxButton.type = "button";
+        boxButton.id = "gearboxMode";
+        boxButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14m7-14v14m7-14v7H5"/></svg><span>\u0420\u0443\u0447\u043D\u0430\u044F \u043A\u043E\u0440\u043E\u0431\u043A\u0430</span><small dir="ltr">' + (phoneLayout ? "+ / \u2212" : "U \u2191\u3000J \u2193") + '</small><i aria-hidden="true"></i>';
+        boxButton.setAttribute("aria-pressed", String(manualShift));
+        if (phoneLayout) get("quality").append(boxButton);
+        else get("openControls").after(boxButton);
+        const driveModes = document.createElement("div"), homeShift = document.createElement("button");
+        driveModes.id = "driveModes";
+        homeShift.id = "homeShift";
+        homeShift.type = "button";
+        homeShift.innerHTML = '<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M5 6v18M15 6v18M25 6v9H5"/><path d="M3 5h4M13 5h4M23 5h4M3 25h4M13 25h4"/></svg><span><strong>\u0420\u0443\u0447\u043D\u0430\u044F \u043A\u043E\u0440\u043E\u0431\u043A\u0430<em>\u041D\u043E\u0432\u043E\u0435</em></strong><small><kbd></kbd>\u0412\u044B\u0448\u0435<kbd></kbd>\u041D\u0438\u0436\u0435</small></span><i aria-hidden="true"></i>';
+        driveModes.append(homeShift);
+        get("intro").append(driveModes);
+        const seenShift = () => readPref("shift.seen", "0") === "1";
+        homeShift.querySelector("em").hidden = seenShift();
+        homeShift.setAttribute("aria-pressed", String(manualShift));
+        function shiftCaps() {
+          const keys2 = phoneLayout ? ["+", "\u2212"] : gearKeys.caps();
+          gearKeys?.render();
+          if (phoneLayout) {
+            shiftNames.querySelectorAll("dt")[2].textContent = tr(manualShift ? "\u0417\u0430\u0434\u043D\u0438\u0439 \u0445\u043E\u0434" : "\u0422\u043E\u0440\u043C\u043E\u0437");
+            shiftNames.querySelectorAll("dd")[2].textContent = manualShift ? "1 \u2192 N \u2192 R \xB7 " + tr("\u0413\u0430\u0437") : tr("\u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439 \u0434\u043B\u044F \u0437\u0430\u0434\u043D\u0435\u0433\u043E \u0445\u043E\u0434\u0430");
+          }
+          homeShift.querySelectorAll("kbd").forEach((el, i) => el.textContent = keys2[i]);
+          boxButton.querySelector("small").textContent = phoneLayout ? "+ / \u2212" : keys2[0] + " \u2191\u3000" + keys2[1] + " \u2193";
+        }
+        function changeGearbox() {
+          manualShift = !manualShift;
+          resetSelector();
+          shiftCaps();
+          dirty = true;
+          writePref(shiftPref, manualShift ? "1" : "0");
+          writePref("shift.seen", "1");
+          homeShift.querySelector("em").hidden = true;
+          homeShift.setAttribute("aria-pressed", String(manualShift));
+          boxButton.setAttribute("aria-pressed", String(manualShift));
+          touchLayout?.apply();
+        }
+        click("gearboxMode", changeGearbox);
+        click("homeShift", () => {
+          if (mode === "ready" && !driverDesk?.open && !wheelNoticeOpen()) changeGearbox();
+        });
+        const shiftNames = get("keySheet").querySelector("dl");
+        if (phoneLayout) {
+          shiftNames.querySelectorAll("dd")[2].insertAdjacentHTML(
+            "afterend",
+            "<dt>\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u0432\u044B\u0448\u0435</dt><dd>+</dd><dt>\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u043D\u0438\u0436\u0435</dt><dd>\u2212</dd>"
+          );
+          touchLayout = makeTouchLayout();
+        }
         const bindLabels = bindDrivingText();
-        if (!phoneLayout) desktopPad = makeDesktopPad();
+        if (!phoneLayout) {
+          desktopPad = makeDesktopPad();
+          gearKeys = makeShiftKeys(shiftNames, shiftCaps);
+        }
         driverDesk = buildDriverMenu({
           get,
           baseKey: recordKey,
@@ -66077,8 +66876,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             if (first) offerQualityTip();
           }
         });
+        const wheelLabels = !phoneLayout && !handheld && !shiftPreview ? mountWheelNotice() : null;
+        if (wheelLabels) driveModes.append(get("wheelNotice"));
         function translateMenu() {
+          wheelLabels?.();
           bindLabels();
+          shiftCaps();
           driverDesk.labels();
           if (phoneLayout) {
             get("wipe").setAttribute("aria-label", tr("\u0412\u0437\u043C\u0430\u0445 \u0449\u0451\u0442\u043E\u043A"));
@@ -66123,6 +66926,14 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       const opts = get("options"), panel = get("lensPanel"), seatPanel = get("seatPanel"), stepSize = 1 / 120;
       const mirrorPanel = get("mirrorPanel"), decorPanel = get("decorPanel");
       const tuning = (m) => m === "audio" || m === "lens" || m === "seat" || m === "mirrors" || m === "decor";
+      const shiftPreview = document.documentElement.hasAttribute("data-test-shift");
+      const shiftPref = shiftPreview ? "manualShift.preview" : "manualShift";
+      let manualShift = readPref(shiftPref, shiftPreview ? "1" : "0") === "1";
+      let gridGear = 1, gridSteps = 0, gearKeys;
+      const pendingShifts = [];
+      const isManual = () => manualShift && !desktopPad?.active;
+      const displayGear = () => atGrid && isManual() ? gridGear : car.gear;
+      const shiftKey = (k) => k === "KeyU" ? 1 : k === "KeyJ" ? -1 : 0;
       let mode = "ready", returnMode = "ready", car, clockLast = 0, carry = 0, practice = false, assisted = true, showHUD = launch?.hud ?? true;
       const lifetime = new AbortController();
       const watchWindow = (type, fn) => window.addEventListener(type, fn, { signal: lifetime.signal });
@@ -66158,7 +66969,6 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }
       let best = null, highWater = 0, previousBest = 0, lastSaved = 0, rallyAssisted = null;
       let frameStats;
-      const ensureChevrons = endless && typeof installChevrons === "function" ? installChevrons() : null;
       watchWindow("pagehide", () => saveDistance(true));
       document.body.classList.toggle("marathon", endless);
       get("chooseRally").setAttribute("aria-pressed", String(endless));
@@ -66595,7 +67405,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       const drivingCodes = ["KeyW", "KeyS", "KeyA", "KeyD", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"];
       watchWindow("keydown", (e) => {
         if (e.target.id === "pioneer-player" && (e.code === "Enter" || e.code === "Space")) return;
-        if (get("screenHelp").open || get("touchEditor")?.open) return;
+        if (wheelNoticeOpen() || get("screenHelp").open || get("touchEditor")?.open) return;
         if (driverDesk?.open) {
           if (e.key === "Escape" && !e.isComposing && !e.repeat) {
             e.preventDefault();
@@ -66685,6 +67495,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           driverWipe();
           return;
         }
+        const direction = gearKeys ? gearKeys.direction(key) : shiftKey(key);
+        if (direction && mode === "run" && !e.isComposing && !e.target.isContentEditable && !e.target.matches?.("input,textarea,select")) {
+          e.preventDefault();
+          askShift(direction);
+          return;
+        }
         if (key === "Enter") {
           if (mode === "done") {
             if (sprintMode) restartGrid();
@@ -66727,12 +67543,13 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       document.querySelectorAll("#touch button").forEach((b) => {
         const code = b.dataset.key;
         b.onpointerdown = (e) => {
-          if (mode !== "run") return;
+          if (mode !== "run" || b.hidden || e.button !== 0 || b.dataset.pointer && b.hasPointerCapture(+b.dataset.pointer)) return;
           e.preventDefault();
           b.setPointerCapture(e.pointerId);
           audioDrive.wake();
           b.dataset.pointer = String(e.pointerId);
-          keys.add(code);
+          if (shiftKey(code)) askShift(shiftKey(code));
+          else keys.add(code);
           b.classList.add("down");
         };
         b.onlostpointercapture = b.onpointerup = b.onpointercancel = (e) => {
@@ -66870,7 +67687,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (mode === "run") pause();
         },
         () => mode,
-        () => driverDesk?.open || desktopPad?.capturing || movie.blocked || !get("languageBackdrop").hidden || get("screenHelp").open || get("touchEditor")?.open || mode === "pause" && !get("keySheet").hidden,
+        () => wheelNoticeOpen() || driverDesk?.open || desktopPad?.capturing || gearKeys?.capturing || movie.blocked || !get("languageBackdrop").hidden || get("screenHelp").open || get("touchEditor")?.open || mode === "pause" && !get("keySheet").hidden,
         audioDrive.toggle,
         screenSize
       );
@@ -67120,6 +67937,9 @@ dialog.wide{width:min(948px,96vw)}
       #close{padding:0;width:40px}
       #vibration{width:34px;flex-shrink:0}
       .top{font-size:11px;gap:4px;letter-spacing:0}
+    }
+    @media(max-width:730px) {
+      :host([data-touch]) #open,:host([data-touch]) #open:active{font-size:0;gap:0;width:44px;padding:0;justify-content:center}
     }
     @media(max-width:375px) {
       :host([data-touch]) #open {font-size:0;gap:0}
