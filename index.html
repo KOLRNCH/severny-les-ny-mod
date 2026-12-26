@@ -2179,7 +2179,7 @@ html:lang(ar) :is(#wheelNews,#wheelNotice) .wcArrow{transform:scaleX(-1)}
 }
 </style>
 <style>.north #homeCarBar{
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
  padding:8px 10px;border-bottom:1px solid #ffffff21;background:#00000028
 }
 .north #homeCarBar button{
@@ -2877,7 +2877,6 @@ const phoneText={
    <div class="decorPills" id="decorCarSelect">
     <button data-val="e34">BMW E34</button>
     <button data-val="vaz2107">ВАЗ-2107</button>
-    <button data-val="mark2">Mark II</button>
     <button data-val="w124">W124</button>
    </div>
   </div>
@@ -53700,18 +53699,6 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         gripMu: 0.91, rearGrip: 0.985, engineBrake: 1.15, driftTail: 1.16,
         audioPitch: 1.32, audioVol: 1.08, audioExhaust: 1.24, audioRough: 1.28, turbo: false,
         trimMode: "lada"
-      },
-      mark2: {
-        id: "mark2", name: "Mark II JZX100", short: "Mark II",
-        mass: 1480, frontDist: 1.38, rearDist: 1.35,
-        gearRatios: [0, 10.6, 6.7, 4.65, 3.58, 2.75],
-        upshiftRpm: [0, 6200, 6200, 6100, 5500],
-        topSpeedKmh: 192, redline: 7600, dialMaxSpeed: 240, dialMaxRpm: 9,
-        torqueBase: 260, torquePeak: 95, torquePeakRpm: 4300, torqueDrop: 28, driveMax: 7400,
-        gripMu: 1.03, rearGrip: 0.992, engineBrake: 0.92, driftTail: 1.22,
-        audioPitch: 1.08, audioVol: 1.12, audioExhaust: 1.38, audioRough: 1.12, turbo: true,
-        trimMode: "carbon",
-        rhd: true
       },
       w124: {
         id: "w124", name: "Mercedes W124", short: "W124",
