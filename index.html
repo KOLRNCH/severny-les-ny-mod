@@ -60661,18 +60661,8 @@ vec4 wipeMarks(vec2 p){
       const boostNeedle = piece(boostPod, new T.BoxGeometry(0.0028, 0.025, 0.001), new T.MeshBasicMaterial({ color: 0xff3b48, toneMapped: false }), 0, 0, 0.013);
       boostNeedle.geometry.translate(0, 0.010, 0);
 
-      // 3) Mercedes-Benz W124 iconic gleaming CHROME THREE-POINTED STAR hood ornament out front of windshield!
-      const mbHoodStar = group(c, 0.326, 0.922, -1.58);
-      mbHoodStar.scale.setScalar(1.18);
-      mbHoodStar.visible = false;
-      piece(mbHoodStar, new T.CylinderGeometry(0.006, 0.012, 0.032, 16), chromeMat, 0, 0.016, 0);
-      piece(mbHoodStar, new T.TorusGeometry(0.042, 0.0042, 10, 36), chromeMat, 0, 0.072, 0);
-      for (let k = 0; k < 3; k++) {
-        const ray = piece(mbHoodStar, new T.CylinderGeometry(0.0022, 0.0052, 0.040, 8), chromeMat, 0, 0, 0);
-        const a = k * (PI * 2 / 3);
-        ray.position.set(Math.sin(a) * 0.020, 0.072 + Math.cos(a) * 0.020, 0);
-        ray.rotation.z = -a;
-      }
+      // 3) Mercedes-Benz W124 hood ornament now lives in exterior `makeBonnet` scene (BEHIND windshield, rain, frost & wipers!)
+      window.__setHoodStarVisible?.(window.__getActiveCar?.()?.id === "w124");
 
       window.__updateCarExtras = (st) => {
         if (boostPod.visible) {
@@ -60690,7 +60680,7 @@ vec4 wipeMarks(vec2 p){
         stack.visible = true;
         vazExtras.visible = isVaz;
         boostPod.visible = isMk;
-        mbHoodStar.visible = isMb;
+        window.__setHoodStarVisible?.(isMb);
         // True RHD position flip for Mark II
         const ax = isMk ? 0.702 : -0.05;
         driverAxisX = ax;
@@ -61227,6 +61217,161 @@ vec3 cameraScatter(vec2 uv,vec2 grain,float streak,float grit${phoneLayout ? "" 
         const y = roll + centrePad + ridge - 0.021 * p * p - 0.131 * p ** 26 + shoulder - hem;
         return [x, y, z];
       });
+      // Authentic museum-grade Mercedes-Benz W124 Chrome Hood Ornament («прицел») inside exterior bonnet scene!
+      // Renders BEHIND windshield glass, rain drops, defrost frost, BOTH moving wipers, tinsel & toys!
+      const starChrome = new T2.ShaderMaterial({
+        uniforms: { ...lightUniforms, intoWorld: { value: transform } },
+        side: T2.DoubleSide,
+        vertexShader: `
+   uniform mat4 intoWorld;
+   varying vec3 wPos, wN, wV;
+   void main(){
+     mat3 R=mat3(intoWorld);
+     vec4 lp=modelMatrix*vec4(position,1.);
+     wPos=(intoWorld*lp).xyz;
+     wV=normalize(R*(cameraPosition-lp.xyz));
+     wN=normalize(R*(mat3(modelMatrix)*normal));
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+        fragmentShader: WORLD_SHADOWS + `
+   ${STREET_LAMP_GLSL}
+   uniform vec4 lamps[6];
+   uniform float skyGlow;
+   uniform float timeOfDay;
+   varying vec3 wPos, wN, wV;
+   vec3 chromeEnv(vec3 r){
+     float ry=r.y;
+     // Authentic liquid gunmetal-chrome contrast: deep dark mirror reflection on steep facets vs crisp silver sky highlights!
+     // Eliminates white bloom haze so all 3 faceted sword-blades & beveled ring cut razor-sharp against bright snow OR dark trees!
+     vec3 snowBounce=timeOfDay>1.5?vec3(.07,.04,.05):timeOfDay>.5?vec3(.08,.09,.12):vec3(.06,.08,.11);
+     vec3 darkBand=vec3(.006,.007,.010);
+     vec3 skyLow=timeOfDay>1.5?vec3(.55,.26,.18):timeOfDay>.5?vec3(.42,.40,.46):vec3(.22+.24*skyGlow,.26+.28*skyGlow,.34+.32*skyGlow);
+     vec3 skyTop=timeOfDay>1.5?vec3(.04,.02,.05):timeOfDay>.5?vec3(.04,.06,.12):vec3(.015+.03*skyGlow,.02+.035*skyGlow,.035+.05*skyGlow);
+     vec3 c=mix(snowBounce,darkBand,smoothstep(-.22,-.02,ry));
+     c=mix(c,skyLow,smoothstep(.02,.13,ry));
+     c=mix(c,skyTop,smoothstep(.26,.72,ry));
+     // Crisp narrow headlight/moon reflection ribbon along beveled ridges (below bloom blowout!)
+     float g1=pow(max(0.,dot(r,normalize(vec3(.30,.24,-.92)))),22.);
+     float g2=pow(max(0.,dot(r,normalize(vec3(-.52,.44,.73)))),24.);
+     c+=vec3(.95,1.02,1.15)*g1*.68 + vec3(.65,.72,.82)*g2*.42;
+     return c;
+   }
+   void main(){
+     vec3 n=normalize(wN);
+     if(!gl_FrontFacing)n=-n;
+     vec3 v=normalize(wV);
+     float nv=clamp(dot(n,v),.001,1.);
+     vec3 r=reflect(-v,n);
+     vec3 f0=vec3(.88,.91,.95);
+     vec3 fres=f0+(1.-f0)*pow(max(0.,1.-nv),5.);
+     vec3 col=chromeEnv(r)*fres;
+     // Dramatic dark-vs-silver facet split across all 3 sword-blade rays & beveled diamond ring!
+     float facetKey=smoothstep(-.25,.42,dot(n,normalize(vec3(-.72,.58,.38))));
+     col*=mix(.08,1.15,facetKey);
+     // Keep base solid metallic charcoal-gunmetal on dark facets (zero ghosting against bright snow & frost!)
+     col+=vec3(.014,.017,.022);
+     // Sharp pinpoint GGX specular sparkles from approaching streetlamps (zero bloom mush!)
+     float a=.042, a2=a*a;
+     for(int i=0;i<6;i++){
+       vec4 src=lamps[i];
+       vec3 to=src.xyz-wPos;
+       float dist2=dot(to,to)+.1;
+       if(dist2>=1250.)continue;
+       vec3 l=to*inversesqrt(dist2);
+       float nl=max(dot(n,l),0.);
+       if(nl<=0.)continue;
+       vec3 h=normalize(l+v);
+       float nh=max(dot(n,h),0.);
+       float den=1.-nh*nh*(1.-a2);
+       float D=a2/(3.14159265*den*den);
+       float gv=nl*sqrt(nv*nv*(1.-a2)+a2);
+       float gl=nv*sqrt(nl*nl*(1.-a2)+a2);
+       float spec=.5*D/max(gv+gl,.0001);
+       float beam=(.4+.6*smoothstep(-.05,.8,l.y))*55./(dist2+5.);
+       vec3 E=lampSurfaceColor(src.w)*beam*(1.-smoothstep(230.,1250.,dist2))*lampShadow(i,wPos,n);
+       col+=E*fres*min(spec,14.)*.32;
+     }
+     // Delicate crisp chrome bevel highlight strictly on grazing edges
+     float sideRim=pow(max(0.,1.-nv),4.2);
+     col+=vec3(.38,.42,.48)*sideRim;
+     gl_FragColor=vec4(col,1.);
+   }`
+      });
+
+      const mbStarGroup = new T2.Group();
+      mbStarGroup.name = "Mercedes W124 chrome hood star";
+      // Mounted at the visible hood nose crest (z = -1.96 — still 0.90m IN FRONT of the windshield & wipers!)
+      mbStarGroup.position.set(centre, 0.840, -1.96);
+      mbStarGroup.visible = window.__getActiveCar?.()?.id === "w124";
+      shell.add(mbStarGroup);
+
+      // 1) Sculpted waisted chrome spring-mount pedestal stem + stepped circular base collar
+      const stemPts = [
+        new T2.Vector2(0.032, 0.000),
+        new T2.Vector2(0.030, 0.008),
+        new T2.Vector2(0.020, 0.015),
+        new T2.Vector2(0.012, 0.022),
+        new T2.Vector2(0.0095, 0.036),
+        new T2.Vector2(0.0132, 0.048),
+        new T2.Vector2(0.0156, 0.054),
+        new T2.Vector2(0.0088, 0.060),
+        new T2.Vector2(0.0001, 0.061)
+      ];
+      const stemMesh = new T2.Mesh(new T2.LatheGeometry(stemPts, 32), starChrome);
+      mbStarGroup.add(stemMesh);
+
+      // 2) Sleek sharp beveled diamond-section chrome outer ring (sized cleanly so zero subpixel loss at 454p-720p!)
+      const ringR = 0.068, ringCY = 0.124;
+      const rSec = [[ringR - 0.0062, 0], [ringR, 0.0065], [ringR + 0.0062, 0], [ringR, -0.0065]];
+      const ringPos = [], ringIdx = [], segR = 72;
+      for (let i = 0; i < segR; i++) {
+        const a0 = i * PI * 2 / segR, a1 = (i + 1) * PI * 2 / segR;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        for (let k = 0; k < 4; k++) {
+          const [rr0, zz0] = rSec[k], [rr1, zz1] = rSec[(k + 1) % 4];
+          const base = ringPos.length / 3;
+          ringPos.push(
+            rr0 * c0, ringCY + rr0 * s0, zz0,
+            rr1 * c0, ringCY + rr1 * s0, zz1,
+            rr1 * c1, ringCY + rr1 * s1, zz1,
+            rr0 * c1, ringCY + rr0 * s1, zz0
+          );
+          ringIdx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
+      }
+      const ringGeo = new T2.BufferGeometry();
+      ringGeo.setAttribute("position", new T2.Float32BufferAttribute(ringPos, 3));
+      ringGeo.setIndex(ringIdx);
+      ringGeo.computeVertexNormals();
+      mbStarGroup.add(new T2.Mesh(ringGeo, starChrome));
+
+      // 3) Authentic 3-faceted sharp-creased Mercedes-Benz triangular sword-blade star rays!
+      // Unshared vertices -> razor-sharp specular facet edges catching alternating bright/dark reflections!
+      const sPos = [];
+      const pushTri = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
+        sPos.push(ax, ringCY + ay, az, bx, ringCY + by, bz, cx, ringCY + cy, cz);
+      };
+      const peakZ = 0.0108, rTip = ringR - 0.0020, rVal = 0.0168;
+      for (let k = 0; k < 3; k++) {
+        const aTip = k * (PI * 2 / 3);
+        const aL = aTip + PI / 3, aR = aTip - PI / 3;
+        const tx = Math.sin(aTip) * rTip, ty = Math.cos(aTip) * rTip;
+        const lx = Math.sin(aL) * rVal, ly = Math.cos(aL) * rVal;
+        const rx = Math.sin(aR) * rVal, ry = Math.cos(aR) * rVal;
+        // Front left bevel, front right bevel
+        pushTri(0, 0, peakZ, rx, ry, 0, tx, ty, 0);
+        pushTri(0, 0, peakZ, tx, ty, 0, lx, ly, 0);
+        // Back right bevel, back left bevel
+        pushTri(0, 0, -peakZ, tx, ty, 0, rx, ry, 0);
+        pushTri(0, 0, -peakZ, lx, ly, 0, tx, ty, 0);
+      }
+      const starGeo = new T2.BufferGeometry();
+      starGeo.setAttribute("position", new T2.Float32BufferAttribute(sPos, 3));
+      starGeo.computeVertexNormals();
+      mbStarGroup.add(new T2.Mesh(starGeo, starChrome));
+
+      window.__setHoodStarVisible = (v) => { mbStarGroup.visible = !!v; };
+
       const target = new T2.WebGLRenderTarget(cockpit2.width, Math.ceil(cockpit2.height * 0.25), { type: T2.HalfFloatType, samples: Math.min(2, cockpit2.samples), resolveDepthBuffer: !handheld });
       const bodyCam = new T2.PerspectiveCamera(), clip = new T2.Matrix4(), crop = new T2.Matrix4();
       const region = new T2.Vector2(), point = V();
@@ -61235,13 +61380,18 @@ vec3 cameraScatter(vec2 uv,vec2 grain,float streak,float grit${phoneLayout ? "" 
       const attr = mesh.geometry.attributes.position, anchors = [];
       for (let i = 0; i <= 256; i += 8) for (let j of [0, 4, 12, 24, 32, 44, 50, 56])
         anchors.push(V().fromBufferAttribute(attr, i * 57 + j));
+      const starAnchors = [
+        V(centre, 0.840, -1.96),
+        V(centre, 0.840 + ringCY + ringR + 0.008, -1.96)
+      ];
       return function renderBonnet(peek2) {
         region.set(0, 0);
         if (peek2) return;
         transform.multiplyMatrices(wc2.matrixWorld, cam2.matrixWorldInverse);
         clip.multiplyMatrices(cam2.projectionMatrix, cam2.matrixWorldInverse);
         let lo = 1, hi = 0;
-        for (const v of anchors) {
+        const pts = mbStarGroup.visible ? anchors.concat(starAnchors) : anchors;
+        for (const v of pts) {
           point.copy(v).applyMatrix4(clip);
           if (abs(point.x) > 1.24 || point.z > 1 || point.z < -1) continue;
           const y = 0.5 + 0.5 * point.y;
@@ -61249,7 +61399,7 @@ vec3 cameraScatter(vec2 uv,vec2 grain,float streak,float grit${phoneLayout ? "" 
           hi = max(hi, y);
         }
         if (lo > hi || hi < -0.04 || lo > 1.04) return;
-        const width = cockpit2.width, height = cockpit2.sensorHeight || cockpit2.height, rows = Math.ceil(height * 0.25);
+        const width = cockpit2.width, height = cockpit2.sensorHeight || cockpit2.height, rows = Math.ceil(height * (mbStarGroup.visible && !handheld ? 0.50 : 0.25));
         const aa = Math.min(2, cockpit2.samples);
         if (target.samples !== aa) {
           target.dispose();
