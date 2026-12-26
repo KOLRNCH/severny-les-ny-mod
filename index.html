@@ -2178,6 +2178,31 @@ html:lang(ar) :is(#wheelNews,#wheelNotice) .wcArrow{transform:scaleX(-1)}
  #intro #wheelNotice strong span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
 </style>
+<style>.north #homeCarBar{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+ padding:8px 10px;border-bottom:1px solid #ffffff21;background:#00000028
+}
+.north #homeCarBar button{
+ font:550 12px/1.15 var(--ui);letter-spacing:0;text-transform:none;text-shadow:none;
+ color:#d7dce3;background:#ffffff0c;border:1px solid #ffffff22;border-radius:7px;
+ padding:6px 7px;min-height:28px;height:auto;cursor:pointer;white-space:nowrap;
+ transition:background-color .14s,border-color .14s,color .14s
+}
+.north #homeCarBar button:is(:hover,:focus-visible){background:#ffffff1c;border-color:#ffffff55;color:#fff}
+.north #homeCarBar button[aria-pressed=true]{
+ background:#ffbf85;border-color:#ffbf85;color:#1f1710;font-weight:650
+}
+.north #carHudTag{
+ position:fixed;left:calc(var(--gutter) + 12px);bottom:calc(var(--edgeB,16px) + 108px);
+ font:600 11px/1.1 var(--ui);letter-spacing:.08em;text-transform:uppercase;
+ color:#ffcf9f;text-shadow:0 1px 4px #000c;pointer-events:none;z-index:2;opacity:.82
+}
+body:not(.drive) #carHudTag,.handheld #carHudTag{display:none!important}
+@media(max-width:480px){
+ .north #homeCarBar{padding:5px 6px;gap:3px}
+ .north #homeCarBar button{font-size:11px;padding:5px 4px;min-height:26px}
+}
+</style>
 </head>
 <body>
 <dialog class="menu" id="screenHelp" aria-labelledby="screenHeading">
@@ -2845,6 +2870,15 @@ const phoneText={
     <button data-val="night">Ночь</button>
     <button data-val="dawn">Рассвет</button>
     <button data-val="sunset">Закат</button>
+   </div>
+  </div>
+  <div class="decorGroup" style="margin-top:4px;margin-bottom:8px">
+   <div class="decorLabel"><span>Автомобиль</span></div>
+   <div class="decorPills" id="decorCarSelect">
+    <button data-val="e34">BMW E34</button>
+    <button data-val="vaz2107">ВАЗ-2107</button>
+    <button data-val="mark2">Mark II</button>
+    <button data-val="w124">W124</button>
    </div>
   </div>
   <div class="decorGroup" style="margin-top:8px">
@@ -51023,6 +51057,9 @@ float lampShadow(int i,vec3 p,vec3 n) {
       const badge = new THREE.CanvasTexture(canvas);
       badge.colorSpace = THREE.SRGBColorSpace;
       badge.anisotropy = 4;
+      const badgeBackup = document.createElement("canvas");
+      badgeBackup.width = badgeBackup.height = 512;
+      badgeBackup.getContext("2d").drawImage(canvas, 0, 0);
       const enamel = new THREE.MeshPhysicalMaterial({
         map: badge,
         roughness: 0.27,
@@ -51035,6 +51072,89 @@ float lampShadow(int i,vec3 p,vec3 n) {
         const radius = 1 - v, x = radius * cos2(u2 * TAU), y = radius * sin2(u2 * TAU);
         return [0.0212 * x, 0.0212 * y, 69e-4 + 135e-5 * (1 - radius * radius), 0.5 + x * 0.5, 0.5 + y * 0.5];
       }, enamel, "BMW enamel roundel", true);
+      window.__applyCarWheel = (car) => {
+        const id = car?.id || "e34";
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.clearRect(0, 0, 512, 512);
+        if (id === "e34") {
+          c.drawImage(badgeBackup, 0, 0);
+        } else if (id === "vaz2107") {
+          // Classic Soviet LADA 2107 emblem (dark crimson shield + silver Viking boat sail!)
+          c.translate(256, 256);
+          c.fillStyle = "#161214";
+          c.beginPath(); c.arc(0, 0, 256, 0, TAU); c.fill();
+          const rg = c.createRadialGradient(0, -40, 20, 0, 0, 210);
+          rg.addColorStop(0, "#a81e2c"); rg.addColorStop(1, "#4e0b14");
+          c.fillStyle = rg;
+          c.beginPath(); c.arc(0, 0, 205, 0, TAU); c.fill();
+          circle(210, "#dcdedf", 14);
+          circle(244, "#9aa0a6", 6);
+          // Stylized silver Lada sail ("Ладья")
+          c.fillStyle = "#f2f4f6";
+          c.strokeStyle = "#52575d";
+          c.lineWidth = 4;
+          c.beginPath();
+          c.moveTo(-108, 42);
+          c.quadraticCurveTo(-20, 118, 112, 46);
+          c.quadraticCurveTo(36, 62, -108, 42);
+          c.closePath();
+          c.fill(); c.stroke();
+          c.beginPath();
+          c.moveTo(-14, 44);
+          c.quadraticCurveTo(-68, -28, 38, -118);
+          c.quadraticCurveTo(96, -24, 24, 48);
+          c.closePath();
+          c.fill(); c.stroke();
+          c.fillStyle = "#f4f5f6";
+          c.font = "bold 46px Arial, sans-serif";
+          c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText("2107", 0, 128);
+        } else if (id === "mark2") {
+          // Toyota Mark II JZX100 obsidian roundel + chrome interlocking ellipses + Tourer V red accent
+          c.translate(256, 256);
+          const bg = c.createRadialGradient(0, -60, 10, 0, 0, 250);
+          bg.addColorStop(0, "#242a34"); bg.addColorStop(1, "#090b0f");
+          c.fillStyle = bg;
+          c.beginPath(); c.arc(0, 0, 256, 0, TAU); c.fill();
+          circle(240, "#c8d0da", 12);
+          circle(216, "#3a414c", 4);
+          // Subtle red Tourer V sport arc at top
+          c.strokeStyle = "#e03535";
+          c.lineWidth = 10;
+          c.beginPath(); c.arc(0, 0, 224, -Math.PI * 0.66, -Math.PI * 0.34); c.stroke();
+          // Chrome Toyota ellipses
+          c.strokeStyle = "#eef2f6";
+          c.lineWidth = 18;
+          c.beginPath(); c.ellipse(0, 0, 152, 98, 0, 0, TAU); c.stroke();
+          c.lineWidth = 15;
+          c.beginPath(); c.ellipse(0, -32, 92, 36, 0, 0, TAU); c.stroke();
+          c.beginPath(); c.ellipse(0, 2, 34, 88, 0, 0, TAU); c.stroke();
+        } else if (id === "w124") {
+          // Mercedes-Benz W124 iconic chrome three-pointed star!
+          c.translate(256, 256);
+          const mg = c.createRadialGradient(0, -50, 20, 0, 0, 256);
+          mg.addColorStop(0, "#1c2028"); mg.addColorStop(1, "#080a0e");
+          c.fillStyle = mg;
+          c.beginPath(); c.arc(0, 0, 256, 0, TAU); c.fill();
+          circle(236, "#dfe4ec", 16);
+          circle(208, "#99a3b0", 4);
+          // Three-pointed star with bright/dark facets
+          for (let k = 0; k < 3; k++) {
+            const a = -Math.PI / 2 + k * TAU / 3;
+            const xTip = Math.cos(a) * 198, yTip = Math.sin(a) * 198;
+            const aL = a - Math.PI / 3, aR = a + Math.PI / 3;
+            const xL = Math.cos(aL) * 34, yL = Math.sin(aL) * 34;
+            const xR = Math.cos(aR) * 34, yR = Math.sin(aR) * 34;
+            c.fillStyle = "#f2f5f8";
+            c.beginPath(); c.moveTo(0, 0); c.lineTo(xTip, yTip); c.lineTo(xL, yL); c.closePath(); c.fill();
+            c.fillStyle = "#9da7b4";
+            c.beginPath(); c.moveTo(0, 0); c.lineTo(xTip, yTip); c.lineTo(xR, yR); c.closePath(); c.fill();
+          }
+          circle(198, "#eef2f6", 12);
+        }
+        badge.needsUpdate = true;
+      };
+      if (window.__getActiveCar && window.__getActiveCar().id !== "e34") window.__applyCarWheel(window.__getActiveCar());
       return root;
     }
     function buildCluster(THREE, cluster) {
@@ -51294,7 +51414,12 @@ float lampShadow(int i,vec3 p,vec3 n) {
       function unlit(ctx, opts = {}) {
         return new THREE.MeshBasicMaterial({ map: map(ctx), toneMapped: false, ...opts });
       }
-      addMesh(new THREE.PlaneGeometry(324, 134), unlit(main, { color: new THREE.Color(2.62, 1.11, 1.03) }), -5, "Illuminated instrument faces");
+      const mainTexMat = unlit(main, { color: new THREE.Color(2.62, 1.11, 1.03) });
+      const mainTex = mainTexMat.map;
+      const mainBackup = document.createElement("canvas");
+      mainBackup.width = main.canvas.width; mainBackup.height = main.canvas.height;
+      mainBackup.getContext("2d").drawImage(main.canvas, 0, 0);
+      addMesh(new THREE.PlaneGeometry(324, 134), mainTexMat, -5, "Illuminated instrument faces");
       const plate = new THREE.Shape();
       plate.moveTo(-162, -67);
       plate.lineTo(-162, 67);
@@ -51390,12 +51515,104 @@ float lampShadow(int i,vec3 p,vec3 n) {
       const tempHand = pointer(125, 14, 16, 1.19, 5, 4, -2.3, "Coolant");
       const ecoHand = pointer(51, -8, 19, 0.78, 3, 3, -3.7, "Econometer");
       ecoHand.position.y -= 22;
+      let dialMaxSpeed = 240, dialMaxRpm = 7000;
+      window.__applyCarCluster = (car) => {
+        const id = car?.id || "e34";
+        dialMaxSpeed = car?.dialMaxSpeed || 240;
+        dialMaxRpm = (car?.dialMaxRpm || 7) * 1000;
+        g = main;
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, g.canvas.width, g.canvas.height);
+        g.restore();
+        if (id === "e34") {
+          g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(mainBackup, 0, 0); g.restore();
+          mainTexMat.color.setRGB(2.62, 1.11, 1.03);
+          ecoHand.visible = true;
+        } else {
+          const isLada = id === "vaz2107", isMk = id === "mark2", isMerc = id === "w124";
+          const fg = isLada ? "#a8f0c0" : isMk ? "#f2fbff" : "#ebf5df";
+          const dim = isLada ? "#5ec088" : isMk ? "#6dc8ff" : "#89c996";
+          const redC = isLada ? "#ff3b28" : isMk ? "#ff3045" : "#e84a2a";
+          rect(-162, -67, 324, 134, isMk ? "#03050a" : "#070907");
+          if (isLada) mainTexMat.color.setRGB(1.15, 1.95, 1.32);
+          else if (isMk) mainTexMat.color.setRGB(1.55, 2.05, 2.45);
+          else mainTexMat.color.setRGB(1.50, 1.92, 1.38);
+          ecoHand.visible = !isMk;
+          for (const [gx, gy, gr] of gauges) {
+            local(gx, gy, () => {
+              grad(0, 0, gr + 0.2, [[0, "#050608"], [0.85, isMk ? "#09101a" : "#0a0d0b"], [1, "#040505"]]);
+              ring(gr - 0.8, 0, 360, isMk ? 1.1 : 0.65, isMk ? "#3f87c2" : isLada ? "#3c7b56" : "#446e52");
+            });
+          }
+          // Speedometer
+          local(-51, -8, () => {
+            const maxS = dialMaxSpeed, major = isLada ? 20 : 20, steps = maxS / 5;
+            for (let k = 0; k <= steps; k++) {
+              const t = -131 + 262 * k / steps;
+              const spdV = k * 5;
+              if (spdV % major === 0) {
+                tick(43, t, isLada ? 6.8 : 6.2, isMerc ? 1.9 : 1.5, fg);
+                if (spdV % (isLada ? 20 : 40) === 0 || spdV === 20 || spdV === maxS) {
+                  label(spdV, 31.8, t, isLada ? 5.9 : 6.2, fg, isMk ? 0.86 : 0.82);
+                }
+              } else if (spdV % 10 === 0) tick(43, t, 4.1, 0.9, dim);
+              else tick(43, t, 2.0, 0.48, dim);
+            }
+            text(isLada ? "LADA 2107" : isMk ? "TOURERV" : "E320 · VDO", 0, -14, isLada ? 3.8 : 3.9, dim, 0.9);
+            text(isLada ? "км/ч" : "km/h", 0, 26, 4.5, fg, 0.9);
+            text(isLada ? "091426" : isMk ? "142880" : "218405", 0, 12, 4.4, fg, 0.9, "Courier New");
+          });
+          // Tachometer
+          local(51, -8, () => {
+            const maxR = car.dialMaxRpm || 7;
+            const redFrom = isLada ? 6 : isMk ? 7.2 : 6;
+            const rA = -111 + 221 * (redFrom / maxR);
+            ring(40.2, rA, 110, 5.2, redC);
+            const ticks = maxR * 4;
+            for (let k = 0; k <= ticks; k++) {
+              const t = -111 + 221 * k / ticks;
+              if (k % 4 === 0) {
+                tick(43, t, 7.0, 1.55, k / 4 >= redFrom ? redC : fg);
+                label(k / 4, 31.5, t, 7.0, k / 4 >= redFrom ? redC : fg, 0.9);
+              } else if (k % 2 === 0) tick(43, t, 4.2, 0.85, dim);
+              else tick(43, t, 1.8, 0.45, dim);
+            }
+            text(isLada ? "об/мин x1000" : isMk ? "RPM x1000" : "1/min x1000", 0, -14, 3.6, dim, 0.88);
+            if (isMk) {
+              ring(38.5, 138, 222, 4.5, "#19334d");
+              ring(38.5, 138, 195, 2.2, "#59d2ff");
+              ring(38.5, 195, 222, 2.6, "#ff3b4f");
+              text("TURBO BOOST", 0, 24, 3.2, "#6cd6ff", 0.85);
+            } else if (isMerc) {
+              text("MERCEDES-BENZ", 0, 24, 2.8, dim, 0.86);
+            } else {
+              text("ВАЗ-2107", 0, 24, 3.4, dim, 0.92);
+            }
+          });
+          // Fuel & Temp side gauges
+          local(-125, 14, () => {
+            ring(16.7, -63, -50, 3.2, redC);
+            for (let k = 0; k <= 4; k++) tick(17.9, -62 + k * 31, k % 2 === 0 ? 4.6 : 2.5, 1.0, fg);
+            label("0", 10.6, -65, 3.3, fg); label("1/2", 10.6, 0, 3.2, fg); label("1", 10.6, 65, 3.3, fg);
+            text(isLada ? "БЕНЗИН" : "FUEL", 0, 12, 2.7, dim, 0.86);
+          });
+          local(125, 14, () => {
+            ring(16.4, -65, -46, 3.6, "#4f94d4");
+            ring(16.4, 48, 65, 3.6, redC);
+            for (let k = 0; k <= 4; k++) tick(17.9, -62 + k * 31, k % 2 === 0 ? 4.6 : 2.5, 1.0, fg);
+            text(isLada ? "ВОДА" : "TEMP", 0, 12, 2.7, dim, 0.86);
+          });
+        }
+        mainTex.needsUpdate = true;
+      };
+      if (window.__getActiveCar && window.__getActiveCar().id !== "e34") window.__applyCarCluster(window.__getActiveCar());
       function updateGauges(t, speed, rpm) {
-        speedHand.rotation.z = deg * (131 - 262 * Math.min(1, Math.max(0, speed / 240)));
-        tachHand.rotation.z = deg * (111 - 221 * Math.min(1, Math.max(0, rpm / 7e3)));
+        speedHand.rotation.z = deg * (131 - 262 * Math.min(1, Math.max(0, speed / dialMaxSpeed)));
+        tachHand.rotation.z = deg * (111 - 221 * Math.min(1, Math.max(0, rpm / dialMaxRpm)));
         fuelHand.rotation.z = deg * (43 + 0.46 * Math.sin(t * 1.7));
         tempHand.rotation.z = deg * (3.25 + 0.4 * Math.cos(t * 0.42));
-        ecoHand.rotation.z = deg * (180 + 52 * Math.max(-1, Math.min(1, (rpm - 4450) / 2510)) + 4 * Math.sin(2.7 * t));
+        ecoHand.rotation.z = deg * (180 + 52 * Math.max(-1, Math.min(1, (rpm - dialMaxRpm * 0.62) / (dialMaxRpm * 0.35))) + 4 * Math.sin(2.7 * t));
       }
       updateGauges(0, 80, 3700);
       return updateGauges;
@@ -53104,16 +53321,90 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       [2592, 1, 0],
       [2630, 1, 0]
     ].map(([m, k, w2]) => [roadStation(m), k, w2]);
-    const driveMass = 1445, frontDist = 1.35, rearDist = 1.411, driveWB = frontDist + rearDist;
+    const CAR_STORE_KEY = "sever.car.v1";
+    const CAR_PROFILES = {
+      e34: {
+        id: "e34", name: "BMW E34", short: "E34",
+        mass: 1445, frontDist: 1.35, rearDist: 1.411,
+        gearRatios: [0, 11.45, 7.36, 5.09, 3.98, 3.1],
+        upshiftRpm: [0, 5300, 5300, 5300, 4750],
+        topSpeedKmh: 150, redline: 6750, dialMaxSpeed: 240, dialMaxRpm: 7,
+        torqueBase: 195, torquePeak: 43, torquePeakRpm: 3900, torqueDrop: 36, driveMax: 5500,
+        gripMu: 1.0, rearGrip: 1.034, engineBrake: 1.0, driftTail: 1.0,
+        audioPitch: 1.0, audioVol: 1.0, audioExhaust: 1.0, audioRough: 1.0, turbo: false,
+        trimMode: "stock"
+      },
+      vaz2107: {
+        id: "vaz2107", name: "ВАЗ-2107", short: "2107",
+        mass: 1060, frontDist: 1.18, rearDist: 1.24,
+        gearRatios: [0, 13.8, 8.6, 5.85, 4.15, 3.35],
+        upshiftRpm: [0, 5000, 5000, 4900, 4500],
+        topSpeedKmh: 138, redline: 6200, dialMaxSpeed: 180, dialMaxRpm: 8,
+        torqueBase: 118, torquePeak: 24, torquePeakRpm: 3400, torqueDrop: 26, driveMax: 4300,
+        gripMu: 0.91, rearGrip: 0.985, engineBrake: 1.15, driftTail: 1.16,
+        audioPitch: 1.32, audioVol: 1.08, audioExhaust: 1.24, audioRough: 1.28, turbo: false,
+        trimMode: "lada"
+      },
+      mark2: {
+        id: "mark2", name: "Mark II JZX100", short: "Mark II",
+        mass: 1480, frontDist: 1.38, rearDist: 1.35,
+        gearRatios: [0, 10.6, 6.7, 4.65, 3.58, 2.75],
+        upshiftRpm: [0, 6200, 6200, 6100, 5500],
+        topSpeedKmh: 192, redline: 7600, dialMaxSpeed: 240, dialMaxRpm: 9,
+        torqueBase: 260, torquePeak: 95, torquePeakRpm: 4300, torqueDrop: 28, driveMax: 7400,
+        gripMu: 1.03, rearGrip: 0.992, engineBrake: 0.92, driftTail: 1.22,
+        audioPitch: 1.08, audioVol: 1.12, audioExhaust: 1.38, audioRough: 1.12, turbo: true,
+        trimMode: "carbon"
+      },
+      w124: {
+        id: "w124", name: "Mercedes W124", short: "W124",
+        mass: 1585, frontDist: 1.40, rearDist: 1.40,
+        gearRatios: [0, 10.9, 6.95, 4.80, 3.72, 2.90],
+        upshiftRpm: [0, 5400, 5400, 5300, 4800],
+        topSpeedKmh: 178, redline: 6500, dialMaxSpeed: 240, dialMaxRpm: 7,
+        torqueBase: 238, torquePeak: 58, torquePeakRpm: 4100, torqueDrop: 30, driveMax: 6300,
+        gripMu: 1.08, rearGrip: 1.06, engineBrake: 0.88, driftTail: 0.88,
+        audioPitch: 0.84, audioVol: 0.98, audioExhaust: 0.90, audioRough: 0.72, turbo: false,
+        trimMode: "wood"
+      }
+    };
+    let activeCarId = "e34";
+    try {
+      const savedCar = localStorage.getItem(CAR_STORE_KEY);
+      if (savedCar && Object.hasOwn(CAR_PROFILES, savedCar)) activeCarId = savedCar;
+    } catch {}
+    let activeCar = CAR_PROFILES[activeCarId];
+    let driveMass = activeCar.mass, frontDist = activeCar.frontDist, rearDist = activeCar.rearDist, driveWB = frontDist + rearDist;
+    let gearRatios = activeCar.gearRatios.slice();
+    let topSpeedKmh = activeCar.topSpeedKmh;
+    let upshiftRpm = activeCar.upshiftRpm.slice();
+    window.__CAR_PROFILES = CAR_PROFILES;
+    window.__getActiveCar = () => activeCar;
+    window.__selectCar = (id, persist = true) => {
+      if (!Object.hasOwn(CAR_PROFILES, id)) return activeCar;
+      activeCarId = id;
+      activeCar = CAR_PROFILES[id];
+      driveMass = activeCar.mass;
+      frontDist = activeCar.frontDist;
+      rearDist = activeCar.rearDist;
+      driveWB = frontDist + rearDist;
+      gearRatios = activeCar.gearRatios.slice();
+      topSpeedKmh = activeCar.topSpeedKmh;
+      upshiftRpm = activeCar.upshiftRpm.slice();
+      if (persist) { try { localStorage.setItem(CAR_STORE_KEY, id); } catch {} }
+      try { window.__applyCarWheel?.(activeCar); } catch {}
+      try { window.__applyCarCluster?.(activeCar); } catch {}
+      try { window.__applyCarInterior?.(activeCar); } catch {}
+      try { window.__syncCarUI?.(id); } catch {}
+      return activeCar;
+    };
     const driveClamp = (v, a, b) => max(a, min(v, b));
     const respond = (x, y, k, h2) => x + (y - x) * (1 - exp(-h2 * k));
     const smoothEdge = (a, b, x) => {
       let f = sat((x - a) / (b - a));
       return f * f * (3 - 2 * f);
     };
-    const gearRatios = [0, 11.45, 7.36, 5.09, 3.98, 3.1];
-    const topSpeedKmh = 150;
-    const upshiftRpm = [0, 5300, 5300, 5300, 4750];
+    // gearRatios, topSpeedKmh, upshiftRpm managed dynamically by CAR_PROFILES
     function roadAttitude(c) {
       const cb = cos(c.body), sb = sin(c.body);
       let front = 0, rear = 0, right = 0;
@@ -53266,7 +53557,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
     function lowerGearSafe(c, gear, speed = c.speed) {
       const axleSpin = 0.5 * (c.wheels[2].rolling + c.wheels[3].rolling);
       const ratio = gear === -1 ? 10.3 : gearRatios[gear];
-      return max(speed, abs(axleSpin)) * 30.15 * ratio < 6750;
+      return max(speed, abs(axleSpin)) * 30.15 * ratio < (activeCar.redline || 6750);
     }
     function selectDrive(c, gear) {
       if (c.gear === 0) c.gas = 0;
@@ -53693,14 +53984,14 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const turn = c.delta, cb = cos(c.body), sb = sin(c.body);
       const ratio = reverse ? 10.3 : gearRatios[c.gear], cut = c.shift < 0 ? 1 : 1 - 0.73 * bell(c.shift, 0.49, 0.195);
       const rearSpin = 0.5 * (c.wheels[2].rolling + c.wheels[3].rolling);
-      if (neutral) c.rpm = respond(c.rpm, 870 + 14 * sin(c.t * 11) + 5850 * engineGas, engineGas > 0.1 ? 7 : 4, h2);
-      else c.rpm = respond(c.rpm, max(860 + sin(c.t * 11) * 14, min(6750, abs(rearSpin) * 30.15 * ratio + max(0, 1 - spd / 6) * c.gas * 1660)), 14, h2);
-      const torque = 195 + 43 * bell(c.rpm, 3900, 1880) - 36 * smoothEdge(5450, 6500, c.rpm);
+      if (neutral) c.rpm = respond(c.rpm, 870 + 14 * sin(c.t * 11) + ((activeCar.redline || 6750) - 900) * engineGas, engineGas > 0.1 ? 7 : 4, h2);
+      else c.rpm = respond(c.rpm, max(860 + sin(c.t * 11) * 14, min(activeCar.redline || 6750, abs(rearSpin) * 30.15 * ratio + max(0, 1 - spd / 6) * c.gas * 1660)), 14, h2);
+      const torque = activeCar.torqueBase + activeCar.torquePeak * bell(c.rpm, activeCar.torquePeakRpm, 1880) - activeCar.torqueDrop * smoothEdge(activeCar.redline - 1300, activeCar.redline - 250, c.rpm);
       const reverseSpeed = rolling ? max(0, -c.u) : spd;
       let limiter = reverse ? 1 - smoothEdge(4.1, 7, reverseSpeed) : 1 - smoothEdge(topSpeedKmh - 3, topSpeedKmh + 3, spd * 3.6);
       if (!reverse && c.usedManual && (input.manualShift === true || c.wait > 0))
-        limiter *= 1 - smoothEdge(6400, 6750, max(abs(c.u), abs(rearSpin)) * 30.15 * ratio);
-      const drive = (reverse ? -1 : 1) * min(5500, torque * ratio * 0.89 / 0.318) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
+        limiter *= 1 - smoothEdge(activeCar.redline - 350, activeCar.redline, max(abs(c.u), abs(rearSpin)) * 30.15 * ratio);
+      const drive = (reverse ? -1 : 1) * min(activeCar.driveMax || 5500, torque * ratio * 0.89 / 0.318) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
       const slideBrake = reverse || c.crashing || c.brake < 1e-4 || input.handbrake > 0.08 ? 0 : c.brake * smoothEdge(36, 60, spd * 3.6) * smoothEdge(0.102, 0.28, abs(c.beta)) * (1 - smoothEdge(0.04, 0.55, c.hand)) * smoothEdge(-0.8, 0, c.u / max(spd, 1));
       let brakeSupport = 0;
       let F = 0, L = 0, M = 0, rough = 0, bank = 0, compression = 0, weight = 0;
@@ -53726,7 +54017,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const sn = sin(steerAngle), cs = cos(steerAngle), across = c.v + c.yawRate * z, forward = c.u - c.yawRate * b;
         const long = forward * cs + across * sn, lat = across * cs - forward * sn;
         const fz = max(420, mass * ((front ? rearDist : frontDist) * 9.81 + (front ? -1 : 1) * 0.52 * c.az) / driveWB * 0.5 - w2.side * mass * 0.52 * c.ax / (front ? 2.77 : 3.18));
-        const mu = (0.583 + 0.026 * rut + 0.019 * sin(ws * 0.131) + 9e-3 * sin(ws * 0.333 + off) - 0.157 * loose) * (front ? 1 : 1.034);
+        const mu = (0.583 + 0.026 * rut + 0.019 * sin(ws * 0.131) + 9e-3 * sin(ws * 0.333 + off) - 0.157 * loose) * (activeCar.gripMu || 1) * (front ? 1 : (activeCar.rearGrip || 1.034));
         const bite = pull * (1 - 0.85 * deep);
         const cap = fz * mu * (front ? 1 + 0.031 * set + 0.035 * offGas + 0.18 * c.exitGrip : 1 + 0.034 * offGas + 0.31 * c.exitGrip + 0.32 * recoveryLoad + 0.18 * c.catchHold) * (1 + (front ? 0.17 : 0.21) * bite);
         const longitudinal = front ? cap : cap * (1 + 0.22 * bite);
@@ -53734,7 +54025,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const hand = front ? 0 : c.hand;
         const direction = Math.tanh(long * 2.7);
         const brakeDemand = c.brake * (front ? 0.32 : 0.18) * mass * 7.7;
-        const engineDrag = front || neutral || opposing ? 0 : (1 - c.gas) * (min(295, abs(long) * 14) + 106 * coasting);
+        const engineDrag = front || neutral || opposing ? 0 : (1 - c.gas) * (activeCar.engineBrake || 1) * (min(295, abs(long) * 14) + 106 * coasting);
         const diff = front ? 0 : driveClamp((rearSpin - w2.rolling) * 52, -340, 340);
         const share = 0.5 - driveClamp(0.024 * c.ax, -0.14, 0.14) * w2.side * c.exitDrive;
         const ask = (front ? 0 : share * drive + diff) - (engineDrag + brakeDemand) * direction;
@@ -59858,6 +60149,73 @@ vec4 wipeMarks(vec2 p){
       }
       const setDepthBatches = phoneLayout ? null : buildCabinDepthBatches(c, lampsInside);
       const cabinDecor = buildCabinDecor(T, c, dashY, swing.setOrnament, rim.userData.setWrap, moveHands.setMittens);
+      const origTrimColor = trim.color.getHex(), origTrimMap = trim.map, origTrimRough = trim.roughness, origTrimMetal = trim.metalness;
+      const origVinylColor = vinyl.color.getHex();
+      const makeCarTex = (mode) => {
+        const cv = document.createElement("canvas"); cv.width = cv.height = 256;
+        const gx = cv.getContext("2d");
+        if (mode === "wood") {
+          // Rich Mercedes-Benz W124 Zebrano walnut wood grain!
+          gx.fillStyle = "#5a2f14"; gx.fillRect(0, 0, 256, 256);
+          for (let y = 0; y < 256; y++) {
+            const w = Math.sin(y * 0.14) * 14 + Math.sin(y * 0.05) * 26;
+            const b = 0.5 + 0.5 * Math.sin((y + w * 0.25) * 0.34);
+            const r = Math.round(58 + 78 * b), g = Math.round(28 + 38 * b), bl = Math.round(12 + 12 * b);
+            gx.fillStyle = `rgb(${r},${g},${bl})`;
+            gx.fillRect(0, y, 256, 1);
+          }
+          for (let i = 0; i < 60; i++) {
+            gx.strokeStyle = i % 2 ? "rgba(25,10,3,0.22)" : "rgba(180,105,45,0.16)";
+            gx.lineWidth = 1 + (i % 3);
+            gx.beginPath();
+            const yy = (i * 4.3) % 256;
+            gx.moveTo(0, yy);
+            gx.bezierCurveTo(85, yy + Math.sin(i)*12, 170, yy - Math.sin(i)*12, 256, yy);
+            gx.stroke();
+          }
+        } else if (mode === "carbon") {
+          // Mark II JZX100 Tourer V 2x2 twill carbon fiber weave!
+          gx.fillStyle = "#14171c"; gx.fillRect(0, 0, 256, 256);
+          const s = 16;
+          for (let y = 0; y < 256; y += s) {
+            for (let x = 0; x < 256; x += s) {
+              const diag = ((x / s) + (y / s)) % 2 === 0;
+              const grad = gx.createLinearGradient(x, y, x + s, y + s);
+              if (diag) { grad.addColorStop(0, "#101318"); grad.addColorStop(0.5, "#333a44"); grad.addColorStop(1, "#12151b"); }
+              else { grad.addColorStop(0, "#293038"); grad.addColorStop(0.5, "#0e1116"); grad.addColorStop(1, "#252c34"); }
+              gx.fillStyle = grad;
+              gx.fillRect(x, y, s, s);
+            }
+          }
+        }
+        const tx = new T.CanvasTexture(cv);
+        tx.colorSpace = T.SRGBColorSpace;
+        tx.wrapS = tx.wrapT = T.RepeatWrapping;
+        tx.repeat.set(mode === "carbon" ? 3 : 2, 1);
+        return tx;
+      };
+      const carTexCache = {};
+      window.__applyCarInterior = (car) => {
+        const m = car?.trimMode || "stock";
+        if (m === "wood") {
+          if (!carTexCache.wood) carTexCache.wood = makeCarTex("wood");
+          trim.map = carTexCache.wood; trim.color.setHex(0xffffff); trim.roughness = 0.22; trim.metalness = 0.08;
+          vinyl.color.setHex(0x1f1d1b);
+        } else if (m === "carbon") {
+          if (!carTexCache.carbon) carTexCache.carbon = makeCarTex("carbon");
+          trim.map = carTexCache.carbon; trim.color.setHex(0xffffff); trim.roughness = 0.26; trim.metalness = 0.32;
+          vinyl.color.setHex(0x161920);
+        } else if (m === "lada") {
+          trim.map = origTrimMap; trim.color.setHex(0x3a2c22); trim.roughness = 0.68; trim.metalness = 0.02;
+          vinyl.color.setHex(0x1c1a19);
+        } else {
+          trim.map = origTrimMap; trim.color.setHex(origTrimColor); trim.roughness = origTrimRough; trim.metalness = origTrimMetal;
+          vinyl.color.setHex(origVinylColor);
+        }
+        trim.needsUpdate = true;
+        vinyl.needsUpdate = true;
+      };
+      if (window.__getActiveCar && window.__getActiveCar().id !== "e34") window.__applyCarInterior(window.__getActiveCar());
       function updateCar2(state, rear) {
         if (setDepthBatches) setDepthBatches(rear !== "full");
         const { t, s, x, sorted, body } = state;
@@ -62768,6 +63126,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       const c = (t) => 1 - Math.exp(-1 / (fs * t)), toHz = c(0.022), open = c(0.032), close = c(0.044), hang = c(0.097), fast = c(0.012), slow = c(0.084), tail = c(0.136);
       const clamp2 = (x) => Math.min(1, Math.max(0, x));
       let theta = 0, hz = 43.5, load = 0, rumble = 0, speed = 0, slip = 0, L = 0, R = 0, gear = 1, clack = 0, thump = 0, flutter = 0, rough = 0, prevHit = 0;
+      let turboBoost = 0, turboPhase = 0, bovEnv = 0, bovPrevLoad = 0, bovLp = 0, bovLp2 = 0;
       let snow = 0, index = 0, roadLevel2 = 0.75;
       const delay = new Float32Array(Math.max(1, Math.floor(fs * 0.0113)));
       let smoothed = 0, next = 0, pos = 0, lp = 0, lp2 = 0, softL = 0, softR = 0, airL = 0, airR = 0;
@@ -62914,10 +63273,11 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         return table[i] + q * (table[i + 1] - table[i]);
       }
       function render(left, right, s) {
-        const aim = Math.max(39, Math.min(340, s.rpm / 20));
+        const carPitch = s.carPitch || 1, carExh = s.carExhaust || 1, carRgh = s.carRough || 1, carVol = s.carVol || 1, carTurbo = s.carTurbo || 0;
+        const aim = Math.max(34, Math.min(410, (s.rpm / 20) * carPitch));
         const power = s.gas * (1 - 0.88 * s.cut) * (1 - 0.9 * s.brake);
         const v = Math.min(1.3, s.speed / 26);
-        const exhaustTarget = clamp2(s.exhaust ?? 0.68);
+        const exhaustTarget = clamp2((s.exhaust ?? 0.68) * carExh);
         const set = s.mix || {}, resetMaster = s.reset;
         eqMotor.set(set.engineBass, set.engineMid, set.engineTreble);
         eqPipe.set(set.exhaustBass, set.exhaustMid, set.exhaustTreble);
@@ -62961,7 +63321,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
           L += (s.l > L ? open : tail) * (s.l - L);
           R += (s.r > R ? open : tail) * (s.r - R);
           const rpmLoad = clamp2((hz - 46) / 120), running = clamp2((hz - 42) / 35);
-          const instability = 0.63 * wander(n), puff = buffet(r);
+          const instability = 0.63 * carRgh * wander(n), puff = buffet(r);
           const cycle = hz * (1 + (28e-4 + 31e-4 * (1 - running)) * instability);
           theta += cycle * (N / 6 / fs);
           if (theta >= N) theta -= N;
@@ -63005,7 +63365,30 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
           const drive = eqMotor(block + mechanical) * motorVolume * duck;
           motorRoom(drive);
           pipeRoom(pipe);
-          const motor = drive + pipe;
+          // Real synthesized turbo spool whistle + blow-off valve flutter (Mark II 1JZ-GTE!)
+          let turboSig = 0;
+          if (carTurbo > 0) {
+            const boostTarget = clamp2((load - 0.18) * 1.3) * clamp2((hz - 65) / 140);
+            if (bovPrevLoad - load > 0.0005 && turboBoost > 0.34 && s.gas < 0.25) bovEnv = Math.max(bovEnv, turboBoost);
+            if (s.cut > 0.25 && turboBoost > 0.32) bovEnv = Math.max(bovEnv, turboBoost * 0.9);
+            bovPrevLoad = load;
+            turboBoost += (boostTarget > turboBoost ? 0.0009 : 0.0022) * (boostTarget - turboBoost);
+            turboPhase += (1950 + 2950 * turboBoost) / fs;
+            if (turboPhase >= 1) turboPhase -= 1;
+            const whistle = Math.sin(turboPhase * 6.2831853) * (0.011 * turboBoost * turboBoost);
+            let bov = 0;
+            if (bovEnv > 0.002) {
+              bovEnv *= 0.99945;
+              const flut = 0.55 + 0.45 * Math.sin(bovEnv * 92);
+              bovLp += 0.38 * (f - bovLp);
+              bovLp2 += 0.14 * (bovLp - bovLp2);
+              bov = (bovLp - bovLp2) * bovEnv * flut * 0.19;
+            }
+            turboSig = (whistle + bov) * motorVolume;
+          } else {
+            turboBoost *= 0.995; bovEnv *= 0.995;
+          }
+          const motor = (drive + pipe) * carVol + turboSig;
           const echo = delay[pos];
           delay[pos] = motor;
           if (++pos === delay.length) pos = 0;
@@ -63061,7 +63444,12 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         r: Math.min(1, c.sprayR),
         impact: Math.min(1, c.impact),
         road,
-        reset
+        reset,
+        carPitch: activeCar.audioPitch || 1,
+        carExhaust: activeCar.audioExhaust || 1,
+        carRough: activeCar.audioRough || 1,
+        carVol: activeCar.audioVol || 1,
+        carTurbo: activeCar.turbo ? 1 : 0
       };
     }
     function inCarAudio(read, notify) {
@@ -66831,8 +67219,40 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         homeShift.id = "homeShift";
         homeShift.type = "button";
         homeShift.innerHTML = '<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M5 6v18M15 6v18M25 6v9H5"/><path d="M3 5h4M13 5h4M23 5h4M3 25h4M13 25h4"/></svg><span><strong>\u0420\u0443\u0447\u043D\u0430\u044F \u043A\u043E\u0440\u043E\u0431\u043A\u0430<em>\u041D\u043E\u0432\u043E\u0435</em></strong><small><kbd></kbd>\u0412\u044B\u0448\u0435<kbd></kbd>\u041D\u0438\u0436\u0435</small></span><i aria-hidden="true"></i>';
+        const homeCarBar = document.createElement("div");
+        homeCarBar.id = "homeCarBar";
+        homeCarBar.setAttribute("role", "group");
+        homeCarBar.setAttribute("aria-label", "Выбор автомобиля");
+        for (const car of Object.values(CAR_PROFILES)) {
+          const cb = document.createElement("button");
+          cb.type = "button";
+          cb.dataset.car = car.id;
+          cb.textContent = car.short;
+          cb.title = car.name;
+          cb.setAttribute("aria-pressed", String(car.id === activeCarId));
+          cb.onclick = (ev) => {
+            ev.stopPropagation();
+            if (mode !== "ready" || driverDesk?.open || wheelNoticeOpen()) return;
+            window.__selectCar(car.id);
+            dirty = true;
+          };
+          homeCarBar.append(cb);
+        }
+        driveModes.append(homeCarBar);
         driveModes.append(homeShift);
         get("intro").append(driveModes);
+        const carHudTag = document.createElement("div");
+        carHudTag.id = "carHudTag";
+        carHudTag.textContent = activeCar.name;
+        document.body.append(carHudTag);
+        window.__syncCarUI = (id) => {
+          const c = CAR_PROFILES[id];
+          if (!c) return;
+          for (const b of homeCarBar.querySelectorAll("button[data-car]")) b.setAttribute("aria-pressed", String(b.dataset.car === id));
+          const wrap = get("decorCarSelect");
+          if (wrap) for (const b of wrap.querySelectorAll("button[data-val]")) b.setAttribute("aria-pressed", String(b.dataset.val === id));
+          carHudTag.textContent = c.name;
+        };
         const seenShift = () => readPref("shift.seen", "0") === "1";
         homeShift.querySelector("em").hidden = seenShift();
         homeShift.setAttribute("aria-pressed", String(manualShift));
@@ -67234,6 +67654,18 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         bindPills("decorMittens", "mittens");
         bindPills("decorTinsel", "tinsel");
         bindPills("decorPassenger", "passenger");
+        {
+          const cw = get("decorCarSelect");
+          if (cw) {
+            for (const btn of cw.querySelectorAll("button[data-val]")) {
+              btn.setAttribute("aria-pressed", String(btn.dataset.val === activeCarId));
+              btn.onclick = () => {
+                window.__selectCar(btn.dataset.val);
+                dirty = true;
+              };
+            }
+          }
+        }
         bindPills("decorGfx", "gfx");
         bindPills("decorAmbient", "ambient");
         bindPills("decorMirrorOrnament", "mirrorOrnament");
