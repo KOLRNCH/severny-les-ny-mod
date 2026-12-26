@@ -57732,7 +57732,7 @@ vec4 wipeMarks(vec2 p){
       tinsel: "multi",
       dog: true,
       passenger: "dog",
-      gfx: "ultra",
+      gfx: document.documentElement.classList.contains("handheld") ? "low" : "ultra",
       dogSteam: true,
       wraith: false,
       tod: "night"
@@ -58687,7 +58687,7 @@ vec4 wipeMarks(vec2 p){
         if (setMittens) setMittens(cfg.mittens || "red");
         if (window.__updatePoleGarlandsCfg) window.__updatePoleGarlandsCfg(cfg);
         if (window.__updateWraithCfg) window.__updateWraithCfg(cfg);
-        if (window.__applyGfxPreset) window.__applyGfxPreset(cfg.gfx || "ultra");
+        if (window.__applyGfxPreset) window.__applyGfxPreset(cfg.gfx || (document.documentElement.classList.contains("handheld") ? "low" : "ultra"));
         window.__todValue = cfg.tod === "sunset" ? 2 : (cfg.tod === "dawn" ? 1 : 0);
         updateLights(animClock);
       }
@@ -61802,31 +61802,47 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     window.__applyGfxPreset = (preset) => {
       try {
         const cvs = document.querySelector("canvas");
+        const isMob = handheld || !!window.__ANDROID_APP__;
+        const mobSize = (pw) => {
+          try {
+            if (typeof sizeDrive === "function") sizeDrive(pw, Math.round(pw * 9 / 16));
+          } catch {}
+        };
         if (preset === "cinema") {
           detail.fog = false; detail.mobileDrive = false;
-          resizeDesktopRender(100);
-          try { renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * 1.25, 2.25)); } catch {}
-          if (lightUniforms?.fogLimit) lightUniforms.fogLimit.value = 148;
+          renderer.shadowMap.autoUpdate = true;
+          if (isMob) mobSize(1440); else resizeDesktopRender(100);
+          try { renderer.setPixelRatio(isMob ? 1.0 : Math.min((window.devicePixelRatio || 1) * 1.25, 2.25)); } catch {}
+          if (lightUniforms?.fogLimit) lightUniforms.fogLimit.value = isMob ? 128 : 148;
           if (cvs) cvs.style.filter = "contrast(1.07) saturate(1.13) brightness(1.03)";
         } else if (preset === "potato") {
-          detail.fog = true; detail.mobileDrive = true; resizeDesktopRender(50);
-          try { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0)); } catch {}
-          if (lightUniforms?.fogLimit) lightUniforms.fogLimit.value = 82;
+          detail.fog = true; detail.mobileDrive = true;
+          renderer.shadowMap.autoUpdate = false;
+          renderer.shadowMap.needsUpdate = true;
+          if (isMob) mobSize(768); else resizeDesktopRender(50);
+          try { renderer.setPixelRatio(1.0); } catch {}
+          if (lightUniforms?.fogLimit) lightUniforms.fogLimit.value = 78;
           if (cvs) cvs.style.filter = "";
           if (typeof poleGarlandCtrl !== "undefined") poleGarlandCtrl.setConfig?.({ polePalette: "off" });
         } else if (preset === "low") {
-          detail.fog = true; detail.mobileDrive = true; resizeDesktopRender(65);
-          try { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0)); } catch {}
-          if (lightUniforms?.fogLimit) lightUniforms.fogLimit.value = 96;
+          detail.fog = true; detail.mobileDrive = true;
+          renderer.shadowMap.autoUpdate = !isMob;
+          if (isMob) { renderer.shadowMap.needsUpdate = true; mobSize(960); } else resizeDesktopRender(65);
+          try { renderer.setPixelRatio(1.0); } catch {}
+          if (lightUniforms?.fogLimit) lightUniforms.fogLimit.value = isMob ? 90 : 96;
           if (cvs) cvs.style.filter = "";
         } else if (preset === "medium") {
-          detail.fog = true; detail.mobileDrive = false; resizeDesktopRender(80);
-          try { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); } catch {}
-          if (lightUniforms?.fogLimit) lightUniforms.fogLimit.value = 109;
+          detail.fog = true; detail.mobileDrive = isMob;
+          renderer.shadowMap.autoUpdate = true;
+          if (isMob) mobSize(1152); else resizeDesktopRender(80);
+          try { renderer.setPixelRatio(isMob ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25)); } catch {}
+          if (lightUniforms?.fogLimit) lightUniforms.fogLimit.value = isMob ? 102 : 109;
           if (cvs) cvs.style.filter = "";
         } else {
-          detail.fog = false; detail.mobileDrive = false; resizeDesktopRender(100);
-          try { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); } catch {}
+          detail.fog = false; detail.mobileDrive = false;
+          renderer.shadowMap.autoUpdate = true;
+          if (isMob) mobSize(1280); else resizeDesktopRender(100);
+          try { renderer.setPixelRatio(isMob ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5)); } catch {}
           if (lightUniforms?.fogLimit) lightUniforms.fogLimit.value = 109;
           if (cvs) cvs.style.filter = "";
         }
