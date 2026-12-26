@@ -57949,8 +57949,8 @@ vec4 wipeMarks(vec2 p){
       // === V9 Photorealistic Alt-Girl Passenger ("Альтушка") with 3D Depth Relief & Live Cabin Lighting ===
       const altGroup = new T2.Group();
       altGroup.name = "Passenger Altushka";
-      altGroup.position.set(0.67, 0.80, -0.09);
-      altGroup.rotation.set(0.0, -1.04, 0.0);
+      altGroup.position.set(0.69, 0.76, -0.04);
+      altGroup.rotation.set(-0.14, -0.88, 0.04, "YXZ");
       altGroup.visible = false;
       const altTex = (() => {
         const tx = new T2.Texture();
@@ -58002,9 +58002,13 @@ vec4 wipeMarks(vec2 p){
           varying float vDepth;
           void main() {
             vec4 tex = texture2D(uMap, vUv);
-            if (tex.a < 0.03) discard;
-            // Moody night-cabin exposure so she sits NATURALLY inside the dark BMW interior!
-            float shade = clamp(0.76 + vDepth * 0.95, 0.58, 1.04);
+            // Seamless shadow fade into the dark passenger seat cushion (zero hard cut-off edge!)
+            float seatTuck = smoothstep(0.0, 0.22, vUv.y);
+            float alpha = tex.a * seatTuck;
+            if (alpha < 0.03) discard;
+            // Moody night-cabin exposure + darker lower torso tucked into seat shadow
+            float seatShade = mix(0.42, 1.0, smoothstep(0.0, 0.32, vUv.y));
+            float shade = clamp(0.76 + vDepth * 0.95, 0.58, 1.04) * seatShade;
             vec3 col = tex.rgb * shade;
             // Subtle warm amber dash bounce from the left side (driver dashboard!)
             float dashSide = smoothstep(0.75, 0.12, vUv.x);
@@ -58012,11 +58016,11 @@ vec4 wipeMarks(vec2 p){
             // Match sunset/dawn sky tint on right window side of her hair/shoulder
             if (uTod > 1.5) col += vec3(0.085, 0.032, 0.012) * (1.0 - dashSide);
             else if (uTod > 0.5) col += vec3(0.048, 0.034, 0.052) * (1.0 - dashSide);
-            gl_FragColor = vec4(col, tex.a);
+            gl_FragColor = vec4(col, alpha);
           }
         `
       });
-      const altMesh = new T2.Mesh(new T2.PlaneGeometry(0.74, 0.67, 36, 40), altMat);
+      const altMesh = new T2.Mesh(new T2.PlaneGeometry(0.60, 0.54, 36, 40), altMat);
       altMesh.frustumCulled = false;
       altGroup.add(altMesh);
       decorRoot.add(altGroup);
@@ -58520,9 +58524,9 @@ vec4 wipeMarks(vec2 p){
             altMat.uniforms.uTime.value = now;
             altMat.uniforms.uTod.value = typeof window.__todValue === "number" ? window.__todValue : 0;
             altGroup.rotation.set(
-              Math.min(0.06, Math.max(-0.06, (st?.az || 0) * -0.012)),
-              -1.04 + Math.sin(now * 0.52) * 0.045,
-              Math.min(0.06, Math.max(-0.06, (st?.ax || 0) * -0.014)) + Math.sin(now * 0.78) * 0.012,
+              -0.14 + Math.min(0.06, Math.max(-0.06, (st?.az || 0) * -0.012)),
+              -0.88 + Math.sin(now * 0.52) * 0.045,
+              0.04 + Math.min(0.06, Math.max(-0.06, (st?.ax || 0) * -0.014)) + Math.sin(now * 0.78) * 0.012,
               "YXZ"
             );
           }
