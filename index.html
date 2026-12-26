@@ -57944,8 +57944,8 @@ vec4 wipeMarks(vec2 p){
       // === V10 New Year Passenger ("Снегурочка") with 3D Depth Relief & Live Cabin Lighting ===
       const altGroup = new T2.Group();
       altGroup.name = "Passenger Altushka";
-      altGroup.position.set(0.69, 0.71, -0.18);
-      altGroup.rotation.set(0.0, -0.26, 0.0, "YXZ");
+      altGroup.position.set(0.85, 0.745, -0.18);
+      altGroup.rotation.set(-0.26, -1.02, 0.0, "YXZ");
       altGroup.visible = false;
       const altTex = (() => {
         const tx = new T2.Texture();
@@ -57991,13 +57991,13 @@ vec4 wipeMarks(vec2 p){
           varying float vDepth;
           void main() {
             vec4 tex = texture2D(uMap, vUv);
-            // Seamless shadow fade into the dark passenger seat cushion (preserving sweater cuffs & stockings)
-            float seatTuck = smoothstep(0.0, 0.08, vUv.y);
+            // Crisp edge down to bottom seat frame (preserving full sweater cuffs & stockings)
+            float seatTuck = smoothstep(0.0, 0.04, vUv.y);
             float alpha = tex.a * seatTuck;
             if (alpha < 0.04) discard;
-            // Natural night-cabin exposure keeping black hair dark and red Christmas sweater crisp
-            float seatShade = mix(0.68, 1.0, smoothstep(0.0, 0.20, vUv.y));
-            float shade = clamp(0.90 + vDepth * 0.70, 0.74, 1.08) * seatShade;
+            // Natural night-cabin exposure matching original photo contrast and black hair
+            float seatShade = mix(0.85, 1.0, smoothstep(0.0, 0.14, vUv.y));
+            float shade = 0.96 * seatShade;
             vec3 col = tex.rgb * shade;
             // Luminance-weighted warm dash bounce (keeps black hair truly dark — zero glowing brown halo!)
             float dashSide = smoothstep(0.72, 0.15, vUv.x);
@@ -58011,7 +58011,7 @@ vec4 wipeMarks(vec2 p){
           }
         `
       });
-      const altMesh = new T2.Mesh(new T2.PlaneGeometry(0.50, 0.61, 16, 20), altMat);
+      const altMesh = new T2.Mesh(new T2.PlaneGeometry(0.74, 0.90, 16, 20), altMat);
       altMesh.renderOrder = 25;
       altMesh.frustumCulled = false;
       altGroup.add(altMesh);
@@ -58516,9 +58516,9 @@ vec4 wipeMarks(vec2 p){
             altMat.uniforms.uTime.value = now;
             altMat.uniforms.uTod.value = typeof window.__todValue === "number" ? window.__todValue : 0;
             altGroup.rotation.set(
-              0.0 + Math.min(0.03, Math.max(-0.03, (st?.az || 0) * -0.006)),
-              -0.26 + Math.sin(now * 0.52) * 0.02,
-              0.0 + Math.min(0.03, Math.max(-0.03, (st?.ax || 0) * -0.008)) + Math.sin(now * 0.78) * 0.006,
+              -0.26 + Math.min(0.03, Math.max(-0.03, (st?.az || 0) * -0.006)),
+              -1.02 + Math.sin(now * 0.52) * 0.018,
+              0.0 + Math.min(0.025, Math.max(-0.025, (st?.ax || 0) * -0.008)) + Math.sin(now * 0.78) * 0.005,
               "YXZ"
             );
           }
