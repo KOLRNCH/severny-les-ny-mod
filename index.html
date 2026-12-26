@@ -2857,7 +2857,7 @@ const phoneText={
     <button data-val="potato">Лайт</button>
    </div>
   </div>
-  <div class="decorToggleRow" style="margin-top:8px"><span>Сущность в зеркале</span><button id="decorWraithToggle" aria-pressed="true">Вкл.</button></div>
+  <div class="decorToggleRow" style="margin-top:8px"><span>Сущность в зеркале</span><button id="decorWraithToggle" aria-pressed="false">Выкл.</button></div>
   <div style="display:flex;gap:6px;margin-top:5px">
    <button id="decorWraithSpawn" class="decorBoop" type="button" style="flex:1;margin:0">Призвать в зеркало</button>
    <button id="decorWraithTest" class="decorBoop" type="button" style="flex:1;margin:0;border-color:#ff453a55;background:#ff3b301a;color:#ffaba6">Тест катсцены</button>
@@ -57734,7 +57734,7 @@ vec4 wipeMarks(vec2 p){
       passenger: "dog",
       gfx: "ultra",
       dogSteam: true,
-      wraith: true,
+      wraith: false,
       tod: "night"
     };
     const DECOR_TOY_OPTIONS = [
@@ -61855,7 +61855,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     });
 
     const wraithCtrl = (() => {
-      let enabled = true;
+      let enabled = false;
       let state = "dormant"; // dormant | stalk | chase | recede | caught
       let timer = 12;
       let gap = 50;
@@ -62108,7 +62108,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         try { window.pioneer?.setHaunt?.(threat); } catch {}
       };
 
-      window.__updateWraithCfg = (cfg) => { enabled = cfg.wraith !== false; if (!enabled && state !== "caught") reset(); };
+      window.__updateWraithCfg = (cfg) => { enabled = cfg.wraith === true; if (!enabled && state !== "caught") reset(); };
       const api = {
         reset,
         spawnNear,
