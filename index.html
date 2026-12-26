@@ -50926,6 +50926,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         }
       }
       finishCords(thread, "Cross stitches on inner rim");
+      const __e34StartIdx = root.children.length;
       turned([[32, -86], [40, -84], [42, -80], [42, -53], [50, -50], [52, -35], [50, -28]], rubber, "Steering boss");
       turned([[45, -56], [52, -53], [56, -47], [65, -41], [71, -31], [73, -21], [73, -15], [69, -11], [51, -9]], vinyl, "Horn bucket");
       ring(71.1, 1.2, -17, rubber, "Horn return gap");
@@ -51084,14 +51085,14 @@ float lampShadow(int i,vec3 p,vec3 n) {
           c.fillStyle = "#161214";
           c.beginPath(); c.arc(0, 0, 256, 0, TAU); c.fill();
           const rg = c.createRadialGradient(0, -40, 20, 0, 0, 210);
-          rg.addColorStop(0, "#a81e2c"); rg.addColorStop(1, "#4e0b14");
+          rg.addColorStop(0, "#e2263c"); rg.addColorStop(1, "#8c1020");
           c.fillStyle = rg;
           c.beginPath(); c.arc(0, 0, 205, 0, TAU); c.fill();
-          circle(210, "#dcdedf", 14);
-          circle(244, "#9aa0a6", 6);
+          circle(210, "#f4f6f8", 16);
+          circle(244, "#c8cdd4", 7);
           // Stylized silver Lada sail ("Ладья")
-          c.fillStyle = "#f2f4f6";
-          c.strokeStyle = "#52575d";
+          c.fillStyle = "#ffffff";
+          c.strokeStyle = "#3a4046";
           c.lineWidth = 4;
           c.beginPath();
           c.moveTo(-108, 42);
@@ -51153,6 +51154,157 @@ float lampShadow(int i,vec3 p,vec3 n) {
           circle(198, "#eef2f6", 12);
         }
         badge.needsUpdate = true;
+      };
+      // Capture BMW E34 center/spoke meshes (leaving rim, wraps, boss, and clearcoated enamel badge shared!)
+      const __e34CenterMeshes = root.children.slice(__e34StartIdx + 1, root.children.length - 1);
+
+      // Build authentic classic 4-spoke VAZ-2107 steering wheel using EXACT same Voronoi leather grain + grid/turned craft!
+      const __vazWheel = new THREE.Group();
+      __vazWheel.name = "VAZ-2107 classic 4-spoke steering center";
+      __vazWheel.visible = false;
+      root.add(__vazWheel);
+      const __vGrid = (segU, segV, fn, m, nm, wrapU = false, wrapV = false, flip = false) => {
+        const nu = segU + 1, nv = segV + 1, pos = [], uvs = [], idx = [];
+        for (let i = 0; i < nu; i++) {
+          const u = i / segU;
+          for (let j = 0; j < nv; j++) {
+            const v = j / segV;
+            const p = fn(u, v, i, j);
+            pos.push(p[0], p[1], p[2]);
+            uvs.push(p[3] ?? u, p[4] ?? v);
+          }
+        }
+        for (let i = 0; i < segU; i++) {
+          for (let j = 0; j < segV; j++) {
+            const a = i * nv + j, b = a + nv, c2 = b + 1, d = a + 1;
+            if (flip) idx.push(a, d, b, b, d, c2);
+            else idx.push(a, b, d, b, c2, d);
+          }
+        }
+        const g2 = new THREE.BufferGeometry();
+        g2.setIndex(idx);
+        g2.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        g2.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+        g2.computeVertexNormals();
+        const na = g2.attributes.normal;
+        const weld = (i1, i2) => {
+          const v1 = V2().fromBufferAttribute(na, i1), v2 = V2().fromBufferAttribute(na, i2);
+          v1.add(v2).normalize();
+          na.setXYZ(i1, v1.x, v1.y, v1.z);
+          na.setXYZ(i2, v1.x, v1.y, v1.z);
+        };
+        if (wrapV) for (let i = 0; i < nu; i++) weld(i * nv, i * nv + segV);
+        if (wrapU) for (let j = 0; j < nv; j++) weld(j, segU * nv + j);
+        const mesh = new THREE.Mesh(g2, m);
+        mesh.name = nm;
+        __vazWheel.add(mesh);
+        return mesh;
+      };
+      // Classic VAZ-2107 rear steering housing (bridges boss cleanly to horn cushion with zero hollow gaps)
+      __vGrid(6, 40, (u, v) => {
+        const a = v * TAU, ca = Math.cos(a), sa = Math.sin(a);
+        const taper = sa > 0 ? 1.0 : (1.0 - 0.14 * (-sa));
+        const rx = 0.048 + (0.098 * taper - 0.048) * u;
+        const ry = 0.046 + (0.056 - 0.046) * u;
+        const z = -0.052 + 0.022 * Math.pow(u, 0.75);
+        return [round(ca, 0.62) * rx, -0.006 * u + round(sa, 0.66) * ry, z, u * 2, v * 5];
+      }, rubber, "VAZ-2107 rear hub housing", false, true, false);
+      // Classic VAZ-2107 slightly slender, drooped 4 spokes (9:30 / 2:30 + twin lower V-spokes)
+      const vazSpoke = (angle, widthMul, depthOff, isLower) => {
+        const prof = isLower ? [
+          [42, 0, -16 + depthOff, 24 * widthMul, 15.5],
+          [68, 0, -17 + depthOff, 19.5 * widthMul, 14.0],
+          [94, 0, -15 + depthOff, 16.5 * widthMul, 12.8],
+          [120, 0, -11 + depthOff, 15.0 * widthMul, 12.0],
+          [143, 0, -5 + depthOff, 16.0 * widthMul, 11.4],
+          [160, 0, -1.5, 20.0 * widthMul, 11.2],
+          [172, 0, 0, 24.0 * widthMul, 11.0]
+        ] : [
+          [46, 0, -13 + depthOff, 27 * widthMul, 16.5],
+          [74, 0, -14.5 + depthOff, 23 * widthMul, 15.0],
+          [98, 0, -13 + depthOff, 19.5 * widthMul, 13.5],
+          [122, 0, -10 + depthOff, 17.0 * widthMul, 12.3],
+          [144, 0, -4.5 + depthOff, 17.5 * widthMul, 11.7],
+          [160, 0, -1.5, 21.0 * widthMul, 11.4],
+          [172, 0, 0, 25.0 * widthMul, 11.1]
+        ];
+        const ca = Math.cos(angle), sa = Math.sin(angle);
+        __vGrid(prof.length - 1, 32, (u, v, i) => {
+          const [x, off, dz, hw, hh] = prof[i];
+          const b = v * TAU;
+          const y = off + round(Math.cos(b), 0.72) * hw;
+          const z = dz - round(Math.sin(b), 0.72) * hh;
+          return [(x * ca - y * sa) * 1e-3, (x * sa + y * ca) * 1e-3, z * 1e-3, x / 45, v * 3.5];
+        }, pad, "VAZ-2107 molded spoke", false, true, false);
+        // Subtle matte molding groove ring near rim collar (matches E34 spoke craft!)
+        __vGrid(3, 32, (u, v) => {
+          const x = 148 + u * 2.2, b = v * TAU;
+          const y = round(Math.cos(b), 0.72) * (17.8 * widthMul);
+          const z = -3.4 - round(Math.sin(b), 0.72) * 11.3;
+          return [(x * ca - y * sa) * 1e-3, (x * sa + y * ca) * 1e-3, z * 1e-3, u, v];
+        }, rubber, "VAZ-2107 spoke seam", false, true, false);
+      };
+      vazSpoke(-0.115, 1.08, 0, false);                // Classic drooped left/right upper arms
+      vazSpoke(Math.PI + 0.115, 1.08, 0, false);
+      vazSpoke(-Math.PI * 0.5 - 0.56, 0.88, -1.5, true); // Twin lower V-spokes
+      vazSpoke(-Math.PI * 0.5 + 0.56, 0.88, -1.5, true);
+
+      // Sculpted rounded-trapezoidal VAZ-2107 central horn cushion (OUTWARD normals via flip=true + Voronoi leather grain!)
+      __vGrid(24, 56, (u, v) => {
+        const s = u; // 0 = outer base, 1 = inner roundel recess collar
+        const a = v * TAU, ca = Math.cos(a), sa = Math.sin(a);
+        const taper = sa > 0 ? 1.0 : (1.0 - 0.14 * (-sa));
+        const pxOut = round(ca, 0.52) * 0.102 * taper;
+        const pyOut = -0.006 + round(sa, 0.60) * 0.055;
+        const pxIn = ca * 0.0228;
+        const pyIn = sa * 0.0228;
+        const ease = s < 0.7 ? s : 0.7 + (s - 0.7) * 1.0;
+        const px = pxOut + (pxIn - pxOut) * ease;
+        const py = pyOut + (pyIn - pyOut) * ease;
+        // Soft pillowed cushion rising smoothly from -0.030 at outer edge to +0.0068 plateau, dipping cleanly to +0.0044 recess!
+        const dome = s < 0.82
+          ? (-0.030 + 0.0368 * Math.sin((s / 0.82) * Math.PI * 0.5))
+          : (0.0068 - 0.0024 * ((s - 0.82) / 0.18));
+        return [px, py, dome, 0.5 + px * 6.5, 0.5 + py * 6.5];
+      }, pad, "VAZ-2107 sculpted horn pad", false, true, true);
+      // Recessed subtle horn perimeter reveal groove
+      __vGrid(2, 56, (u, v) => {
+        const a = v * TAU, ca = Math.cos(a), sa = Math.sin(a);
+        const taper = sa > 0 ? 1.0 : (1.0 - 0.14 * (-sa));
+        const rM = 0.099 + u * 0.004;
+        const px = round(ca, 0.52) * rM * taper;
+        const py = -0.006 + round(sa, 0.60) * (0.053 + u * 0.003);
+        return [px, py, -0.020 - u * 0.006, u, v];
+      }, rubber, "VAZ-2107 horn reveal", false, true, true);
+      // Classic subtle left/right horizontal horn-press molded accent fillets (blackChrome recess + hairline bright inlay!)
+      for (const sd of [-1, 1]) {
+        const groove = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.0028, 0.0020), blackChrome);
+        groove.position.set(sd * 0.056, -0.004, -0.0005);
+        groove.rotation.y = sd * 0.24;
+        __vazWheel.add(groove);
+        const bead = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.0011, 0.0012), bright);
+        bead.position.set(sd * 0.056, -0.004, 0.0005);
+        bead.rotation.y = sd * 0.24;
+        __vazWheel.add(bead);
+      }
+      // Dark-chrome recessed bezel framing the central enamel Lada roundel
+      const __vazRecess = new THREE.Mesh(new THREE.TorusGeometry(0.0226, 0.0017, 10, 56), blackChrome);
+      __vazRecess.position.set(0, 0, 0.0064);
+      __vazWheel.add(__vazRecess);
+      const __mkStripe = new THREE.Mesh(new THREE.TorusGeometry(0.178, 0.0192, 10, 12, 0.13), new THREE.MeshStandardMaterial({ color: 0xc92822, roughness: 0.42, metalness: 0.08 }));
+      __mkStripe.rotation.z = Math.PI * 0.5 - 0.065; __mkStripe.visible = false; root.add(__mkStripe);
+      const __vazRing = new THREE.Mesh(new THREE.TorusGeometry(0.0213, 0.00075, 8, 56), bright);
+      __vazRing.position.set(0, 0, 0.0070);
+      __vazWheel.add(__vazRing);
+
+      // Update __applyCarWheel to toggle BMW vs sculpted classic VAZ-2107 wheel center!
+      const __origApplyCarWheel = window.__applyCarWheel;
+      window.__applyCarWheel = (car) => {
+        const isVaz = (car?.id || "e34") === "vaz2107";
+        for (const m of __e34CenterMeshes) m.visible = !isVaz;
+        __vazWheel.visible = isVaz;
+        __mkStripe.visible = (car?.id || "e34") === "mark2";
+        __origApplyCarWheel(car);
       };
       if (window.__getActiveCar && window.__getActiveCar().id !== "e34") window.__applyCarWheel(window.__getActiveCar());
       return root;
@@ -51531,78 +51683,163 @@ float lampShadow(int i,vec3 p,vec3 n) {
           ecoHand.visible = true;
         } else {
           const isLada = id === "vaz2107", isMk = id === "mark2", isMerc = id === "w124";
-          const fg = isLada ? "#a8f0c0" : isMk ? "#f2fbff" : "#ebf5df";
-          const dim = isLada ? "#5ec088" : isMk ? "#6dc8ff" : "#89c996";
-          const redC = isLada ? "#ff3b28" : isMk ? "#ff3045" : "#e84a2a";
-          rect(-162, -67, 324, 134, isMk ? "#03050a" : "#070907");
-          if (isLada) mainTexMat.color.setRGB(1.15, 1.95, 1.32);
-          else if (isMk) mainTexMat.color.setRGB(1.55, 2.05, 2.45);
-          else mainTexMat.color.setRGB(1.50, 1.92, 1.38);
+          // Authentic incandescent Soviet pale mint-ivory glow on VAZ-2107, Optitron cyan-white on Mark II, warm emerald-ivory VDO on W124
+          const fg = isLada ? "#c2e8c7" : isMk ? "#e6f5ff" : "#e3ecd7";
+          const mid = isLada ? "#7ac48c" : isMk ? "#65bfe8" : "#92c499";
+          const smallC = isLada ? "#529265" : isMk ? "#4795c8" : "#649c73";
+          const redC = isLada ? "#ff3a22" : isMk ? "#ff2e48" : "#e84a2a";
+          const ambC = isLada ? "#ffbe48" : "#ff9b3d";
+          rect(-162, -67, 324, 134, "#050605");
+          if (isLada) mainTexMat.color.setRGB(1.08, 1.42, 1.04);
+          else if (isMk) mainTexMat.color.setRGB(1.34, 1.72, 2.04);
+          else mainTexMat.color.setRGB(1.26, 1.54, 1.16);
           ecoHand.visible = !isMk;
+
+          // Deep realistic radial bulb-lit dial wells (exact same depth feel as E34!)
           for (const [gx, gy, gr] of gauges) {
             local(gx, gy, () => {
-              grad(0, 0, gr + 0.2, [[0, "#050608"], [0.85, isMk ? "#09101a" : "#0a0d0b"], [1, "#040505"]]);
-              ring(gr - 0.8, 0, 360, isMk ? 1.1 : 0.65, isMk ? "#3f87c2" : isLada ? "#3c7b56" : "#446e52");
+              grad(0, 0, gr + 0.14, isLada
+                ? [[0, "#040605"], [0.55, "#070b08"], [0.85, "#0d1610"], [0.96, "#050806"], [1, "#030403"]]
+                : isMk
+                  ? [[0, "#03060a"], [0.58, "#050b14"], [0.86, "#0b1a29"], [0.96, "#04080e"], [1, "#020407"]]
+                  : [[0, "#040605"], [0.55, "#070b08"], [0.86, "#0d140e"], [0.96, "#050705"], [1, "#030403"]]
+              );
+              ring(gr - 0.9, 0, 360, isMk ? 0.95 : 0.42, isMk ? "#2c74b0" : isLada ? "#2b5239" : "#345940");
             });
           }
+
+          // Local vintage mechanical rolling drum odometer matching E34 realism!
+          const drawOdo = (x, y, s, w2, h2, dec) => {
+            const left = x - s.length * w2 * 0.5;
+            rect(left - 0.8, y - h2 * 0.5 - 0.8, s.length * w2 + 1.6, h2 + 1.6, isMk ? "#12202d" : "#18241c");
+            rect(left - 0.5, y - h2 * 0.5 - 0.5, s.length * w2 + 1.0, h2 + 1.0, "#040404");
+            for (let i = 0; i < s.length; i++) {
+              const pale = dec && i === s.length - 1, l = left + w2 * i;
+              const sh = g.createLinearGradient(0, y - h2 * 0.5, 0, y + h2 * 0.5);
+              sh.addColorStop(0, pale ? "#4d2318" : "#070a08");
+              sh.addColorStop(0.55, pale ? "#e8a878" : isMk ? "#1b2f3f" : "#1f3026");
+              sh.addColorStop(1, pale ? "#6a3422" : "#090c0a");
+              rect(l + 0.16, y - h2 * 0.5, w2 - 0.32, h2, sh);
+              text(s[i], l + w2 * 0.49, y + (pale ? 0.08 : 0), h2 * 0.88, pale ? "#2c1108" : fg, 0.84, "Courier New");
+            }
+          };
+
           // Speedometer
           local(-51, -8, () => {
-            const maxS = dialMaxSpeed, major = isLada ? 20 : 20, steps = maxS / 5;
+            const maxS = dialMaxSpeed, steps = maxS / 5;
             for (let k = 0; k <= steps; k++) {
-              const t = -131 + 262 * k / steps;
-              const spdV = k * 5;
-              if (spdV % major === 0) {
-                tick(43, t, isLada ? 6.8 : 6.2, isMerc ? 1.9 : 1.5, fg);
-                if (spdV % (isLada ? 20 : 40) === 0 || spdV === 20 || spdV === maxS) {
-                  label(spdV, 31.8, t, isLada ? 5.9 : 6.2, fg, isMk ? 0.86 : 0.82);
+              const t = -131 + 262 * k / steps, v = k * 5;
+              if (v % 20 === 0) {
+                tick(43, t, isLada ? 6.5 : 6.3, isMerc ? 1.85 : 1.5, fg);
+                if (isLada || v % 20 === 0) {
+                  label(v, isLada ? 32.0 : 32.3, t, isLada ? 5.65 : 5.7, fg, isLada ? 0.78 : 0.76);
                 }
-              } else if (spdV % 10 === 0) tick(43, t, 4.1, 0.9, dim);
-              else tick(43, t, 2.0, 0.48, dim);
+              } else if (v % 10 === 0) tick(43, t, 4.15, 0.92, mid);
+              else tick(43, t, 1.9, 0.48, smallC);
             }
-            text(isLada ? "LADA 2107" : isMk ? "TOURERV" : "E320 · VDO", 0, -14, isLada ? 3.8 : 3.9, dim, 0.9);
-            text(isLada ? "км/ч" : "km/h", 0, 26, 4.5, fg, 0.9);
-            text(isLada ? "091426" : isMk ? "142880" : "218405", 0, 12, 4.4, fg, 0.9, "Courier New");
+            if (isLada) {
+              drawOdo(0, -11.8, "084612", 4.35, 6.0, false);
+              drawOdo(0, 11.2, "0412", 4.5, 5.7, true);
+              text("км/ч", 0, 26.2, 4.5, mid, 0.92);
+              text("LADA", 0, 32.2, 2.9, fg, 0.95);
+              text("2107", 0, 38.4, 2.3, smallC, 0.95);
+            } else if (isMk) {
+              drawOdo(0, -11.8, "142880", 4.35, 6.0, false);
+              drawOdo(0, 11.2, "0214", 4.5, 5.7, true);
+              text("km/h", 0, 26.2, 4.4, mid, 0.9);
+              text("TOURERV", 0, 33.4, 2.9, fg, 0.92);
+            } else {
+              drawOdo(0, -11.8, "218405", 4.35, 6.0, false);
+              drawOdo(0, 11.2, "1084", 4.5, 5.7, true);
+              text("km/h", 0, 26.4, 4.4, mid, 0.9);
+              text("E320", 0, 32.2, 2.6, fg, 0.92);
+              text("VDO", 0, 38.6, 2.1, smallC, 0.95);
+            }
           });
+
           // Tachometer
           local(51, -8, () => {
             const maxR = car.dialMaxRpm || 7;
             const redFrom = isLada ? 6 : isMk ? 7.2 : 6;
-            const rA = -111 + 221 * (redFrom / maxR);
-            ring(40.2, rA, 110, 5.2, redC);
+            const rStart = -111 + 221 * (redFrom / maxR);
+            if (isLada) {
+              // Authentic Soviet yellow caution zone 5.5-6 + red zone 6-8!
+              ring(40.15, -111 + 221 * (5.5 / maxR), rStart, 5.2, ambC);
+            }
+            ring(40.15, rStart, 110, 5.3, redC);
+            for (let i = 0; i < 6; i++) tick(42.85, rStart + i * ((110 - rStart) / 6), 5.4, 0.85, redC);
             const ticks = maxR * 4;
             for (let k = 0; k <= ticks; k++) {
               const t = -111 + 221 * k / ticks;
               if (k % 4 === 0) {
-                tick(43, t, 7.0, 1.55, k / 4 >= redFrom ? redC : fg);
-                label(k / 4, 31.5, t, 7.0, k / 4 >= redFrom ? redC : fg, 0.9);
-              } else if (k % 2 === 0) tick(43, t, 4.2, 0.85, dim);
-              else tick(43, t, 1.8, 0.45, dim);
+                tick(43, t, 7.15, 1.55, k / 4 >= redFrom ? redC : fg);
+                label(k / 4, 31.6, t, 7.0, k / 4 >= redFrom ? redC : fg, 0.89);
+              } else if (k % 2 === 0) tick(43, t, 4.2, 0.87, mid);
+              else tick(43, t, 1.7, 0.45, smallC);
             }
-            text(isLada ? "об/мин x1000" : isMk ? "RPM x1000" : "1/min x1000", 0, -14, 3.6, dim, 0.88);
-            if (isMk) {
-              ring(38.5, 138, 222, 4.5, "#19334d");
-              ring(38.5, 138, 195, 2.2, "#59d2ff");
-              ring(38.5, 195, 222, 2.6, "#ff3b4f");
-              text("TURBO BOOST", 0, 24, 3.2, "#6cd6ff", 0.85);
-            } else if (isMerc) {
-              text("MERCEDES-BENZ", 0, 24, 2.8, dim, 0.86);
+            text(isLada ? "об/мин" : "1/min", 0, -16, 3.85, mid, 0.92);
+            text("x 1000", 0, -11.4, 3.85, mid, 0.92);
+            if (isLada) {
+              // Classic Soviet green/yellow/red econometer arc!
+              ring(39.8, 134, 168, 4.2, "#46c274");
+              ring(39.8, 168, 200, 4.2, "#e0b03c");
+              ring(39.8, 200, 226, 4.2, "#c93122");
+              text("ЭКОНОМЕТР", 0, 24.4, 2.55, mid, 0.82);
+            } else if (isMk) {
+              ring(38.6, 138, 196, 2.6, "#5ed2ff");
+              ring(38.6, 196, 224, 3.0, "#ff3b4f");
+              text("BOOST · bar", 0, 24.2, 2.8, mid, 0.84);
             } else {
-              text("ВАЗ-2107", 0, 24, 3.4, dim, 0.92);
+              ring(40, 132, 228, 7, "#0e1510");
+              for (let k = 0; k <= 20; k++) {
+                const t = 226 - 92 * k / 20;
+                tick(42, t, k % 5 === 0 ? 5.2 : 2.5, k % 5 === 0 ? 1.0 : 0.42, k % 5 === 0 ? fg : mid);
+                if (k % 5 === 0) label(k, 33.4, t, 3.7, mid, 0.82);
+              }
+              text("MERCEDES-BENZ", 0, 24.2, 2.5, mid, 0.82);
             }
           });
-          // Fuel & Temp side gauges
+
+          // Far-left Fuel Gauge with glowing gas pump icon (matching E34!)
           local(-125, 14, () => {
-            ring(16.7, -63, -50, 3.2, redC);
-            for (let k = 0; k <= 4; k++) tick(17.9, -62 + k * 31, k % 2 === 0 ? 4.6 : 2.5, 1.0, fg);
-            label("0", 10.6, -65, 3.3, fg); label("1/2", 10.6, 0, 3.2, fg); label("1", 10.6, 65, 3.3, fg);
-            text(isLada ? "БЕНЗИН" : "FUEL", 0, 12, 2.7, dim, 0.86);
+            ring(16.7, -63, -52, 3.4, redC);
+            for (let k = 0; k <= 4; k++) tick(17.9, -62 + k * 31, k % 2 === 0 ? 4.6 : 2.56, k % 2 === 0 ? 1.25 : 0.85, fg);
+            label("0", 10.8, -65, 3.4, fg);
+            label("1/2", 10.77, 0, 3.4, fg);
+            label("1", 10.8, 65, 3.4, fg);
+            rect(-2, -4.7, 3.6, 5.4, mid);
+            rect(-1.46, -4.1, 2.57, 2.03, "#09140d");
+            rect(-2.51, 0.7, 4.65, 0.78, fg);
+            segment(1.7, -4.45, 3.45, -2.81, 0.61, mid);
+            segment(3.35, -3, 3.35, 0, 0.61, mid);
+            segment(3.35, 0, 2.35, 0, 0.61, mid);
+            segment(2.35, 0, 2.35, -2, 0.61, mid);
           });
+
+          // Far-right Coolant Gauge with blue cold & red hot arcs!
           local(125, 14, () => {
-            ring(16.4, -65, -46, 3.6, "#4f94d4");
-            ring(16.4, 48, 65, 3.6, redC);
-            for (let k = 0; k <= 4; k++) tick(17.9, -62 + k * 31, k % 2 === 0 ? 4.6 : 2.5, 1.0, fg);
-            text(isLada ? "ВОДА" : "TEMP", 0, 12, 2.7, dim, 0.86);
+            ring(16.43, -65, -46, 3.95, "#4c86b8");
+            ring(16.43, 47, 65, 3.95, redC);
+            for (let k = 0; k <= 4; k++) tick(17.9, -62 + k * 31, k % 2 === 0 ? 4.6 : 2.56, k % 2 === 0 ? 1.25 : 0.85, fg);
+            if (isLada) { label("50", 10.5, -62, 2.9, fg); label("90", 10.5, 0, 3.0, fg); label("130", 10.4, 62, 2.8, fg); }
+            else { label("40", 10.5, -62, 2.9, fg); label("80", 10.5, 0, 3.0, fg); label("120", 10.4, 62, 2.8, fg); }
+            segment(0, -5, 0, 2.2, 1.0, mid);
+            disk(0, 3.0, 1.65, mid);
           });
+
+          // Dual-pass optical incandescent BLEED GLOW — identical technique to original BMW E34 cluster!
+          const bld = document.createElement("canvas");
+          bld.width = g.canvas.width; bld.height = g.canvas.height;
+          bld.getContext("2d").drawImage(g.canvas, 0, 0);
+          g.save();
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.globalCompositeOperation = "lighter";
+          for (const [px2, op] of [[0.48, 0.14], [1.35, 0.07]]) {
+            g.filter = "blur(" + (scale * px2) + "px)";
+            g.globalAlpha = op;
+            g.drawImage(bld, 0, 0);
+          }
+          g.restore();
         }
         mainTex.needsUpdate = true;
       };
@@ -60247,125 +60484,18 @@ vec4 wipeMarks(vec2 p){
         return vg;
       };
 
-      // ================================================================
-      // 1) ВАЗ-2107 «Семёрка» — Factory 2107-5325210 Boxy Soviet Interior
-      // ================================================================
-      const vazGroup = group(c); vazGroup.name = "Interior VAZ-2107"; vazGroup.visible = false;
-      // Boxy flat-shelf Soviet upper dash (supports bobblehead toys & garland cleanly!)
-      box(vazGroup, ladaPlastic, 0.326, 0.850, -0.92, 1.56, 0.140, 0.38, 0.008);
-      box(vazGroup, ladaBrown, 0.326, 0.778, -0.71, 1.55, 0.018, 0.04, 0.003); // classic brown/black trim belt
-      // High boxy upright instrument binnacle hood (LHD driver at x=-0.05)
-      box(vazGroup, ladaPlastic, -0.05, 0.974, -0.72, 0.43, 0.028, 0.22, 0.008);
-      for (const sd of [-1, 1]) box(vazGroup, ladaPlastic, -0.05 + sd * 0.205, 0.892, -0.73, 0.03, 0.165, 0.21, 0.006);
-      // Lower flat dash wall & top-hinged rectangular Lada glovebox on right
-      box(vazGroup, darkRecess, 0.326, 0.67, -0.86, 1.52, 0.24, 0.26, 0.005);
-      box(vazGroup, ladaPlastic, 0.77, 0.71, -0.73, 0.51, 0.155, 0.04, 0.006);
-      box(vazGroup, ladaTrim, 0.77, 0.755, -0.706, 0.10, 0.016, 0.01, 0.002); // glovebox chrome/silver latch
-      // Classic twin square center air vents with matte silver divider frame
-      addRectVent(vazGroup, 0.26, 0.835, -0.682, 0.145, 0.068, ladaTrim, -0.08, 0, 5);
-      addRectVent(vazGroup, 0.415, 0.835, -0.682, 0.145, 0.068, ladaTrim, -0.08, 0, 5);
-      // Side square corner vents
-      addRectVent(vazGroup, -0.37, 0.835, -0.695, 0.10, 0.064, ladaTrim, -0.06, 0.22, 4);
-      addRectVent(vazGroup, 1.01, 0.835, -0.695, 0.10, 0.064, ladaTrim, -0.06, -0.22, 4);
-      // Iconic VAZ-2107 "БОРОДА" (2107-5325210) center console angled down to tunnel!
-      const boroda = group(vazGroup, 0.326, 0.675, -0.63);
-      boroda.rotation.x = -0.28;
-      box(boroda, ladaPlastic, 0, 0, -0.03, 0.285, 0.30, 0.11, 0.008);
-      // 1-DIN vintage Lada radio bezel (green/amber backlit display)
-      const vazRadioTex = mkTex(256, 72, (g, w, h) => {
-        g.fillStyle = "#111210"; g.fillRect(0, 0, w, h);
-        g.fillStyle = "#0e2216"; g.fillRect(26, 12, 148, 34);
-        g.strokeStyle = "#4fa86e"; g.lineWidth = 2; g.strokeRect(26, 12, 148, 34);
-        g.fillStyle = "#8ff5ad"; g.font = "bold 24px monospace"; g.textAlign = "center";
-        g.fillText("LADA  FM 102.4", 100, 38);
-        g.fillStyle = "#2b2e2c"; for (let i = 0; i < 6; i++) g.fillRect(26 + i * 25, 52, 20, 12);
-        g.fillStyle = "#525554"; g.beginPath(); g.arc(214, 36, 18, 0, PI * 2); g.fill();
-      });
-      box(boroda, ladaTrim, 0, 0.095, 0.028, 0.205, 0.064, 0.012, 0.003);
-      piece(boroda, new T.PlaneGeometry(0.188, 0.052), glowMat(vazRadioTex), 0, 0.095, 0.036);
-      // 3 iconic horizontal mechanical heater sliders (Red hot, Blue cold, White fan!)
-      const sliderY = [0.032, 0.004, -0.024];
-      const sliderCol = [redAccent, blueAccent, ladaTrim];
-      for (let i = 0; i < 3; i++) {
-        box(boroda, darkRecess, -0.01, sliderY[i], 0.028, 0.145, 0.008, 0.008, 0.002);
-        box(boroda, sliderCol[i], -0.05 + i * 0.038, sliderY[i], 0.037, 0.016, 0.018, 0.014, 0.002);
-      }
-      // Square Soviet rocker switches (red hazard triangle, rear defrost, lights)
-      const swColors = [redAccent, new T.MeshBasicMaterial({ color: 0xff9b33 }), ladaTrim, ladaPlastic, ladaPlastic];
-      for (let i = 0; i < 5; i++) {
-        box(boroda, darkRecess, -0.088 + i * 0.044, -0.068, 0.026, 0.032, 0.026, 0.008, 0.002);
-        box(boroda, swColors[i], -0.088 + i * 0.044, -0.068, 0.032, 0.024, 0.018, 0.009, 0.002);
-      }
-      // Open lower cubby pocket & ashtray lip
-      box(boroda, darkRecess, 0, -0.118, 0.015, 0.21, 0.052, 0.035, 0.003);
-      box(boroda, ladaBrown, 0, -0.144, 0.032, 0.225, 0.012, 0.022, 0.002);
-      // Classic thin boxy hood ridge visible through the windshield
-      box(vazGroup, new T.MeshStandardMaterial({ color: 0x3b181c, roughness: 0.35, metalness: 0.35 }), 0.326, 0.90, -1.35, 1.32, 0.025, 0.58, 0.012);
-      // Wide boxy Lada steering wheel horn pad (child of `hub`, shown only on VAZ-2107)
-      const vazWheelPad = group(hub, 0, 0, 0); vazWheelPad.visible = false;
-      box(vazWheelPad, ladaPlastic, 0, -0.006, -0.007, 0.20, 0.072, 0.012, 0.016);
-      for (const sd of [-1, 1]) box(vazWheelPad, ladaTrim, sd * 0.062, -0.006, -0.0005, 0.068, 0.004, 0.002, 0.001);
+      // Keep the original photorealistic moulded PBR dashboard (`dash`) AND original glowing 3D Pioneer radio (`stack`) on ALL cars!
+      // Only add crisp, high-craft per-car OEM details that blend 100% seamlessly into the original cabin lighting & grain.
 
-      // ================================================================
-      // 2) Toyota Mark II JZX100 Tourer V — TRUE RHD + Carbon + Live Boost Pod!
-      // ================================================================
-      const mkGroup = group(c); mkGroup.name = "Interior Mark II JZX100 RHD"; mkGroup.visible = false;
-      // Sweeping curved JDM dashboard (supports toys/garlands across top!)
-      box(mkGroup, jdmDash, 0.326, 0.850, -0.925, 1.56, 0.142, 0.38, 0.026);
-      // Full-width glossy 2x2 carbon-fiber dash beltline strip!
-      box(mkGroup, carbonMat, 0.326, 0.778, -0.71, 1.54, 0.032, 0.04, 0.006);
-      // RIGHT-HAND DRIVE sculpted Optitron binnacle hood at x=+0.702!
-      box(mkGroup, jdmDash, 0.702, 0.972, -0.72, 0.43, 0.030, 0.22, 0.024);
-      for (const sd of [-1, 1]) box(mkGroup, jdmDash, 0.702 + sd * 0.202, 0.892, -0.725, 0.034, 0.16, 0.21, 0.018);
-      // Deep recessed LEFT passenger glovebox (mirrored!)
-      box(mkGroup, darkRecess, 0.326, 0.67, -0.86, 1.52, 0.24, 0.26, 0.008);
-      box(mkGroup, jdmDash, -0.10, 0.705, -0.73, 0.50, 0.15, 0.045, 0.014);
-      box(mkGroup, carbonMat, -0.10, 0.755, -0.704, 0.12, 0.018, 0.01, 0.003);
-      // Driver-angled JDM Tourer V carbon waterfall center stack (angled toward RIGHT driver!)
-      const jdmStack = group(mkGroup, 0.31, 0.715, -0.635);
-      jdmStack.rotation.set(-0.22, 0.19, 0, "YXZ");
-      box(jdmStack, carbonMat, 0, 0, -0.02, 0.295, 0.31, 0.095, 0.018);
-      // Twin top square AC vents flanking green digital clock + red hazard button
-      addRectVent(jdmStack, -0.075, 0.112, 0.032, 0.098, 0.056, jdmDash, 0, 0, 4);
-      addRectVent(jdmStack, 0.075, 0.112, 0.032, 0.098, 0.056, jdmDash, 0, 0, 4);
-      const clockTex = mkTex(128, 48, (g, w, h) => {
-        g.fillStyle = "#06110b"; g.fillRect(0, 0, w, h);
-        g.fillStyle = "#62ff9f"; g.font = "bold 32px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
-        g.fillText("2:14", w / 2, h / 2 + 2);
-      });
-      piece(jdmStack, new T.PlaneGeometry(0.042, 0.020), glowMat(clockTex), 0, 0.125, 0.035);
-      box(jdmStack, redAccent, 0, 0.095, 0.035, 0.028, 0.016, 0.01, 0.002);
-      // 2-DIN Glowing Cyan/White Tourer V Audio Unit
-      const jdmRadioTex = mkTex(256, 110, (g, w, h) => {
-        g.fillStyle = "#050912"; g.fillRect(0, 0, w, h);
-        g.strokeStyle = "#48bfff"; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16);
-        g.fillStyle = "#d8f4ff"; g.font = "bold 26px Arial"; g.textAlign = "center";
-        g.fillText("MARK II · 1JZ-GTE", w / 2, 38);
-        g.fillStyle = "#5ed2ff";
-        for (let i = 0; i < 16; i++) {
-          const bh = 10 + ((i * 19) % 34);
-          g.fillRect(28 + i * 12.5, 92 - bh, 8, bh);
-        }
-      });
-      piece(jdmStack, new T.PlaneGeometry(0.215, 0.092), glowMat(jdmRadioTex), 0, 0.025, 0.036);
-      // Glowing AUTO digital climate control panel (22.5°C cyan LCD!)
-      const jdmClimTex = mkTex(256, 58, (g, w, h) => {
-        g.fillStyle = "#060a10"; g.fillRect(0, 0, w, h);
-        g.fillStyle = "#0c1b28"; g.fillRect(16, 10, 118, 38);
-        g.fillStyle = "#7be0ff"; g.font = "bold 28px monospace"; g.textAlign = "center";
-        g.fillText("22.5°C", 75, 38);
-        g.fillStyle = "#344252";
-        for (let i = 0; i < 4; i++) g.fillRect(148 + i * 24, 14, 18, 30);
-        g.fillStyle = "#88d4ff"; g.font = "bold 10px Arial"; g.fillText("AUTO", 157, 33);
-      });
-      piece(jdmStack, new T.PlaneGeometry(0.215, 0.050), glowMat(jdmClimTex), 0, -0.058, 0.034);
-      // Carbon lower shifter bezel + side AC vents
-      box(mkGroup, carbonMat, 0.32, 0.575, -0.445, 0.25, 0.056, 0.285, 0.016, -0.107);
-      addRectVent(mkGroup, 1.01, 0.84, -0.69, 0.11, 0.068, carbonMat, -0.06, -0.24, 4);
-      addRectVent(mkGroup, -0.36, 0.84, -0.69, 0.11, 0.068, carbonMat, -0.06, 0.24, 4);
-      // RIGHT A-pillar 60mm Defi-style TURBO BOOST gauge pod with LIVE animated needle!
-      const boostPod = group(mkGroup, 0.995, 0.965, -0.64);
+      // 1) VAZ-2107 subtle luxury chrome hairline dash moulding (sits flush along the existing trim bead!)
+      const vazChromeStrip = piece(dash, new RoundedBoxGeometry(1.56, 0.0032, 0.006, 2, 0.0012), chromeMat, 0.35, 0.777, -0.7355);
+      vazChromeStrip.name = "VAZ-2107 chrome trim bead";
+      vazChromeStrip.visible = false;
+
+      // 2) Mark II JZX100 RIGHT A-pillar 60mm Defi-style TURBO BOOST gauge pod (live animated needle!)
+      const boostPod = group(c, 0.995, 0.965, -0.64);
       boostPod.rotation.set(-0.08, -0.48, 0, "YXZ");
+      boostPod.visible = false;
       barrel(boostPod, jdmDash, 0, 0, -0.024, 0.036, 0.06, PI / 2);
       barrel(boostPod, chromeMat, 0, 0, 0.008, 0.034, 0.005, PI / 2);
       const boostTex = mkTex(256, 256, (g, w, h) => {
@@ -60386,124 +60516,62 @@ vec4 wipeMarks(vec2 p){
       piece(boostPod, new T.CircleGeometry(0.032, 32), glowMat(boostTex), 0, 0, 0.0115);
       const boostNeedle = piece(boostPod, new T.BoxGeometry(0.0028, 0.025, 0.001), new T.MeshBasicMaterial({ color: 0xff3b48, toneMapped: false }), 0, 0, 0.013);
       boostNeedle.geometry.translate(0, 0.010, 0);
-      // Red 12-o'clock centering stripe on steering wheel rim (child of `rim`, shown only on Mark II!)
-      const mkRimStripe = piece(rim, new T.TorusGeometry(0.178, 0.0195, 10, 12, 0.14), redAccent, 0, 0, 0);
-      mkRimStripe.rotation.z = PI * 0.5 - 0.07;
-      mkRimStripe.visible = false;
 
-      // ================================================================
-      // 3) Mercedes-Benz W124 (E320) — Slab Dash, Zebrano Walnut & Hood Star!
-      // ================================================================
-      const mbGroup = group(c); mbGroup.name = "Interior Mercedes W124"; mbGroup.visible = false;
-      // Upright classic German slab MB-Tex dashboard
-      box(mbGroup, mbTex, 0.326, 0.850, -0.925, 1.56, 0.145, 0.38, 0.016);
-      // MASSIVE signature Zebrano walnut wood fascia band spanning entire cabin!
-      box(mbGroup, woodMat, 0.326, 0.785, -0.706, 1.55, 0.056, 0.042, 0.006);
-      // Wide boxy recessed VDO instrument binnacle (LHD driver at x=-0.05)
-      box(mbGroup, mbTex, -0.05, 0.974, -0.72, 0.44, 0.028, 0.22, 0.012);
-      for (const sd of [-1, 1]) box(mbGroup, mbTex, -0.05 + sd * 0.212, 0.892, -0.725, 0.032, 0.165, 0.21, 0.010);
-      // Upright matte dark passenger glovebox below walnut band
-      box(mbGroup, darkRecess, 0.326, 0.67, -0.86, 1.52, 0.24, 0.26, 0.006);
-      box(mbGroup, mbTex, 0.78, 0.70, -0.73, 0.50, 0.135, 0.045, 0.008);
-      box(mbGroup, chromeMat, 0.78, 0.738, -0.704, 0.055, 0.014, 0.009, 0.002);
-      // Iconic W124 center double rectangular air vent with center thumbwheel!
-      addRectVent(mbGroup, 0.326, 0.845, -0.688, 0.26, 0.072, mbTex, -0.05, 0, 5, true);
-      // Corner square vents
-      addRectVent(mbGroup, -0.37, 0.845, -0.695, 0.115, 0.068, mbTex, -0.05, 0.20, 4, true);
-      addRectVent(mbGroup, 1.01, 0.845, -0.695, 0.115, 0.068, mbTex, -0.05, -0.20, 4, true);
-      // Signature W124 Zebrano Walnut WATERFALL center console!
-      const mbConsole = group(mbGroup, 0.326, 0.68, -0.625);
-      mbConsole.rotation.x = -0.20;
-      box(mbConsole, woodMat, 0, 0, -0.02, 0.285, 0.295, 0.095, 0.010);
-      // Dual vertical red/blue Mercedes climate thumbwheels!
-      for (const sd of [-1, 1]) {
-        const tw = group(mbConsole, sd * 0.088, 0.098, 0.032);
-        barrel(tw, sd < 0 ? blueAccent : redAccent, 0, 0, 0, 0.014, 0.016, PI / 2);
-        barrel(tw, chromeMat, 0, 0, 0.006, 0.011, 0.006, PI / 2);
-      }
-      // Classic Klima push-button bar between thumbwheels
-      for (let i = 0; i < 4; i++) box(mbConsole, mbTex, -0.045 + i * 0.03, 0.098, 0.032, 0.024, 0.022, 0.012, 0.002);
-      // Becker/Pioneer 1-DIN stereo framed in Zebrano walnut
-      const mbRadioTex = mkTex(256, 72, (g, w, h) => {
-        g.fillStyle = "#101210"; g.fillRect(0, 0, w, h);
-        g.fillStyle = "#122414"; g.fillRect(22, 12, 152, 34);
-        g.strokeStyle = "#76c989"; g.lineWidth = 2; g.strokeRect(22, 12, 152, 34);
-        g.fillStyle = "#bff7c8"; g.font = "bold 22px Arial"; g.textAlign = "center";
-        g.fillText("BECKER · E320", 98, 37);
-        g.fillStyle = "#3c3f3d"; for (let i = 0; i < 6; i++) g.fillRect(22 + i * 26, 52, 20, 11);
-        g.fillStyle = "#262826"; g.beginPath(); g.arc(214, 36, 18, 0, PI * 2); g.fill();
-      });
-      piece(mbConsole, new T.PlaneGeometry(0.196, 0.056), glowMat(mbRadioTex), 0, 0.022, 0.036);
-      // Walnut switch bar & ashtray
-      for (let i = 0; i < 5; i++) box(mbConsole, mbTex, -0.08 + i * 0.04, -0.052, 0.030, 0.028, 0.024, 0.012, 0.002);
-      box(mbConsole, woodMat, 0, -0.105, 0.032, 0.21, 0.052, 0.022, 0.004);
-      // Iconic thick Zebrano walnut horizontal shifter plate + CHROME GATED SHIFTER + Merc window switches!
-      box(mbGroup, woodMat, 0.326, 0.568, -0.39, 0.245, 0.056, 0.36, 0.012, -0.10);
-      box(mbGroup, chromeMat, 0.32, 0.598, -0.388, 0.108, 0.008, 0.148, 0.004, -0.10);
-      box(mbGroup, darkRecess, 0.32, 0.601, -0.388, 0.086, 0.006, 0.128, 0.002, -0.10);
-      for (const sd of [-1, 1]) {
-        for (let r = 0; r < 2; r++) {
-          box(mbGroup, mbTex, 0.32 + sd * 0.085, 0.595, -0.43 + r * 0.058, 0.028, 0.014, 0.038, 0.003, -0.10);
-        }
-      }
-      // Iconic gleaming CHROME THREE-POINTED STAR hood ornament out front of the windshield!
+      // 3) Mercedes-Benz W124 iconic gleaming CHROME THREE-POINTED STAR hood ornament out front of windshield!
       const mbHoodStar = group(c, 0.326, 0.922, -1.58);
       mbHoodStar.scale.setScalar(1.18);
       mbHoodStar.visible = false;
       piece(mbHoodStar, new T.CylinderGeometry(0.006, 0.012, 0.032, 16), chromeMat, 0, 0.016, 0);
-      const starRing = piece(mbHoodStar, new T.TorusGeometry(0.042, 0.0042, 10, 36), chromeMat, 0, 0.072, 0);
+      piece(mbHoodStar, new T.TorusGeometry(0.042, 0.0042, 10, 36), chromeMat, 0, 0.072, 0);
       for (let k = 0; k < 3; k++) {
         const ray = piece(mbHoodStar, new T.CylinderGeometry(0.0022, 0.0052, 0.040, 8), chromeMat, 0, 0, 0);
         const a = k * (PI * 2 / 3);
         ray.position.set(Math.sin(a) * 0.020, 0.072 + Math.cos(a) * 0.020, 0);
         ray.rotation.z = -a;
       }
-      // Classic wide Mercedes hood edge hint
-      box(mbGroup, new T.MeshStandardMaterial({ color: 0x1a2029, roughness: 0.25, metalness: 0.55 }), 0.326, 0.892, -1.38, 1.38, 0.024, 0.62, 0.014);
 
-      // Update live boost needle on Mark II A-pillar pod
+      // Live boost needle update on Mark II
       window.__updateCarExtras = (st) => {
-        if (mkGroup.visible) {
+        if (boostPod.visible) {
           const gas = st?.gas || 0, spd = Math.min(1, (st?.speed || 0) / 30);
           const b = Math.min(1, Math.max(0, gas * 0.85 * (0.35 + 0.65 * spd)));
           boostNeedle.rotation.z = PI * 0.72 - b * PI * 1.42;
         }
       };
 
+      // Note: preserve exact original E34 molded `dash` and glowing 3D Pioneer `stack` on ALL cars!
+      const __dialsBaseX = dials.position.x, __hubBaseX = hub.position.x;
       window.__applyCarInterior = (car) => {
         const id = car?.id || "e34";
-        const isE34 = id === "e34", isVaz = id === "vaz2107", isMk = id === "mark2", isMb = id === "w124";
-        // Toggle full bespoke 3D dashboards (hide BMW E34 dash/console on other cars!)
-        dash.visible = isE34;
-        stack.visible = isE34;
-        vazGroup.visible = isVaz;
-        vazWheelPad.visible = isVaz;
-        mkGroup.visible = isMk;
-        mkRimStripe.visible = isMk;
-        mbGroup.visible = isMb;
+        const isVaz = id === "vaz2107", isMk = id === "mark2", isMb = id === "w124";
+        dash.visible = true;
+        stack.visible = true;
+        vazChromeStrip.visible = isVaz;
+        boostPod.visible = isMk;
         mbHoodStar.visible = isMb;
-        // Shift driver controls, cluster, wheel, legs & camera for TRUE RHD Mark II!
+        // True RHD position flip for Mark II (driver, wheel, cluster, legs on RIGHT; Pioneer & passenger on LEFT!)
         const ax = isMk ? 0.702 : -0.05;
         driverAxisX = ax;
         hub.position.x = ax;
         dials.position.x = ax;
-        dials.position.y = isE34 ? 0.895 : 0.900;
-        dials.position.z = isE34 ? -0.688 : -0.658;
+        dials.position.y = 0.895;
+        dials.position.z = -0.688;
         driverLegsGroup.position.x = ax - __legBaseX;
-        // Swap materials / shift knob aesthetic per car
+        // Restore E34-grade contoured PBR materials — subtle tasteful OEM trim accents only!
         const knobMesh = shift.children[1];
-        if (isMb) {
-          trim.map = woodTex; trim.color.setHex(0xffffff); trim.roughness = 0.20; trim.metalness = 0.08;
-          vinyl.color.setHex(0x1f1d1b);
-          knobMesh.scale.set(1.0, 1.32, 1.0);
+        if (isVaz) {
+          // Matte classic Soviet charcoal Bakelite trim + iconic round black Lada shift ball!
+          trim.map = origTrimMap; trim.color.setHex(0x2d241e); trim.roughness = 0.64; trim.metalness = 0.02;
+          vinyl.color.setHex(origVinylColor);
+          knobMesh.scale.set(0.96, 0.96, 0.96);
         } else if (isMk) {
-          trim.map = carbonTex; trim.color.setHex(0xffffff); trim.roughness = 0.28; trim.metalness = 0.34;
-          vinyl.color.setHex(0x161920);
-          knobMesh.scale.set(1.05, 1.05, 1.05);
-        } else if (isVaz) {
-          trim.map = origTrimMap; trim.color.setHex(0x3a2c22); trim.roughness = 0.68; trim.metalness = 0.02;
-          vinyl.color.setHex(0x1c1a19);
-          knobMesh.scale.set(0.95, 0.95, 0.95);
+          trim.map = carbonTex; trim.color.setHex(0xffffff); trim.roughness = 0.34; trim.metalness = 0.25;
+          vinyl.color.setHex(0x1b1e24);
+          knobMesh.scale.set(1.04, 1.04, 1.04);
+        } else if (isMb) {
+          trim.map = woodTex; trim.color.setHex(0xffffff); trim.roughness = 0.26; trim.metalness = 0.06;
+          vinyl.color.setHex(0x1f1e1d);
+          knobMesh.scale.set(1.0, 1.28, 1.0);
         } else {
           trim.map = origTrimMap; trim.color.setHex(origTrimColor); trim.roughness = origTrimRough; trim.metalness = origTrimMetal;
           vinyl.color.setHex(origVinylColor);
@@ -60512,7 +60580,6 @@ vec4 wipeMarks(vec2 p){
         trim.needsUpdate = true;
         vinyl.needsUpdate = true;
       };
-      // Apply active car immediately on cabin boot!
       if (window.__getActiveCar) window.__applyCarInterior(window.__getActiveCar());
       function updateCar2(state, rear) {
         if (setDepthBatches) setDepthBatches(rear !== "full");
