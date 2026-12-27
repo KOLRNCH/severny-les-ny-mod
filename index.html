@@ -63961,43 +63961,42 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       return api;
     })();
 
-    // === Cigarette Smoking System (KeyC): hands draw & light with flint-wheel SFX, then hands-free 2-min burn in teeth! ===
+    // === Cigarette Smoking System (KeyC): right hand lifts to mouth -> cig spawns centered -> lighter SFX -> hands-free 2-min burn -> spit butt! ===
     const cigCtrl = (() => {
       const BURN_DURATION = 120.0; // ~2 minutes down to the filter!
-      const DRAW_DURATION = 2.45;  // hands bring cig + lighter, spark & flame, return to wheel!
-      const TOSS_DURATION = 0.50;
-      const FILTER_LEN = 0.025;
-      const PAPER_FULL_LEN = 0.062;
-      const CIG_R = 0.0038;
+      const DRAW_DURATION = 1.48;  // right hand rises to mouth (0..0.52), lighter SFX + cig spawns (0.50), hand returns to wheel (0.78..1.48)
+      const SPIT_DURATION = 0.58;  // quick tumble forward-down & vanish on second press of C (or when finished)
+      const FILTER_LEN = 0.024;
+      const PAPER_FULL_LEN = 0.044;
+      const CIG_R = 0.0044;
 
       let built = false;
-      let state = "off"; // off | draw | smoke | toss
-      let drawAge = 0, burnSec = 0, tossAge = 0;
-      let ashLen = 0.0035;
-      let nextPuffAt = 6.2, puffAge = -1, puffDur = 1.4, didExhale = false;
+      let state = "off"; // off | draw | smoke | spit
+      let drawAge = 0, burnSec = 0, spitAge = 0;
+      let ashLen = 0.0022;
+      let nextPuffAt = 6.0, puffAge = -1, puffDur = 1.4, didExhale = false;
       let didLightSound = false;
       let lastNow = performance.now() * 0.001;
       let lastSmokeSpawn = 0;
       let onStatusChange = null;
 
-      // Lazy 3D objects
-      let cigRoot = null, paperMesh = null, charMesh = null, emberMesh = null, emberMat = null, emberHalo = null, emberHaloMat = null, ashMesh = null, emberLight = null;
-      let lighterGroup = null, flameOuter = null, flameCore = null, lighterLight = null;
+      // Lazy 3D objects (NO clunky 3D lighter!)
+      let cigRoot = null, paperMesh = null, charMesh = null, emberMesh = null, emberMat = null, emberHalo = null, emberHaloMat = null, ashMesh = null, emberLight = null, smokePlume = null, smokePlumeMat = null;
       let smokeGroup = null, puffs = [];
       let ac = null;
 
       // Preallocated math scratch
-      const qCam = new T.Quaternion(), qOff = new T.Quaternion(), eTmp = new T.Euler(0, 0, 0, "YXZ");
-      const vMouth = new T.Vector3(), vStart = new T.Vector3(), vCigPos = new T.Vector3();
-      const vTip = new T.Vector3(), vFilter = new T.Vector3(), vDir = new T.Vector3();
-      const vLighter = new T.Vector3(), vLighterHome = new T.Vector3();
-      const armPosR = new T.Vector3(), armPosL = new T.Vector3();
-      const armQuatR = new T.Quaternion(), armQuatL = new T.Quaternion();
-      const qRightCig = new T.Quaternion().setFromEuler(new T.Euler(-1.25, 0.25, -0.35, "YXZ"));
-      const qLeftLight = new T.Quaternion().setFromEuler(new T.Euler(-1.32, -0.20, 0.30, "YXZ"));
+      const qCam = new T.Quaternion(), qOff = new T.Quaternion(), qSpit = new T.Quaternion();
+      const eTmp = new T.Euler(0, 0, 0, "YXZ");
+      const vMouth = new T.Vector3(), vDir = new T.Vector3(), vTmp = new T.Vector3();
+      const armPosR = new T.Vector3();
+      const armQuatR = new T.Quaternion();
+      const armPosDummy = new T.Vector3();
+      const armQuatDummy = new T.Quaternion();
+      const qRightMouth = new T.Quaternion().setFromEuler(new T.Euler(-0.48, 0.35, -0.22, "YXZ"));
       const armPose = {
-        "1": { w: 0, pos: armPosR, quat: armQuatR, grip: 0.72, flex: 0.32 },
-        "-1": { w: 0, pos: armPosL, quat: armQuatL, grip: 0.85, flex: 0.26 }
+        "1": { w: 0, pos: armPosR, quat: armQuatR, grip: 0.72, flex: 0.14 },
+        "-1": { w: 0, pos: armPosDummy, quat: armQuatDummy, grip: 0, flex: 0 }
       };
       window.__cigArmPose = armPose;
 
@@ -64010,37 +64009,67 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
           g.fillStyle = rr() > 0.45 ? "rgba(255,214,158,0.34)" : "rgba(116,58,20,0.28)";
           g.fillRect(rr() * 128, rr() * 64, 2 + rr() * 6, 1 + rr() * 3);
         }
-        g.fillStyle = "#e0c068"; g.fillRect(0, 56, 128, 8); // classic gold band around filter-paper seam!
+        g.fillStyle = "#e0c068"; g.fillRect(0, 56, 128, 8);
         const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx;
       };
       const makePaperTex = () => {
         const cv = document.createElement("canvas"); cv.width = 128; cv.height = 64;
         const g = cv.getContext("2d");
-        g.fillStyle = "#ece7dc"; g.fillRect(0, 0, 128, 64);
-        g.fillStyle = "rgba(135,126,112,0.20)";
+        g.fillStyle = "#dfd9ce"; g.fillRect(0, 0, 128, 64);
+        g.fillStyle = "rgba(120,112,102,0.22)";
         for (let y = 0; y < 64; y += 5) g.fillRect(0, y, 128, 1.2);
         const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx;
       };
       const makeAshTex = () => {
         const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64;
         const g = cv.getContext("2d");
-        g.fillStyle = "#8a8885"; g.fillRect(0, 0, 64, 64);
+        g.fillStyle = "#969490"; g.fillRect(0, 0, 64, 64);
         let s = 9182; const rr = () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296;
         for (let i = 0; i < 550; i++) {
-          const v = 70 + Math.floor(rr() * 135);
-          g.fillStyle = `rgb(${v},${v},${v - 3})`;
+          const v = 65 + Math.floor(rr() * 155);
+          g.fillStyle = `rgb(${v},${v},${v - 2})`;
           g.fillRect(rr() * 64, rr() * 64, 2 + rr() * 3, 2 + rr() * 3);
         }
         const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx;
       };
-      const makeSmokeTex = () => {
+      // Wispy curled smoke ribbon texture (like real rising cigarette smoke trails, NOT blurry dots!)
+      const makeSmokeWispTex = () => {
+        const cv = document.createElement("canvas"); cv.width = 128; cv.height = 192;
+        const g = cv.getContext("2d");
+        g.clearRect(0, 0, 128, 192);
+        for (let k = 0; k < 5; k++) {
+          g.save();
+          const ph = k * 1.4;
+          const amp = 12 + k * 4.5;
+          const base = g.createLinearGradient(0, 192, 0, 0);
+          base.addColorStop(0.0, "rgba(235,240,248,0)");
+          base.addColorStop(0.18, "rgba(235,240,248,0.68)");
+          base.addColorStop(0.55, "rgba(220,228,242,0.44)");
+          base.addColorStop(1.0, "rgba(200,214,232,0)");
+          g.strokeStyle = base;
+          g.lineWidth = 7 + (k % 3) * 5;
+          g.lineCap = "round";
+          g.filter = "blur(2.5px)";
+          g.beginPath();
+          for (let y = 186; y >= 6; y -= 8) {
+            const t = (186 - y) / 180;
+            const x = 64 + Math.sin(t * 4.8 + ph) * amp * Math.pow(t, 0.72) + (k - 2) * 3;
+            if (y === 186) g.moveTo(x, y);
+            else g.lineTo(x, y);
+          }
+          g.stroke();
+          g.restore();
+        }
+        const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx;
+      };
+      const makeGlowTex = () => {
         const cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
         const g = cv.getContext("2d");
-        const rg = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-        rg.addColorStop(0.0, "rgba(225,232,244,0.85)");
-        rg.addColorStop(0.42, "rgba(195,208,226,0.44)");
-        rg.addColorStop(0.75, "rgba(170,185,208,0.14)");
-        rg.addColorStop(1.0, "rgba(160,175,198,0)");
+        const rg = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+        rg.addColorStop(0.0, "rgba(255,215,130,0.95)");
+        rg.addColorStop(0.28, "rgba(255,88,20,0.55)");
+        rg.addColorStop(0.65, "rgba(190,34,6,0.16)");
+        rg.addColorStop(1.0, "rgba(120,10,0,0)");
         g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
         const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx;
       };
@@ -64068,13 +64097,13 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         const clickBp = ctx.createBiquadFilter(); clickBp.type = "bandpass"; clickBp.frequency.value = 3400; clickBp.Q.value = 4.2;
         const clickG = ctx.createGain();
         clickG.gain.setValueAtTime(0.001, t0);
-        clickG.gain.linearRampToValueAtTime(0.55, t0 + 0.002);
+        clickG.gain.linearRampToValueAtTime(0.62, t0 + 0.002);
         clickG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.026);
         clickSrc.connect(clickBp); clickBp.connect(clickG); clickG.connect(ctx.destination);
         clickSrc.start(t0); clickSrc.stop(t0 + 0.032);
         const ping = ctx.createOscillator(); ping.type = "triangle";
         ping.frequency.setValueAtTime(4900, t0); ping.frequency.exponentialRampToValueAtTime(2800, t0 + 0.024);
-        const pingG = ctx.createGain(); pingG.gain.setValueAtTime(0.14, t0); pingG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.028);
+        const pingG = ctx.createGain(); pingG.gain.setValueAtTime(0.16, t0); pingG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.028);
         ping.connect(pingG); pingG.connect(ctx.destination); ping.start(t0); ping.stop(t0 + 0.03);
         // 2) Flint wheel scratch ("chik-chik!")
         for (const off of [0.055, 0.115]) {
@@ -64082,27 +64111,27 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
           const hp = ctx.createBiquadFilter(); hp.type = "bandpass"; hp.frequency.setValueAtTime(2900, t0 + off); hp.frequency.linearRampToValueAtTime(4600, t0 + off + 0.04); hp.Q.value = 2.6;
           const fg = ctx.createGain();
           fg.gain.setValueAtTime(0.001, t0 + off);
-          fg.gain.linearRampToValueAtTime(off > 0.08 ? 0.62 : 0.34, t0 + off + 0.006);
+          fg.gain.linearRampToValueAtTime(off > 0.08 ? 0.68 : 0.36, t0 + off + 0.006);
           fg.gain.exponentialRampToValueAtTime(0.001, t0 + off + 0.046);
           fl.connect(hp); hp.connect(fg); fg.connect(ctx.destination);
           fl.start(t0 + off); fl.stop(t0 + off + 0.048);
         }
         // 3) Soft gas ignition whoosh ("fshhh!")
-        const gas = ctx.createBufferSource(); gas.buffer = noiseBuf(ctx, 0.36);
+        const gas = ctx.createBufferSource(); gas.buffer = noiseBuf(ctx, 0.38);
         const gBp = ctx.createBiquadFilter(); gBp.type = "bandpass";
-        gBp.frequency.setValueAtTime(720, t0 + 0.13); gBp.frequency.exponentialRampToValueAtTime(1480, t0 + 0.19); gBp.frequency.exponentialRampToValueAtTime(520, t0 + 0.44);
+        gBp.frequency.setValueAtTime(720, t0 + 0.13); gBp.frequency.exponentialRampToValueAtTime(1480, t0 + 0.19); gBp.frequency.exponentialRampToValueAtTime(520, t0 + 0.45);
         gBp.Q.value = 1.4;
         const gG = ctx.createGain();
         gG.gain.setValueAtTime(0.001, t0 + 0.13);
-        gG.gain.linearRampToValueAtTime(0.26, t0 + 0.165);
-        gG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.46);
+        gG.gain.linearRampToValueAtTime(0.28, t0 + 0.165);
+        gG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.48);
         gas.connect(gBp); gBp.connect(gG); gG.connect(ctx.destination);
-        gas.start(t0 + 0.13); gas.stop(t0 + 0.48);
+        gas.start(t0 + 0.13); gas.stop(t0 + 0.50);
       };
       const playBreath = (inhale) => {
         const ctx = ensureAC(); if (!ctx) return;
         const t0 = ctx.currentTime;
-        const dur = inhale ? 0.82 : 1.05;
+        const dur = inhale ? 0.78 : 1.02;
         const src = ctx.createBufferSource(); src.buffer = noiseBuf(ctx, dur);
         const bp = ctx.createBiquadFilter(); bp.type = "bandpass";
         bp.frequency.setValueAtTime(inhale ? 1150 : 620, t0);
@@ -64115,121 +64144,165 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         src.connect(bp); bp.connect(g); g.connect(ctx.destination);
         src.start(t0); src.stop(t0 + dur + 0.02);
       };
+      const playSpit = () => {
+        const ctx = ensureAC(); if (!ctx) return;
+        const t0 = ctx.currentTime;
+        const src = ctx.createBufferSource(); src.buffer = noiseBuf(ctx, 0.16);
+        const bp = ctx.createBiquadFilter(); bp.type = "bandpass";
+        bp.frequency.setValueAtTime(1400, t0); bp.frequency.exponentialRampToValueAtTime(340, t0 + 0.14); bp.Q.value = 1.6;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.24, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.15);
+        src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+        src.start(t0); src.stop(t0 + 0.16);
+      };
 
       const ensureBuilt = () => {
         if (built) return;
         built = true;
 
-        // 3D Cigarette (oriented along -Z: filter at z = 0..+FILTER_LEN? Let's put mouth end at z = 0, tip extending along -Z!)
         cigRoot = new T.Group();
-        cigRoot.name = "Driver cigarette";
+        cigRoot.name = "Driver cigarette centered";
         cigRoot.visible = false;
-        const filterGeo = new T.CylinderGeometry(CIG_R, CIG_R * 1.01, FILTER_LEN, 18);
+
+        // Cork filter with gold seam band (hidden just below bottom screen edge while fresh, rises into sight near the end!)
+        const filterGeo = new T.CylinderGeometry(CIG_R, CIG_R * 1.01, FILTER_LEN, 20);
         filterGeo.rotateX(PI * 0.5);
-        const filterMat = new T.MeshStandardMaterial({ map: makeCorkTex(), roughness: 0.84, metalness: 0.02 });
-        const filter = new T.Mesh(filterGeo, filterMat);
+        const filter = new T.Mesh(filterGeo, new T.MeshStandardMaterial({ map: makeCorkTex(), roughness: 0.84, metalness: 0.02 }));
         filter.position.z = -FILTER_LEN * 0.5;
         cigRoot.add(filter);
 
-        // Paper shaft (unit length 1 along -Z, scaled dynamically as cigarette burns down!)
-        const paperGeo = new T.CylinderGeometry(CIG_R * 0.99, CIG_R * 0.99, 1.0, 18);
+        // White ribbed cigarette paper shaft (unit length along -Z, scales smoothly as it burns!)
+        const paperGeo = new T.CylinderGeometry(CIG_R * 0.99, CIG_R * 0.99, 1.0, 20);
         paperGeo.rotateX(PI * 0.5);
         paperGeo.translate(0, 0, -0.5);
-        const paperMat = new T.MeshStandardMaterial({ map: makePaperTex(), roughness: 0.90, metalness: 0.0 });
-        paperMesh = new T.Mesh(paperGeo, paperMat);
+        paperMesh = new T.Mesh(paperGeo, new T.MeshStandardMaterial({ map: makePaperTex(), roughness: 0.90, metalness: 0.0 }));
         paperMesh.position.z = -FILTER_LEN;
         cigRoot.add(paperMesh);
 
-        // Scorched brown char ring right behind glowing ember
-        const charGeo = new T.CylinderGeometry(CIG_R * 1.01, CIG_R * 1.02, 0.0028, 18);
+        // Thin scorched brown rim right behind ember
+        const charGeo = new T.CylinderGeometry(CIG_R * 1.02, CIG_R * 1.03, 0.0022, 20);
         charGeo.rotateX(PI * 0.5);
-        charMesh = new T.Mesh(charGeo, new T.MeshStandardMaterial({ color: 0x261810, roughness: 0.98 }));
+        charMesh = new T.Mesh(charGeo, new T.MeshStandardMaterial({ color: 0x22140c, roughness: 0.98 }));
         cigRoot.add(charMesh);
 
-        // Glowing ember cap (HDR toneMapped:false so it blooms warmly at night during inhales!)
-        const emberGeo = new T.SphereGeometry(CIG_R * 1.04, 16, 10);
-        emberGeo.scale(1.0, 1.0, 0.92);
-        emberMat = new T.MeshBasicMaterial({ color: new T.Color(1.8, 0.36, 0.06), toneMapped: false });
+        // Porous grey-white ash ring around glowing cherry
+        const ashGeo = new T.CylinderGeometry(CIG_R * 0.92, CIG_R * 1.01, 1.0, 16);
+        ashGeo.rotateX(PI * 0.5);
+        ashGeo.translate(0, 0, -0.5);
+        ashMesh = new T.Mesh(ashGeo, new T.MeshStandardMaterial({ map: makeAshTex(), roughness: 0.99, metalness: 0.0 }));
+        cigRoot.add(ashMesh);
+
+        // Procedural glowing ember cherry dome (hot yellow-white center -> fierce crimson-orange rim!)
+        const emberGeo = new T.SphereGeometry(CIG_R * 1.02, 20, 14);
+        emberGeo.scale(1.0, 1.0, 0.85);
+        emberMat = new T.ShaderMaterial({
+          toneMapped: false,
+          uniforms: { uTime: { value: 0 }, uHeat: { value: 1.0 } },
+          vertexShader: `varying vec3 vN, vP; void main(){ vN = normalize(normal); vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          fragmentShader: `
+            uniform float uTime, uHeat;
+            varying vec3 vN, vP;
+            float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+            float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+            void main(){
+              float g = n(vP.xy * 760.0 + uTime * 1.4) * 0.65 + n(vP.xz * 420.0 - uTime * 0.9) * 0.35;
+              float tip = smoothstep(-0.35, 0.85, -vN.z * 0.6 + vN.y * 0.65 + g * 0.42);
+              vec3 ash = vec3(0.46, 0.43, 0.41);
+              vec3 red = vec3(1.55, 0.24, 0.03);
+              vec3 hot = vec3(2.9, 1.35, 0.32);
+              vec3 col = mix(ash, mix(red, hot, pow(tip, 1.6)), clamp(uHeat * (0.35 + tip * 0.9), 0.0, 1.0));
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `
+        });
         emberMesh = new T.Mesh(emberGeo, emberMat);
         cigRoot.add(emberMesh);
 
-        // Soft glowing ember halo sprite (deep ember crimson-orange, compact & realistic!)
-        const haloTex = makeSmokeTex();
-        emberHaloMat = new T.SpriteMaterial({ map: haloTex, transparent: true, opacity: 0.35, depthWrite: false, blending: T.AdditiveBlending, color: new T.Color(2.0, 0.30, 0.04), toneMapped: false });
+        // Soft glowing ember halo sprite right over the cherry!
+        emberHaloMat = new T.SpriteMaterial({ map: makeGlowTex(), transparent: true, opacity: 0.42, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
         emberHalo = new T.Sprite(emberHaloMat);
-        emberHalo.scale.setScalar(0.014);
+        emberHalo.scale.setScalar(0.015);
         cigRoot.add(emberHalo);
 
-        // Growing & flaking grey ash cone/tip
-        const ashGeo = new T.CylinderGeometry(CIG_R * 0.88, CIG_R * 0.98, 1.0, 14);
-        ashGeo.rotateX(PI * 0.5);
-        ashGeo.translate(0, 0, -0.5);
-        const ashMat = new T.MeshStandardMaterial({ map: makeAshTex(), roughness: 0.99, metalness: 0.0 });
-        ashMesh = new T.Mesh(ashGeo, ashMat);
-        cigRoot.add(ashMesh);
-
-        emberLight = new T.PointLight(0xff5a18, 0, 0.62, 1.8);
+        emberLight = new T.PointLight(0xff5a18, 0, 0.72, 1.8);
         cigRoot.add(emberLight);
+
+        // Live procedural vertical curling smoke plume right above the glowing cherry (1:1 like ref Photo #3!)
+        const plumeGeo = new T.PlaneGeometry(0.115, 0.25, 1, 1);
+        plumeGeo.translate(0, 0.125, 0);
+        smokePlumeMat = new T.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: T.DoubleSide,
+          toneMapped: false,
+          uniforms: { uTime: { value: 0 }, uOp: { value: 0.42 }, uWarm: { value: 0.35 } },
+          vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          fragmentShader: `
+            uniform float uTime, uOp, uWarm;
+            varying vec2 vUv;
+            float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+            float fbm(vec2 p){ float v = 0., a = 0.5; for(int i = 0; i < 4; i++){ v += a * vn(p); p *= 2.04; a *= 0.5; } return v; }
+            void main(){
+              float y = vUv.y;
+              float x = (vUv.x - 0.5) * 2.0;
+              // Delicate, translucent S-curling thin ribbons (1:1 like ref Photo #3 — instruments & logo stay crystal clear!)
+              float sway1 = sin(y * 12.5 - uTime * 2.4) * (0.04 + y * 0.24) + (fbm(vec2(y * 5.5 - uTime * 0.9, 1.3)) - 0.5) * (0.14 + y * 0.52);
+              float sway2 = sin(y * 9.0 - uTime * 1.9 + 2.4) * (0.05 + y * 0.30) + (fbm(vec2(y * 4.4 - uTime * 0.75, 4.7)) - 0.5) * (0.18 + y * 0.60);
+              float w1 = 0.024 + y * 0.075;
+              float w2 = 0.032 + y * 0.105;
+              float t1 = exp(-pow((x - sway1) / w1, 2.0));
+              float t2 = exp(-pow((x - sway2) / w2, 2.0)) * 0.58;
+              float wispy = smoothstep(0.38, 0.80, fbm(vec2(x * 3.8 - sway1 * 1.8, y * 6.5 - uTime * 1.45)));
+              float density = (t1 + t2) * (0.28 + 0.95 * wispy);
+              float fadeBot = smoothstep(0.0, 0.06, y);
+              float fadeTop = 1.0 - smoothstep(0.28, 0.94, y);
+              float fadeEdge = 1.0 - smoothstep(0.62, 1.0, abs(x));
+              float alpha = clamp(density * fadeBot * fadeTop * fadeEdge * uOp, 0.0, 0.26);
+              if (alpha < 0.005) discard;
+              // Soft warm ember bounce at base fading to whisper-thin silver-blue trail
+              vec3 baseCol = mix(vec3(0.72, 0.76, 0.84), vec3(1.10, 0.58, 0.30), exp(-y * 16.0) * uWarm);
+              gl_FragColor = vec4(baseCol, alpha);
+            }
+          `
+        });
+        smokePlume = new T.Mesh(plumeGeo, smokePlumeMat);
+        smokePlume.rotation.x = -0.30; // straight vertical in screen space!
+        smokePlume.renderOrder = 31;
+        cigRoot.add(smokePlume);
         room.add(cigRoot);
 
-        // 3D Chrome Flip-Top Lighter + animated dual-cone flame (realistic Zippo scale!)
-        lighterGroup = new T.Group();
-        lighterGroup.name = "Chrome lighter";
-        lighterGroup.visible = false;
-        const chromeMat = new T.MeshStandardMaterial({ color: 0xd2d7de, roughness: 0.22, metalness: 0.92 });
-        const darkMetal = new T.MeshStandardMaterial({ color: 0x2a2d32, roughness: 0.55, metalness: 0.65 });
-        const body = new T.Mesh(new T.BoxGeometry(0.026, 0.038, 0.011), chromeMat);
-        body.position.y = -0.021;
-        lighterGroup.add(body);
-        const guard = new T.Mesh(new T.BoxGeometry(0.015, 0.012, 0.009), chromeMat);
-        guard.position.set(-0.002, 0.004, 0);
-        lighterGroup.add(guard);
-        const wheel = new T.Mesh(new T.CylinderGeometry(0.0048, 0.0048, 0.005, 14), darkMetal);
-        wheel.rotation.x = PI * 0.5; wheel.position.set(0.008, 0.003, 0);
-        lighterGroup.add(wheel);
-        const lid = new T.Mesh(new T.BoxGeometry(0.026, 0.014, 0.011), chromeMat);
-        lid.position.set(-0.018, 0.006, 0); lid.rotation.z = 1.9;
-        lighterGroup.add(lid);
-        const fOuterGeo = new T.ConeGeometry(0.0068, 0.030, 10);
-        fOuterGeo.translate(0, 0.015, 0);
-        flameOuter = new T.Mesh(fOuterGeo, new T.MeshBasicMaterial({ color: new T.Color(2.9, 1.15, 0.18), transparent: true, opacity: 0.94, toneMapped: false, depthWrite: false }));
-        flameOuter.position.set(-0.002, 0.009, 0);
-        lighterGroup.add(flameOuter);
-        const fCoreGeo = new T.ConeGeometry(0.0036, 0.016, 10);
-        fCoreGeo.translate(0, 0.008, 0);
-        flameCore = new T.Mesh(fCoreGeo, new T.MeshBasicMaterial({ color: new T.Color(1.4, 2.1, 3.4), transparent: true, opacity: 0.96, toneMapped: false, depthWrite: false }));
-        flameCore.position.set(-0.002, 0.009, 0);
-        lighterGroup.add(flameCore);
-        lighterLight = new T.PointLight(0xff9c3c, 0, 1.25, 1.5);
-        lighterLight.position.set(-0.002, 0.024, 0.010);
-        lighterGroup.add(lighterLight);
-        room.add(lighterGroup);
-
-        // Soft cigarette smoke sprite pool (lives in room space so trails drift naturally!)
+        // Delicate rising wisps of translucent smoke (matching reference screenshot #3!)
         smokeGroup = new T.Group();
-        smokeGroup.name = "Cigarette smoke";
-        const sTex = makeSmokeTex();
-        puffs = Array.from({ length: 28 }, () => {
-          const sm = new T.SpriteMaterial({ map: sTex, transparent: true, opacity: 0, depthWrite: false, color: 0xdce6f5 });
+        smokeGroup.name = "Cigarette smoke wisps";
+        const wispTex = makeSmokeWispTex();
+        puffs = Array.from({ length: 22 }, () => {
+          const sm = new T.SpriteMaterial({ map: wispTex, transparent: true, opacity: 0, depthWrite: false, color: 0xe6ecf6 });
           const sp = new T.Sprite(sm);
-          sp.visible = false; sp.renderOrder = 22;
+          sp.visible = false; sp.renderOrder = 30;
           smokeGroup.add(sp);
-          return { sp, mat: sm, age: 99, life: 1, vx: 0, vy: 0, vz: 0, s0: 0.01, s1: 0.08, maxOp: 0.2 };
+          return { sp, mat: sm, age: 99, life: 1, vx: 0, vy: 0, vz: 0, w0: 0.018, w1: 0.072, h0: 0.048, h1: 0.20, maxOp: 0.52, rot: 0, dRot: 0 };
         });
         room.add(smokeGroup);
       };
 
-      const spawnPuff = (pos, vx, vy, vz, s0, s1, life, maxOp, tint = 0xdce6f5) => {
+      const spawnWisp = (pos, vx, vy, vz, w0, w1, h0, h1, life, maxOp, tint = 0xdce4f0) => {
         if (!smokeGroup) return;
         for (const p of puffs) {
           if (p.age >= p.life) {
             p.age = 0; p.life = life;
             p.vx = vx; p.vy = vy; p.vz = vz;
-            p.s0 = s0; p.s1 = s1; p.maxOp = maxOp;
+            p.w0 = w0; p.w1 = w1; p.h0 = h0; p.h1 = h1;
+            p.maxOp = maxOp;
+            p.rot = (Math.random() - 0.5) * 0.24;
+            p.dRot = (Math.random() - 0.5) * 0.18;
             p.mat.color.setHex(tint);
+            p.mat.rotation = p.rot;
             p.mat.opacity = 0;
             p.sp.position.copy(pos);
-            p.sp.scale.setScalar(s0);
+            p.sp.scale.set(w0, h0, 1);
             p.sp.visible = true;
             return;
           }
@@ -64249,19 +64322,20 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         ensureBuilt();
         if (state === "off") {
           state = "draw";
-          drawAge = 0; burnSec = 0; tossAge = 0;
-          ashLen = 0.0015;
-          puffAge = -1; nextPuffAt = 5.8 + Math.random() * 2.5; didExhale = false;
+          drawAge = 0; burnSec = 0; spitAge = 0;
+          ashLen = 0.0022;
+          puffAge = -1; nextPuffAt = 5.5 + Math.random() * 2.5; didExhale = false;
           didLightSound = false;
           lastNow = performance.now() * 0.001;
           onStatusChange?.("Закурил…");
           return "draw";
         }
         if (state === "smoke") {
-          state = "toss";
-          tossAge = 0;
-          onStatusChange?.("Выбросил окурок");
-          return "toss";
+          state = "spit";
+          spitAge = 0;
+          playSpit();
+          onStatusChange?.("Выплюнул бычок");
+          return "spit";
         }
         return state;
       };
@@ -64272,111 +64346,85 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         lastNow = now;
         if (!built) return;
 
-        // Update flying smoke puffs even after tossing cig
+        // Animate rising curled wisps even right after spitting the butt!
         for (const p of puffs) {
           if (p.age >= p.life) continue;
           p.age += dt;
           const u = p.age / p.life;
           if (u >= 1) { p.sp.visible = false; continue; }
-          p.sp.position.x += p.vx * dt + Math.sin(now * 2.1 + p.vx * 11) * 0.006 * dt;
+          p.sp.position.x += p.vx * dt + Math.sin(now * 1.9 + p.rot * 9) * 0.008 * dt;
           p.sp.position.y += p.vy * dt;
           p.sp.position.z += p.vz * dt;
-          p.vx *= 1 - dt * 1.4;
-          p.vz *= 1 - dt * 1.5;
-          const sz = p.s0 + (p.s1 - p.s0) * Math.pow(u, 0.72);
-          p.sp.scale.set(sz, sz * 1.05, 1);
-          p.mat.opacity = p.maxOp * Math.sin(Math.min(1, u) * PI) * (1 - u * 0.35);
+          p.vx *= 1 - dt * 1.1;
+          p.vz *= 1 - dt * 1.3;
+          const sw = p.w0 + (p.w1 - p.w0) * Math.pow(u, 0.72);
+          const sh = p.h0 + (p.h1 - p.h0) * Math.pow(u, 0.65);
+          p.sp.scale.set(sw, sh, 1);
+          p.mat.rotation += p.dRot * dt;
+          p.mat.opacity = p.maxOp * Math.sin(Math.min(1, u) * PI) * (1 - u * 0.30);
         }
 
         if (state === "off") {
           cigRoot.visible = false;
-          lighterGroup.visible = false;
           emberLight.intensity = 0;
-          lighterLight.intensity = 0;
           armPose["1"].w = 0;
-          armPose["-1"].w = 0;
           return;
         }
 
         qCam.copy(camObj.quaternion);
-        // Side 3/4 view in lower-right corner: cork filter at right lip corner, paper angled LEFT-FORWARD so glowing ember & ash are 100% visible!
-        const wobbleX = Math.sin(now * 1.9) * 0.0008 + Math.min(0.004, Math.max(-0.004, (st?.ax || 0) * -0.0005));
-        const wobbleY = Math.cos(now * 2.3) * 0.0007;
-        vMouth.set(0.098 + wobbleX, -0.072 + wobbleY, -0.242).applyQuaternion(qCam).add(camObj.position);
-        vStart.set(0.155, -0.195, -0.340).applyQuaternion(qCam).add(camObj.position);
+        // Centered right in the mouth bottom-middle of screen (exact ref Photo #3!)
+        const wobbleX = Math.sin(now * 1.8) * 0.0005 + Math.min(0.0025, Math.max(-0.0025, (st?.ax || 0) * -0.0003));
+        const wobbleY = Math.cos(now * 2.2) * 0.0005;
+        vMouth.set(wobbleX, -0.098 + wobbleY, -0.130).applyQuaternion(qCam).add(camObj.position);
+        qOff.setFromEuler(eTmp.set(0.30, 0.0, Math.sin(now * 1.3) * 0.006, "YXZ"));
 
         let inhaleLvl = 0;
         let lit = false;
-        let flameLvl = 0;
+        let lightFlash = 0;
 
         if (state === "draw") {
           drawAge += dt;
-          // 1. Right hand lifts cigarette from lower-right into mouth (0.0 -> 0.70s), then cleanly returns to wheel BEFORE flame!
-          const rIn = smooth(0.0, 0.70, drawAge);
-          const rOut = smooth(0.84, 1.24, drawAge);
+          // Simple, crisp gesture: ONLY right hand lifts up to mouth, cig spawns behind hand with lighter SFX, hand returns to wheel!
+          const rIn = smooth(0.0, 0.48, drawAge);
+          const rOut = smooth(0.84, 1.44, drawAge);
           const rW = rIn * (1 - rOut);
-          vCigPos.lerpVectors(vStart, vMouth, rIn);
-          qOff.setFromEuler(eTmp.set(0.05, 0.66 - 0.14 * (1 - rIn), -0.08, "YXZ"));
-          cigRoot.position.copy(vCigPos);
-          cigRoot.quaternion.copy(qCam).multiply(qOff);
-          cigRoot.visible = true;
-
-          // Update tip/filter world positions for exact hand IK tracking!
-          vDir.set(0, 0, -1).applyQuaternion(cigRoot.quaternion);
-          vFilter.copy(cigRoot.position).addScaledVector(vDir, FILTER_LEN * 0.7);
-          vTip.copy(cigRoot.position).addScaledVector(vDir, FILTER_LEN + PAPER_FULL_LEN);
-
-          // Right hand holds filter from lower-right, away from lens!
-          armPosR.copy(vFilter).addScaledVector(new T.Vector3(0.042, -0.048, -0.075).applyQuaternion(qCam), 1);
-          armQuatR.copy(qCam).multiply(qRightCig);
-          armPose["1"].flex = 0.08;
+          armPosR.set(0.015, -0.110, -0.220).applyQuaternion(qCam).add(camObj.position);
+          armQuatR.copy(qCam).multiply(qRightMouth);
           armPose["1"].w = rW;
+          armPose["-1"].w = 0;
 
-          // 2. Left hand brings chrome lighter cleanly BELOW cigarette tip (0.58 -> 1.02s), clicks at 1.06s, flames till 1.82s!
-          const lIn = smooth(0.58, 1.02, drawAge);
-          const lOut = smooth(1.82, 2.40, drawAge);
-          const lW = lIn * (1 - lOut);
-          vLighterHome.set(-0.15, -0.19, -0.35).applyQuaternion(qCam).add(camObj.position);
-          vLighter.copy(vTip).addScaledVector(new T.Vector3(-0.002, -0.036, 0.0).applyQuaternion(qCam), 1);
-          lighterGroup.position.lerpVectors(vLighterHome, vLighter, lIn);
-          lighterGroup.quaternion.copy(qCam);
-          lighterGroup.visible = lW > 0.04;
-
-          // Keep wrist forward-left & slightly below lighter so glove grips side cleanly and sleeve aims down to shoulder (zero open-cuff facing lens!)
-          armPosL.copy(lighterGroup.position).addScaledVector(new T.Vector3(-0.032, -0.022, -0.068).applyQuaternion(qCam), 1);
-          armQuatL.copy(qCam).multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.35, -0.65, 0.25, "YXZ")));
-          armPose["-1"].flex = 0.06;
-          armPose["-1"].w = lW;
-
-          if (drawAge >= 1.06 && !didLightSound) {
+          // Cigarette spawns right at mouth behind raised right hand!
+          if (drawAge >= 0.46) {
+            cigRoot.visible = true;
+            cigRoot.position.copy(vMouth);
+            cigRoot.quaternion.copy(qCam).multiply(qOff);
+            lit = true;
+          } else {
+            cigRoot.visible = false;
+          }
+          if (drawAge >= 0.50 && !didLightSound) {
             didLightSound = true;
             playLighterClick();
           }
-          if (drawAge >= 1.12 && drawAge < 1.82) {
-            flameLvl = smooth(1.12, 1.24, drawAge) * (1 - smooth(1.70, 1.82, drawAge));
-            lit = true;
-            inhaleLvl = smooth(1.20, 1.42, drawAge) * (1 - smooth(1.66, 1.82, drawAge));
-            burnSec += dt * (1.0 + inhaleLvl * 2.2);
+          if (drawAge >= 0.56 && drawAge < 1.10) {
+            lightFlash = smooth(0.56, 0.66, drawAge) * (1 - smooth(0.88, 1.10, drawAge));
+            inhaleLvl = smooth(0.58, 0.78, drawAge) * (1 - smooth(0.95, 1.15, drawAge));
           }
           if (drawAge >= DRAW_DURATION) {
             state = "smoke";
             armPose["1"].w = 0;
-            armPose["-1"].w = 0;
-            lighterGroup.visible = false;
-            didExhale = false; puffAge = 1.41; // exhale first drag gently right as hands hit the wheel!
+            didExhale = false; puffAge = 1.41; // soft first exhale trail right as hand returns to wheel!
             playBreath(false);
           }
         } else if (state === "smoke") {
           lit = true;
           armPose["1"].w = 0;
           armPose["-1"].w = 0;
-          lighterGroup.visible = false;
 
-          // Periodic inhale/exhale cycle while hands stay 100% on the wheel!
           if (puffAge < 0) {
             nextPuffAt -= dt;
             if (nextPuffAt <= 0) {
-              puffAge = 0; puffDur = 1.35 + Math.random() * 0.35; didExhale = false;
+              puffAge = 0; puffDur = 1.32 + Math.random() * 0.32; didExhale = false;
               playBreath(true);
             }
           } else {
@@ -64386,45 +64434,48 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
             } else if (!didExhale) {
               didExhale = true;
               playBreath(false);
-              // Exhale 5 soft wisps drifting forward-right-up (never blocking the road!)
-              const exOrigin = new T.Vector3(0.088, -0.056, -0.235).applyQuaternion(qCam).add(camObj.position);
-              for (let k = 0; k < 5; k++) {
-                const fwd = new T.Vector3(0.05 + k * 0.025, 0.085 + Math.random() * 0.04, -0.14 - Math.random() * 0.07).applyQuaternion(qCam);
-                spawnPuff(exOrigin, fwd.x, fwd.y, fwd.z, 0.018, 0.145 + Math.random() * 0.04, 2.2 + Math.random() * 0.6, 0.22, 0xd8e4f2);
+              // Gentle rising exhale plumes right above cigarette (matching Photo #3!)
+              const exOrigin = new T.Vector3(0.0, -0.072, -0.185).applyQuaternion(qCam).add(camObj.position);
+              for (let k = 0; k < 3; k++) {
+                const vel = new T.Vector3((Math.random() - 0.5) * 0.025, 0.095 + Math.random() * 0.035, -0.055 - k * 0.015).applyQuaternion(qCam);
+                spawnWisp(exOrigin, vel.x, vel.y, vel.z, 0.028, 0.135 + Math.random() * 0.03, 0.065, 0.24, 2.4 + Math.random() * 0.5, 0.34, 0xd8e2f0);
               }
-            } else if (puffAge >= puffDur + 1.2) {
+            } else if (puffAge >= puffDur + 1.1) {
               puffAge = -1;
-              nextPuffAt = 6.2 + Math.random() * 3.8;
+              nextPuffAt = 5.8 + Math.random() * 3.6;
             }
           }
 
-          // Burn down over ~120 seconds (inhales burn faster + slightly pull cig closer in lips!)
           const burnRate = 1.0 + inhaleLvl * 2.2;
           burnSec += dt * burnRate;
-          ashLen = Math.min(0.014, ashLen + dt * burnRate * 0.00052);
-          if (ashLen > 0.0125 && Math.random() < dt * (0.25 + (st?.rough || 0) * 1.4)) {
-            ashLen = 0.0025; // ash naturally flakes off on bumps!
+          ashLen = Math.min(0.0085, ashLen + dt * burnRate * 0.00038);
+          if (ashLen > 0.0075 && Math.random() < dt * (0.25 + (st?.rough || 0) * 1.4)) {
+            ashLen = 0.0020;
           }
 
-          const pullIn = inhaleLvl * 0.005;
-          cigRoot.position.copy(vMouth).addScaledVector(new T.Vector3(-0.002, 0.0025, pullIn).applyQuaternion(qCam), 1);
-          qOff.setFromEuler(eTmp.set(0.05 + inhaleLvl * 0.025, 0.66, -0.08 + Math.sin(now * 1.4) * 0.012, "YXZ"));
+          const pullIn = inhaleLvl * 0.004;
+          cigRoot.position.copy(vMouth).addScaledVector(new T.Vector3(0, 0.002 * inhaleLvl, pullIn).applyQuaternion(qCam), 1);
+          qOff.setFromEuler(eTmp.set(0.30 + inhaleLvl * 0.03, 0.0, Math.sin(now * 1.3) * 0.006, "YXZ"));
           cigRoot.quaternion.copy(qCam).multiply(qOff);
           cigRoot.visible = true;
 
           if (burnSec >= BURN_DURATION) {
-            state = "toss";
-            tossAge = 0;
-            onStatusChange?.("Докурил");
+            state = "spit";
+            spitAge = 0;
+            playSpit();
+            onStatusChange?.("Докурил и выплюнул бычок");
           }
-        } else if (state === "toss") {
-          tossAge += dt;
+        } else if (state === "spit") {
+          spitAge += dt;
           armPose["1"].w = 0; armPose["-1"].w = 0;
-          lighterGroup.visible = false;
-          const u = smooth(0, TOSS_DURATION, tossAge);
-          cigRoot.position.copy(vMouth).addScaledVector(new T.Vector3(0.06 * u, -0.14 * u, -0.05 * u).applyQuaternion(qCam), 1);
-          cigRoot.rotation.z += dt * 4.5;
-          if (tossAge >= TOSS_DURATION) {
+          const u = smooth(0, SPIT_DURATION, spitAge);
+          // Butt visibly shoots forward & arcs down tumbling away out of sight!
+          const spOffset = new T.Vector3(0.025 * u, -0.095 * u * u + 0.025 * u, -0.32 * u).applyQuaternion(qCam);
+          cigRoot.position.copy(vMouth).add(spOffset);
+          qSpit.setFromEuler(eTmp.set(0.30 + u * 5.2, u * 1.8, u * 3.1, "YXZ"));
+          cigRoot.quaternion.copy(qCam).multiply(qSpit);
+          cigRoot.visible = true;
+          if (spitAge >= SPIT_DURATION) {
             state = "off";
             cigRoot.visible = false;
             emberLight.intensity = 0;
@@ -64432,51 +64483,47 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
           }
         }
 
-        // Update burning paper length, char ring, glowing ember & ash tip!
+        // Update burning paper length, char ring, ash & living shader ember!
         const frac = Math.min(1.0, burnSec / BURN_DURATION);
         const curPaper = Math.max(0.0022, PAPER_FULL_LEN * (1.0 - frac));
         paperMesh.scale.set(1, 1, curPaper);
         const tipZ = -(FILTER_LEN + curPaper);
-        charMesh.position.z = tipZ + 0.001;
-        emberMesh.position.z = tipZ - 0.0005;
-        ashMesh.position.z = tipZ - 0.001;
+        charMesh.position.z = tipZ + 0.0010;
+        ashMesh.position.z = tipZ - 0.0005;
         ashMesh.scale.set(1, 1, Math.max(0.001, ashLen));
-        ashMesh.visible = lit || frac > 0.02;
+        ashMesh.visible = true;
+        emberMesh.position.z = tipZ - ashLen * 0.52;
 
         if (lit) {
-          const glow = 0.72 + inhaleLvl * 2.35 + 0.16 * Math.sin(now * 17.0);
-          emberMat.color.setRGB(1.25 * glow, (0.24 + inhaleLvl * 0.28) * glow, (0.04 + inhaleLvl * 0.06) * glow);
+          const heat = 0.72 + inhaleLvl * 1.15 + lightFlash * 1.35 + 0.08 * Math.sin(now * 16.0);
+          emberMat.uniforms.uTime.value = now;
+          emberMat.uniforms.uHeat.value = heat;
           emberHalo.visible = true;
-          emberHalo.position.set(0, 0, tipZ - 0.002);
-          const hs = 0.010 + inhaleLvl * 0.011;
+          emberHalo.position.set(0, 0, tipZ - ashLen * 0.6);
+          const hs = 0.013 + inhaleLvl * 0.012 + lightFlash * 0.024;
           emberHalo.scale.set(hs, hs, 1);
-          emberHaloMat.opacity = 0.24 + inhaleLvl * 0.44;
-          emberLight.position.set(0, 0, tipZ - 0.008);
-          emberLight.intensity = 0.08 + inhaleLvl * 0.28;
-          // Continuous wispy idling smoke strand drifting up from ember!
-          if (now - lastSmokeSpawn > (inhaleLvl > 0.1 ? 0.13 : 0.20)) {
+          emberHaloMat.opacity = Math.min(0.95, 0.34 + inhaleLvl * 0.40 + lightFlash * 0.45);
+          emberLight.position.set(0, 0.005, tipZ - 0.008);
+          emberLight.intensity = 0.08 + inhaleLvl * 0.24 + lightFlash * 0.95;
+          smokePlume.visible = true;
+          smokePlume.position.set(0, 0.001, tipZ - ashLen * 0.55);
+          smokePlumeMat.uniforms.uTime.value = now;
+          smokePlumeMat.uniforms.uOp.value = 0.20 + inhaleLvl * 0.14 + lightFlash * 0.14;
+          smokePlumeMat.uniforms.uWarm.value = 0.35 + inhaleLvl * 0.45 + lightFlash * 0.55;
+
+          // Continuous silky curled smoke ribbon rising right from the glowing cherry (ref Photo #3!)
+          if (cigRoot.visible && now - lastSmokeSpawn > (inhaleLvl > 0.1 ? 0.16 : 0.22)) {
             lastSmokeSpawn = now;
             vDir.set(0, 0, -1).applyQuaternion(cigRoot.quaternion);
-            const tipW = new T.Vector3().copy(cigRoot.position).addScaledVector(vDir, FILTER_LEN + curPaper + ashLen * 0.6);
-            spawnPuff(tipW, (Math.random() - 0.5) * 0.014 + 0.006, 0.072 + Math.random() * 0.025, (Math.random() - 0.5) * 0.014, 0.009, 0.068 + Math.random() * 0.02, 1.85 + Math.random() * 0.4, 0.22, 0xd8e4f2);
+            vTmp.copy(cigRoot.position).addScaledVector(vDir, FILTER_LEN + curPaper + ashLen * 0.7).addScaledVector(new T.Vector3(0, 0.016, 0).applyQuaternion(qCam), 1);
+            const driftX = (Math.random() - 0.5) * 0.008;
+            spawnWisp(vTmp, driftX, 0.072 + Math.random() * 0.020, -0.008, 0.018, 0.072 + Math.random() * 0.022, 0.048, 0.205 + Math.random() * 0.04, 2.2 + Math.random() * 0.45, 0.52 + inhaleLvl * 0.16, 0xdce4f2);
           }
         } else {
-          emberMat.color.setRGB(0.18, 0.10, 0.08);
+          emberMat.uniforms.uHeat.value = 0.12;
           emberHalo.visible = false;
           emberLight.intensity = 0;
-        }
-
-        // Lighter animated flame!
-        if (flameLvl > 0.01) {
-          const flick = 0.88 + 0.22 * Math.sin(now * 37.0) + 0.10 * Math.cos(now * 53.0);
-          flameOuter.visible = flameCore.visible = true;
-          flameOuter.scale.set(0.95 + 0.12 * Math.sin(now * 29.0), flameLvl * flick, 0.95);
-          flameCore.scale.set(1.0, flameLvl * flick * 0.95, 1.0);
-          flameOuter.rotation.z = Math.sin(now * 23.0) * 0.10;
-          lighterLight.intensity = 1.05 * flameLvl * flick;
-        } else {
-          flameOuter.visible = flameCore.visible = false;
-          lighterLight.intensity = 0;
+          smokePlume.visible = false;
         }
       };
 
@@ -64484,12 +64531,10 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         toggle,
         update,
         reset() {
-          state = "off"; drawAge = burnSec = tossAge = 0;
+          state = "off"; drawAge = burnSec = spitAge = 0;
           armPose["1"].w = 0; armPose["-1"].w = 0;
           if (cigRoot) cigRoot.visible = false;
-          if (lighterGroup) lighterGroup.visible = false;
           if (emberLight) emberLight.intensity = 0;
-          if (lighterLight) lighterLight.intensity = 0;
           resetSmoke();
         },
         setStatusHook(fn) { onStatusChange = fn; },
@@ -64497,13 +64542,13 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         get smoking() { return state === "draw" || state === "smoke"; },
         get state() { return state; },
         get progress() { return Math.min(1, burnSec / BURN_DURATION); },
-        // Verification/debug helper to inspect any phase cleanly!
-        __setDebug(s, prog = 0, dAge = 1.25, inh = 0.85) {
+        __setDebug(s, prog = 0, dAge = 0.62, inh = 0.85) {
           ensureBuilt();
           state = s;
           burnSec = prog * BURN_DURATION;
           drawAge = dAge;
           didLightSound = true;
+          lastSmokeSpawn = 0;
           if (s === "smoke") { puffAge = inh > 0.1 ? 0.65 : -1; puffDur = 1.35; nextPuffAt = 9; didExhale = false; }
           lastNow = performance.now() * 0.001 - 0.016;
         }
@@ -69704,13 +69749,13 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           cigBtn.onclick = () => {
             cigBtn.blur();
             const res = window.__cigCtrl?.toggle();
-            cigBtn.textContent = res === "draw" || res === "smoke" ? "Выбросить" : "Закурить";
+            cigBtn.textContent = res === "draw" || res === "smoke" ? "Выплюнуть" : "Закурить";
             dirty = true;
           };
         }
         window.__cigCtrl?.setStatusHook((msg) => {
           try { flash(msg); } catch {}
-          if (cigBtn) cigBtn.textContent = window.__cigCtrl?.smoking ? "Выбросить" : "Закурить";
+          if (cigBtn) cigBtn.textContent = window.__cigCtrl?.smoking ? "Выплюнуть" : "Закурить";
           dirty = true;
         });
         bindPills("decorTinsel", "tinsel");
@@ -69866,7 +69911,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             if (i2 && c.mittensColor2) i2.value = c.mittensColor2;
           }
           const cb = get("decorCigBtn");
-          if (cb) cb.textContent = window.__cigCtrl?.smoking ? "Выбросить" : "Закурить";
+          if (cb) cb.textContent = window.__cigCtrl?.smoking ? "Выплюнуть" : "Закурить";
           markPills("decorTinsel", c.tinsel);
           markPills("decorPassenger", c.passenger || (c.dog ? "dog" : "none"));
           markPills("decorGfx", c.gfx || "ultra");
