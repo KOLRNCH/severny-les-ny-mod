@@ -412,7 +412,7 @@ body.marathon #line{height:2px}
 #decorPanel .decorHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 #decorPanel .decorHead strong{margin:0}
 #decorPanel .decorTabs,#decorPanel .decorViews{display:flex;gap:3px;padding:3px;margin:0 0 11px;border:1px solid #fff2;border-radius:10px;background:#05060977}
-#decorPanel .decorTabs button,#decorPanel .decorViews button{flex:1;padding:3px 4px;height:29px;font-size:12px;font-weight:450;border:1px solid transparent;border-radius:7px;background:transparent;color:#c3c8d1;cursor:pointer;transition:background .14s,color .14s}
+#decorPanel .decorTabs button,#decorPanel .decorViews button{flex:1;padding:3px 3px;height:29px;font-size:11px;white-space:nowrap;font-weight:450;border:1px solid transparent;border-radius:7px;background:transparent;color:#c3c8d1;cursor:pointer;transition:background .14s,color .14s}
 #decorPanel .decorTabs button:hover,#decorPanel .decorViews button:hover{background:#ffffff14;color:#fff}
 #decorPanel .decorTabs button[aria-pressed=true],#decorPanel .decorViews button[aria-pressed=true]{color:#fff;background:#fff2;border-color:#fff2}
 #decorPanel .decorGroup{margin-bottom:11px}
@@ -2797,6 +2797,7 @@ const phoneText={
   <button id="decorTabPoles" aria-pressed="false">Улица</button>
   <button id="decorTabToys" aria-pressed="false">Игрушки</button>
   <button id="decorTabExtra" aria-pressed="false">Руль</button>
+  <button id="decorTabPass" aria-pressed="false">Пассажир</button>
  </div>
  <div id="decorPaneGarland">
   <div class="decorGroup">
@@ -2911,6 +2912,21 @@ const phoneText={
   <button id="decorBoopBtn" class="decorBoop" type="button">Потрясти игрушки</button>
   <span class="decorHint">Головы реагируют на разгон, торможение, заносы, кочки и удары.</span>
  </div>
+ <div id="decorPanePass" hidden>
+  <div class="decorGroup">
+   <div class="decorLabel"><span>Кто едет справа</span></div>
+   <div class="decorPills" id="decorPassenger">
+    <button data-val="none">Нет</button>
+    <button data-val="dog">Пёс</button>
+    <button data-val="altushka">Снегурочка</button>
+    <button data-val="fishing">С рыбалки</button>
+    <button data-val="mandarins">Мешок мандаринов</button>
+   </div>
+  </div>
+  <div class="decorToggleRow" style="display:none"><span>Пёс на пассажирском</span><button id="decorDogToggle" aria-pressed="true">Вкл.</button></div>
+  <div class="decorToggleRow"><span>Пар изо рта пса</span><button id="decorDogSteam" aria-pressed="true">Вкл.</button></div>
+  <span class="decorHint">Отдельный раздел пассажира: можно взять пса, Снегурочку, улов с зимней рыбалки (ведро в ногах, удочки и крупная рыба на сиденье) или огромный мешок мандаринов.</span>
+ </div>
  <div id="decorPaneExtra" hidden>
   <div class="decorGroup">
    <div class="decorLabel"><span>Мягкая обёртка руля</span></div>
@@ -2942,16 +2958,7 @@ const phoneText={
     <button data-val="red"><i class="decorSwatch" style="background:#e83a3a;color:#e83a3a"></i>Красная</button>
    </div>
   </div>
-  <div class="decorGroup" style="margin-top:6px">
-   <div class="decorLabel"><span>Пассажир</span></div>
-   <div class="decorPills" id="decorPassenger">
-    <button data-val="none">Нет</button>
-    <button data-val="dog">Пёс</button>
-    <button data-val="altushka">Снегурочка</button>
-   </div>
-  </div>
-  <div class="decorToggleRow" style="display:none"><span>Пёс на пассажирском</span><button id="decorDogToggle" aria-pressed="true">Вкл.</button></div>
-  <div class="decorToggleRow"><span>Пар изо рта пса</span><button id="decorDogSteam" aria-pressed="true">Вкл.</button></div>
+
   <div class="decorToggleRow"><span>Хвоя и ягоды сверху</span><button id="decorPineToggle" aria-pressed="true">Вкл.</button></div>
   <div class="decorGroup" style="margin-top:8px">
    <div class="decorLabel"><span>Подсветка салона</span></div>
@@ -58391,7 +58398,7 @@ vec4 wipeMarks(vec2 p){
           if (typeof parsed.pine === "boolean") cfg.pine = parsed.pine;
           if (typeof parsed.musicBounce === "boolean") cfg.musicBounce = parsed.musicBounce;
           if (typeof parsed.dog === "boolean") cfg.dog = parsed.dog;
-          if (["none", "dog", "altushka"].includes(parsed.passenger)) cfg.passenger = parsed.passenger;
+          if (["none", "dog", "altushka", "fishing", "mandarins"].includes(parsed.passenger)) cfg.passenger = parsed.passenger;
           else if (typeof parsed.dog === "boolean") cfg.passenger = parsed.dog ? "dog" : "none";
           if (["cinema", "ultra", "medium", "low", "potato"].includes(parsed.gfx)) cfg.gfx = parsed.gfx;
           if (typeof parsed.dogSteam === "boolean") cfg.dogSteam = parsed.dogSteam;
@@ -59011,6 +59018,593 @@ vec4 wipeMarks(vec2 p){
       altGroup.add(altMesh);
       decorRoot.add(altGroup);
 
+      // =========================================================================
+      // PASSENGER 4: «С рыбалки» — Zinc Bucket in footwell + Tarp + 4 Big Glossy Fish + 2 Rods!
+      // =========================================================================
+      const fishingGroup = new T2.Group();
+      fishingGroup.name = "Passenger Fishing Haul";
+      fishingGroup.visible = false;
+
+      const makeCanvasTex = (w, h, draw, srgb = true, rx = 1, ry = 1) => {
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        draw(cv.getContext("2d"), w, h);
+        const tx = new T2.CanvasTexture(cv);
+        if (srgb) tx.colorSpace = T2.SRGBColorSpace;
+        tx.anisotropy = 4;
+        if (rx !== 1 || ry !== 1) { tx.wrapS = tx.wrapT = T2.RepeatWrapping; tx.repeat.set(rx, ry); }
+        return tx;
+      };
+      let _pSeed = 4219;
+      const _pr = () => (_pSeed = Math.imul(_pSeed, 1664525) + 1013904223 >>> 0) / 4294967296;
+
+      // -- Procedural Galvanized Zinc Metal (authentic frosty spangle pattern!) --
+      const zincTex = makeCanvasTex(512, 256, (g, w, h) => {
+        g.fillStyle = "#8d969e"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 480; i++) {
+          const cx = _pr() * w, cy = _pr() * h, rad = 8 + _pr() * 24;
+          const v = 112 + Math.floor(_pr() * 72);
+          g.fillStyle = `rgb(${v - 4},${v},${v + 6})`;
+          g.beginPath();
+          const n = 5 + Math.floor(_pr() * 4);
+          for (let k = 0; k < n; k++) {
+            const a = k * PI * 2 / n + _pr() * 0.4;
+            const r2 = rad * (0.6 + 0.5 * _pr());
+            if (k === 0) g.moveTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+            else g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+          }
+          g.closePath(); g.fill();
+        }
+        // Subtle waterline scuff rings
+        for (let y = 0; y < h; y += 2) {
+          g.fillStyle = `rgba(255,255,255,${_pr() * 0.045})`;
+          g.fillRect(0, y, w, 1);
+        }
+      }, true);
+      const zincMat = new T2.MeshStandardMaterial({
+        map: zincTex, bumpMap: zincTex, bumpScale: 0.0018,
+        roughness: 0.34, metalness: 0.80, side: T2.DoubleSide
+      });
+
+      // -- Procedural Overlapping Iridescent Fish-Scale Skin + Bump Map --
+      const makeFishSkin = (topCol, midCol, bellyCol, spots, stripes, finsRed) => {
+        const map = makeCanvasTex(512, 256, (g, w, h) => {
+          const gr = g.createLinearGradient(0, 0, 0, h);
+          gr.addColorStop(0.0, topCol);
+          gr.addColorStop(0.42, midCol);
+          gr.addColorStop(0.76, bellyCol);
+          gr.addColorStop(1.0, "#eef1f2");
+          g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          if (stripes) {
+            for (let x = 22; x < w - 18; x += 38) {
+              g.fillStyle = "rgba(18,28,16,0.52)";
+              g.beginPath();
+              g.moveTo(x - 10, 0); g.lineTo(x + 12, 0);
+              g.lineTo(x + 3, h * 0.72); g.lineTo(x - 16, h * 0.62);
+              g.closePath(); g.fill();
+            }
+          }
+          if (spots) {
+            for (let i = 0; i < 160; i++) {
+              const sx = 30 + _pr() * (w - 60), sy = 12 + _pr() * (h * 0.64);
+              const rx = 4 + _pr() * 9, ry = 2.5 + _pr() * 4.5;
+              g.fillStyle = _pr() > 0.35 ? "rgba(218,224,176,0.44)" : "rgba(24,36,24,0.34)";
+              g.beginPath(); g.ellipse(sx, sy, rx, ry, (_pr() - 0.5) * 0.3, 0, PI * 2); g.fill();
+            }
+          }
+          // Crisp overlapping fish scales grid!
+          const sw = 18, sh = 14;
+          for (let row = 0; row < h / sh + 2; row++) {
+            const ox = (row % 2) * (sw * 0.5);
+            for (let col = -1; col < w / sw + 2; col++) {
+              const cx = col * sw + ox, cy = row * sh;
+              g.strokeStyle = "rgba(255,255,255,0.22)"; g.lineWidth = 1.1;
+              g.beginPath(); g.arc(cx, cy, sw * 0.54, -0.55, 0.55); g.stroke();
+              g.strokeStyle = "rgba(12,18,16,0.28)"; g.lineWidth = 1.0;
+              g.beginPath(); g.arc(cx - 1, cy, sw * 0.54, -0.5, 0.5); g.stroke();
+            }
+          }
+          // Dark lateral line + gill curve accent near head (u ~ 0.22)
+          g.strokeStyle = finsRed ? "rgba(140,32,20,0.45)" : "rgba(255,255,255,0.30)";
+          g.lineWidth = 2.5;
+          g.beginPath(); g.moveTo(w * 0.20, h * 0.50); g.quadraticCurveTo(w * 0.55, h * 0.44, w * 0.96, h * 0.50); g.stroke();
+          g.strokeStyle = "rgba(10,14,12,0.58)"; g.lineWidth = 4;
+          g.beginPath(); g.arc(w * 0.16, h * 0.48, h * 0.30, -0.9, 0.9); g.stroke();
+        }, true);
+        const bump = makeCanvasTex(256, 128, (g, w, h) => {
+          g.fillStyle = "#808080"; g.fillRect(0, 0, w, h);
+          const sw = 10, sh = 8;
+          for (let row = 0; row < h / sh + 2; row++) {
+            const ox = (row % 2) * (sw * 0.5);
+            for (let col = -1; col < w / sw + 2; col++) {
+              const cx = col * sw + ox, cy = row * sh;
+              const rg = g.createRadialGradient(cx, cy, 1, cx, cy, sw * 0.58);
+              rg.addColorStop(0, "#d8d8d8"); rg.addColorStop(0.85, "#808080"); rg.addColorStop(1, "#303030");
+              g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, sw * 0.56, 0, PI * 2); g.fill();
+            }
+          }
+        }, false);
+        return new T2.MeshPhysicalMaterial({
+          map, bumpMap: bump, bumpScale: 0.0022,
+          roughness: 0.20, metalness: 0.30, clearcoat: 1.0, clearcoatRoughness: 0.07, envMapIntensity: 1.1
+        });
+      };
+
+      // Parametric lofted sculpted fish mesh (real fusiform body + forked tail + dorsal/pectoral/pelvic fins + glossy eyes!)
+      const makeFish = (len, height, width, skinMat, finHex, curveAmp = 0.014) => {
+        const fg = new T2.Group();
+        const segU = 34, segV = 22;
+        const pos = [], uvs = [], idx = [];
+        for (let i = 0; i <= segU; i++) {
+          const u = i / segU; // 0 = snout, 1 = tail fork base
+          const x = (u - 0.48) * len;
+          // Authentic teardrop/fusiform height & width profile
+          let hProf, wProf;
+          if (u < 0.28) {
+            const t = u / 0.28;
+            hProf = Math.pow(t, 0.52);
+            wProf = Math.pow(t, 0.58);
+          } else if (u < 0.86) {
+            const t = (u - 0.28) / 0.58;
+            hProf = 1.0 - 0.78 * Math.pow(t, 1.35);
+            wProf = 1.0 - 0.84 * Math.pow(t, 1.28);
+          } else {
+            const t = (u - 0.86) / 0.14;
+            hProf = 0.22 + 0.05 * t;
+            wProf = 0.16 - 0.09 * t;
+          }
+          // Subtle gill plate bulge at u = 0.22
+          const gill = 1.0 + 0.09 * Math.exp(-Math.pow((u - 0.22) / 0.05, 2));
+          const bendZ = curveAmp * Math.sin(u * PI * 1.45);
+          for (let j = 0; j <= segV; j++) {
+            const v = j / segV;
+            const a = v * PI * 2;
+            const ca = Math.cos(a), sa = Math.sin(a);
+            // Slightly arched dorsal spine, fuller rounded belly
+            const ry = height * 0.5 * hProf * (ca > 0 ? 1.08 : 0.92);
+            const rz = width * 0.5 * wProf * gill;
+            pos.push(x, ry * ca, rz * sa + bendZ);
+            uvs.push(u, 0.5 - 0.5 * ca);
+          }
+        }
+        for (let i = 0; i < segU; i++) {
+          for (let j = 0; j < segV; j++) {
+            const a = i * (segV + 1) + j, b = a + segV + 1, c2 = b + 1, d = a + 1;
+            idx.push(a, d, b, b, d, c2);
+          }
+        }
+        const geo = new T2.BufferGeometry();
+        geo.setAttribute("position", new T2.Float32BufferAttribute(pos, 3));
+        geo.setAttribute("uv", new T2.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        const body = new T2.Mesh(geo, skinMat);
+        body.castShadow = true; body.receiveShadow = true;
+        fg.add(body);
+
+        const finMat = new T2.MeshPhysicalMaterial({
+          color: finHex, roughness: 0.28, metalness: 0.12,
+          transparent: true, opacity: 0.86, clearcoat: 0.85, side: T2.DoubleSide
+        });
+        const tailBend = curveAmp * Math.sin(PI * 1.45);
+        // Forked caudal tail fin!
+        const tailS = new T2.Shape();
+        tailS.moveTo(0, -height * 0.12);
+        tailS.quadraticCurveTo(len * 0.08, -height * 0.42, len * 0.16, -height * 0.56);
+        tailS.quadraticCurveTo(len * 0.09, -height * 0.12, len * 0.075, 0);
+        tailS.quadraticCurveTo(len * 0.09, height * 0.12, len * 0.16, height * 0.56);
+        tailS.quadraticCurveTo(len * 0.08, height * 0.42, 0, height * 0.12);
+        tailS.closePath();
+        const tail = new T2.Mesh(new T2.ShapeGeometry(tailS, 10), finMat);
+        tail.position.set(len * 0.50, 0, tailBend);
+        tail.rotation.y = 0.14;
+        fg.add(tail);
+
+        // Dorsal crest fin!
+        const dorS = new T2.Shape();
+        dorS.moveTo(-len * 0.12, 0);
+        dorS.quadraticCurveTo(-len * 0.04, height * 0.46, len * 0.14, height * 0.30);
+        dorS.lineTo(len * 0.18, 0);
+        dorS.closePath();
+        const dor = new T2.Mesh(new T2.ShapeGeometry(dorS, 8), finMat);
+        dor.position.set(len * 0.02, height * 0.38, curveAmp * Math.sin(0.52 * PI * 1.45));
+        fg.add(dor);
+
+        // Twin pectoral fins & ventral fin
+        for (const sd of [-1, 1]) {
+          const pecS = new T2.Shape();
+          pecS.moveTo(0, 0); pecS.quadraticCurveTo(len * 0.08, height * 0.16, len * 0.13, -height * 0.06); pecS.lineTo(len * 0.02, -height * 0.12); pecS.closePath();
+          const pec = new T2.Mesh(new T2.ShapeGeometry(pecS, 6), finMat);
+          pec.position.set(-len * 0.24, -height * 0.10, sd * width * 0.42);
+          pec.rotation.set(sd * 0.45, sd * -0.45, -0.35);
+          fg.add(pec);
+          // Glossy convex black-gold fish eye!
+          const eyeRim = new T2.Mesh(new T2.SphereGeometry(height * 0.095, 10, 8), new T2.MeshStandardMaterial({ color: 0xc8a440, roughness: 0.25, metalness: 0.35 }));
+          eyeRim.position.set(-len * 0.345, height * 0.11, sd * width * 0.31);
+          eyeRim.scale.set(0.7, 1.0, 0.52);
+          fg.add(eyeRim);
+          const pupil = new T2.Mesh(new T2.SphereGeometry(height * 0.068, 10, 8), new T2.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.04, clearcoat: 1.0 }));
+          pupil.position.set(-len * 0.346, height * 0.11, sd * (width * 0.31 + height * 0.022));
+          pupil.scale.set(0.7, 1.0, 0.52);
+          fg.add(pupil);
+        }
+        return fg;
+      };
+
+      // A) Galvanized Fishing Bucket in passenger footwell (x = 0.675, y = 0.339, z = -0.445)
+      const bucketGroup = new T2.Group();
+      bucketGroup.position.set(0.675, 0.339, -0.445);
+      const bPts = [
+        new T2.Vector2(0.001, 0.002), new T2.Vector2(0.096, 0.002),
+        new T2.Vector2(0.106, 0.060), new T2.Vector2(0.110, 0.065), new T2.Vector2(0.107, 0.070),
+        new T2.Vector2(0.118, 0.135), new T2.Vector2(0.122, 0.140), new T2.Vector2(0.119, 0.145),
+        new T2.Vector2(0.132, 0.205), new T2.Vector2(0.138, 0.212), new T2.Vector2(0.133, 0.217),
+        new T2.Vector2(0.128, 0.212)
+      ];
+      const bucketMesh = new T2.Mesh(new T2.LatheGeometry(bPts, 40), zincMat);
+      bucketMesh.castShadow = true; bucketMesh.receiveShadow = true;
+      bucketGroup.add(bucketMesh);
+
+      // Wire bail handle draped casually forward-sideways + turned dark-wood grip sleeve
+      const handlePivot = new T2.Group();
+      handlePivot.position.set(0, 0.202, 0);
+      handlePivot.rotation.x = 0.72;
+      const wireCurve = new T2.CatmullRomCurve3([
+        new T2.Vector3(-0.136, 0, 0), new T2.Vector3(-0.126, 0.115, 0),
+        new T2.Vector3(0, 0.155, 0), new T2.Vector3(0.126, 0.115, 0), new T2.Vector3(0.136, 0, 0)
+      ]);
+      handlePivot.add(new T2.Mesh(new T2.TubeGeometry(wireCurve, 28, 0.0028, 8, false), new T2.MeshStandardMaterial({ color: 0xbac2ca, roughness: 0.25, metalness: 0.90 })));
+      const grip = new T2.Mesh(new T2.CylinderGeometry(0.0085, 0.0085, 0.072, 12), new T2.MeshStandardMaterial({ color: 0x5c361c, roughness: 0.68 }));
+      grip.rotation.z = PI * 0.5; grip.position.set(0, 0.154, 0);
+      handlePivot.add(grip);
+      bucketGroup.add(handlePivot);
+
+      // Cold icy water disc + floating translucent crushed ice chunks inside bucket
+      const waterMesh = new T2.Mesh(new T2.CircleGeometry(0.121, 32), new T2.MeshPhysicalMaterial({ color: 0x1a3442, roughness: 0.06, metalness: 0.18, clearcoat: 1.0 }));
+      waterMesh.rotation.x = -PI * 0.5; waterMesh.position.y = 0.165;
+      bucketGroup.add(waterMesh);
+      const iceMat = new T2.MeshPhysicalMaterial({ color: 0xd8eef8, roughness: 0.14, transparent: true, opacity: 0.72, clearcoat: 1.0 });
+      for (let i = 0; i < 6; i++) {
+        const ic = new T2.Mesh(new T2.DodecahedronGeometry(0.015 + _pr() * 0.012, 0), iceMat);
+        const a = i * 1.1; ic.position.set(Math.cos(a) * 0.065, 0.168, Math.sin(a) * 0.055);
+        ic.scale.set(1.2, 0.55, 1.0); ic.rotation.set(_pr(), _pr(), _pr());
+        bucketGroup.add(ic);
+      }
+
+      // 2 glistening fish tails/backs sticking right out of the bucket!
+      const pikeSkin = makeFishSkin("#284228", "#4d6b42", "#c8d0be", true, false, false);
+      const breamSkin = makeFishSkin("#393e3c", "#9da298", "#dfe2dc", false, false, false);
+      const perchSkin = makeFishSkin("#2a3a22", "#6c8240", "#d8d6c2", false, true, true);
+      const whiteSkin = makeFishSkin("#4a5864", "#aab8c4", "#f0f4f7", false, false, false);
+
+      const bFish1 = makeFish(0.32, 0.095, 0.044, breamSkin, 0x524b45, 0.018);
+      bFish1.position.set(-0.025, 0.165, 0.015);
+      bFish1.rotation.set(0.18, 0.45, -1.12);
+      bucketGroup.add(bFish1);
+      const bFish2 = makeFish(0.28, 0.072, 0.036, perchSkin, 0xc23824, -0.015);
+      bFish2.position.set(0.042, 0.162, -0.022);
+      bFish2.rotation.set(-0.22, -0.7, -1.32);
+      bucketGroup.add(bFish2);
+      fishingGroup.add(bucketGroup);
+
+      // B) Folded olive waterproof canvas tarp draped across passenger seat cushion
+      const tarpTex = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#2d382c"; g.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 3) { g.fillStyle = `rgba(0,0,0,${0.08 + _pr() * 0.09})`; g.fillRect(0, y, w, 1); }
+        for (let x = 0; x < w; x += 3) { g.fillStyle = `rgba(255,255,255,${0.02 + _pr() * 0.04})`; g.fillRect(x, 0, 1, h); }
+      }, true, 2, 2);
+      const tarpGeo = new T2.PlaneGeometry(0.42, 0.50, 20, 20);
+      tarpGeo.rotateX(-PI * 0.5);
+      const tp = tarpGeo.attributes.position;
+      for (let i = 0; i < tp.count; i++) {
+        const tx = tp.getX(i), tz = tp.getZ(i);
+        const edgeLift = Math.pow(Math.abs(tx) / 0.21, 2.2) * 0.032;
+        const wrinkle = 0.005 * Math.sin(tx * 28 + tz * 19) + 0.003 * Math.cos(tz * 36);
+        tp.setY(i, edgeLift + wrinkle + (tz > 0.16 ? (tz - 0.16) * 0.25 : 0));
+      }
+      tarpGeo.computeVertexNormals();
+      const tarp = new T2.Mesh(tarpGeo, new T2.MeshStandardMaterial({ map: tarpTex, bumpMap: tarpTex, bumpScale: 0.003, roughness: 0.88, side: T2.DoubleSide }));
+      tarp.position.set(0.686, 0.504, -0.02);
+      tarp.castShadow = true; tarp.receiveShadow = true;
+      fishingGroup.add(tarp);
+
+      // C) 4 BIG plump glossy winter fish laid FLAT on their sides across the canvas tarp on the passenger seat!
+      // Using rotation order "YXZ" with rx = +PI/2 rolls each fish 100% flat onto its flank on top of the tarp!
+      const placeFish = (fish, x, z, yOff, yaw, tiltZ = 0) => {
+        fish.position.set(x, 0.506 + yOff, z);
+        fish.rotation.order = "YXZ";
+        fish.rotation.set(PI * 0.5, yaw, tiltZ);
+        fishingGroup.add(fish);
+      };
+      const f1 = makeFish(0.46, 0.105, 0.056, pikeSkin, 0x625a3c, 0.016);
+      placeFish(f1, 0.655, -0.02, 0.028, 1.38, 0.04);     // Giant Northern Pike diagonally front-to-back!
+
+      const f2 = makeFish(0.36, 0.125, 0.048, breamSkin, 0x524c44, -0.014);
+      placeFish(f2, 0.745, -0.01, 0.026, 1.85, -0.05);    // Broad silver Bream beside the pike
+
+      const f3 = makeFish(0.32, 0.088, 0.044, perchSkin, 0xd43c22, 0.012);
+      placeFish(f3, 0.605, -0.10, 0.025, 0.92, 0.08);     // Tiger-striped Perch across the front tarp
+
+      const f4 = makeFish(0.30, 0.082, 0.042, whiteSkin, 0x7e8a92, -0.010);
+      placeFish(f4, 0.680, 0.055, 0.046, 0.35, -0.06);    // Plump silver Whitefish overlapping slightly!
+
+      // Classic red-and-white cork winter bobber float beside the catch
+      const bobber = new T2.Group();
+      bobber.position.set(0.57, 0.525, -0.16); bobber.rotation.set(0.2, 0.6, PI * 0.5);
+      bobber.add(new T2.Mesh(new T2.SphereGeometry(0.014, 14, 10, 0, PI * 2, 0, PI * 0.5), new T2.MeshPhysicalMaterial({ color: 0xe22c20, roughness: 0.25, clearcoat: 0.9 })));
+      bobber.add(new T2.Mesh(new T2.SphereGeometry(0.014, 14, 10, 0, PI * 2, PI * 0.5, PI * 0.5), new T2.MeshPhysicalMaterial({ color: 0xf4f2ec, roughness: 0.30, clearcoat: 0.8 })));
+      const bStem = new T2.Mesh(new T2.CylinderGeometry(0.0014, 0.0014, 0.065, 6), new T2.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 }));
+      bStem.position.y = 0.015; bobber.add(bStem);
+      fishingGroup.add(bobber);
+
+      // D) 2 Realistic Spinning Fishing Rods leaning diagonally from footwell back against headrest corner!
+      const corkTex = makeCanvasTex(128, 128, (g, w, h) => {
+        g.fillStyle = "#b88a5c"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 650; i++) {
+          const v = 100 + Math.floor(_pr() * 95);
+          g.fillStyle = `rgba(${v},${Math.floor(v * 0.72)},${Math.floor(v * 0.45)},0.55)`;
+          g.fillRect(_pr() * w, _pr() * h, 2 + _pr() * 5, 1 + _pr() * 3);
+        }
+      }, true);
+      const corkMat = new T2.MeshStandardMaterial({ map: corkTex, bumpMap: corkTex, bumpScale: 0.002, roughness: 0.86 });
+      const carbonMatR = new T2.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.28, metalness: 0.42 });
+      const rodChrome = new T2.MeshStandardMaterial({ color: 0xdce2e8, roughness: 0.16, metalness: 0.94 });
+
+      const makeRod = (length, tipCol) => {
+        const rg = new T2.Group();
+        // Cork butt grip
+        const butt = new T2.Mesh(new T2.CylinderGeometry(0.0125, 0.0135, 0.20, 14), corkMat);
+        butt.position.y = 0.10; rg.add(butt);
+        const cap = new T2.Mesh(new T2.CylinderGeometry(0.0135, 0.012, 0.018, 14), carbonMatR);
+        cap.position.y = 0.004; rg.add(cap);
+        // Reel seat + spinning reel
+        const seat = new T2.Mesh(new T2.CylinderGeometry(0.0135, 0.0135, 0.065, 14), carbonMatR);
+        seat.position.y = 0.22; rg.add(seat);
+        const reel = new T2.Group();
+        reel.position.set(0, 0.225, -0.036);
+        const rArm = new T2.Mesh(new T2.BoxGeometry(0.009, 0.012, 0.038), carbonMatR);
+        rArm.position.z = 0.018; reel.add(rArm);
+        const rBody = new T2.Mesh(new T2.SphereGeometry(0.020, 12, 10), rodChrome);
+        rBody.scale.set(0.75, 1.0, 1.15); reel.add(rBody);
+        const spool = new T2.Mesh(new T2.CylinderGeometry(0.017, 0.017, 0.026, 16), new T2.MeshStandardMaterial({ color: 0xd8a840, roughness: 0.24, metalness: 0.78 }));
+        spool.position.set(0, 0.016, -0.010); spool.rotation.x = 0.15; reel.add(spool);
+        const crank = new T2.Mesh(new T2.BoxGeometry(0.034, 0.005, 0.005), rodChrome);
+        crank.position.set(0.022, 0, 0); reel.add(crank);
+        const rKnob = new T2.Mesh(new T2.CylinderGeometry(0.006, 0.006, 0.016, 10), carbonMatR);
+        rKnob.position.set(0.038, 0.007, 0); reel.add(rKnob);
+        rg.add(reel);
+        // Tapered carbon blank + hi-vis winter tip!
+        const blankLen = length - 0.25;
+        const blank = new T2.Mesh(new T2.CylinderGeometry(0.0022, 0.0072, blankLen, 10), carbonMatR);
+        blank.position.y = 0.25 + blankLen * 0.5; rg.add(blank);
+        const tip = new T2.Mesh(new T2.CylinderGeometry(0.0018, 0.0025, 0.12, 8), new T2.MeshStandardMaterial({ color: tipCol, roughness: 0.35, emissive: new T2.Color(tipCol), emissiveIntensity: 0.18 }));
+        tip.position.y = 0.25 + blankLen - 0.06; rg.add(tip);
+        // 5 chrome line guide rings
+        for (let k = 0; k < 5; k++) {
+          const f = 0.18 + k * 0.19;
+          const ringG = new T2.Mesh(new T2.TorusGeometry(0.0085 - k * 0.0012, 0.0011, 6, 14), rodChrome);
+          ringG.rotation.x = PI * 0.5; ringG.position.set(0, 0.25 + blankLen * f, -0.009);
+          rg.add(ringG);
+        }
+        return rg;
+      };
+      const rod1 = makeRod(0.96, 0xff4a1c);
+      rod1.position.set(0.55, 0.44, -0.25);
+      rod1.rotation.set(0.74, 0.16, -0.24, "YXZ");
+      fishingGroup.add(rod1);
+      const rod2 = makeRod(0.90, 0xd8ff2a);
+      rod2.position.set(0.585, 0.44, -0.23);
+      rod2.rotation.set(0.70, 0.04, -0.34, "YXZ");
+      fishingGroup.add(rod2);
+
+      // Gentle cool-amber interior fill light so wet fish scales & galvanized bucket gleam nicely at night!
+      const fishFill = new T2.PointLight(0xdce8f4, 0.40, 1.55, 1.5);
+      fishFill.position.set(0.46, 0.88, -0.26);
+      fishingGroup.add(fishFill);
+      decorRoot.add(fishingGroup);
+
+      // =========================================================================
+      // PASSENGER 5: «Мешок мандаринов» — Huge Burlap Jute Sack Overflowing with Glossy Tangerines!
+      // =========================================================================
+      const mandarinGroup = new T2.Group();
+      mandarinGroup.name = "Passenger Giant Mandarin Sack";
+      mandarinGroup.visible = false;
+
+      // -- Procedural Coarse Woven Burlap Jute Texture + Retro Stencil «МАНДАРИНЫ · АБХАЗИЯ» --
+      const burlapTex = makeCanvasTex(512, 512, (g, w, h) => {
+        g.fillStyle = "#987449"; g.fillRect(0, 0, w, h);
+        // Coarse criss-cross jute weave threads
+        for (let y = 0; y < h; y += 6) {
+          const lum = 0.85 + 0.30 * _pr();
+          g.fillStyle = `rgb(${Math.round(136 * lum)},${Math.round(102 * lum)},${Math.round(62 * lum)})`;
+          g.fillRect(0, y, w, 3);
+        }
+        for (let x = 0; x < w; x += 6) {
+          const lum = 0.82 + 0.32 * _pr();
+          g.fillStyle = `rgba(${Math.round(156 * lum)},${Math.round(118 * lum)},${Math.round(74 * lum)},0.72)`;
+          g.fillRect(x, 0, 3, h);
+        }
+        // Subtle vertical shadows & organic dust grain
+        for (let i = 0; i < 4000; i++) {
+          g.fillStyle = _pr() > 0.5 ? "rgba(42,26,12,0.12)" : "rgba(220,190,145,0.09)";
+          g.fillRect(_pr() * w, _pr() * h, 2, 2);
+        }
+        // Vintage red/brown Soviet citrus-sack stencil right across the front belly facing driver (sized compactly to read completely!)
+        g.save();
+        g.translate(w * 0.5, h * 0.62);
+        g.strokeStyle = "rgba(128,28,20,0.72)"; g.lineWidth = 4;
+        g.strokeRect(-102, -40, 204, 80);
+        g.fillStyle = "rgba(132,26,18,0.78)";
+        g.font = "900 26px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("МАНДАРИНЫ", 0, -12);
+        g.fillStyle = "rgba(38,68,26,0.72)";
+        g.font = "bold 16px Arial, sans-serif";
+        g.fillText("АБХАЗИЯ · 1986", 0, 20);
+        g.restore();
+      }, true);
+      const burlapBump = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#606060"; g.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 6) { g.fillStyle = "#b8b8b8"; g.fillRect(0, y, w, 3); }
+        for (let x = 0; x < w; x += 6) { g.fillStyle = "#dcdcdc"; g.fillRect(x, 0, 3, h); }
+      }, false, 3, 3);
+      const burlapMat = new T2.MeshStandardMaterial({
+        map: burlapTex, bumpMap: burlapBump, bumpScale: 0.0055,
+        roughness: 0.94, metalness: 0.0, side: T2.DoubleSide
+      });
+
+      // Sculpted HUGE plump sagging burlap sack conforming naturally to passenger seat!
+      const sackPivot = new T2.Group();
+      sackPivot.position.set(0.686, 0.488, 0.005);
+      sackPivot.rotation.set(0.06, 0.06, 0.05, "YXZ"); // full stencil faces cleanly toward driver!
+      const segA = 48, segH = 34;
+      const sPos = [], sUV = [], sIdx = [];
+      for (let j = 0; j <= segH; j++) {
+        const v = j / segH; // 0 = base on seat, 0.72 = cinched neck, 1.0 = flared folded mouth
+        let rProf, yH, zLean;
+        if (v < 0.72) {
+          const t = v / 0.72;
+          // Heavy bulging belly slumped wide onto the seat cushion, tapering smoothly up to tight cinched neck!
+          rProf = 0.195 + 0.068 * Math.sin(t * PI * 0.92) - 0.115 * Math.pow(t, 2.8);
+          yH = t * 0.39;
+          zLean = -0.02 * Math.sin(t * PI);
+        } else {
+          const t = (v - 0.72) / 0.28;
+          // Flaring ruffled open cuff folded outward so tangerines burst straight out!
+          rProf = 0.148 + 0.072 * Math.sin(t * PI * 0.55);
+          yH = 0.39 + 0.095 * Math.sin(t * PI * 0.72);
+          zLean = 0.015 * t;
+        }
+        const ruffAmp = v > 0.55 ? (v - 0.55) / 0.45 * 0.016 : 0.004 * Math.sin(v * PI);
+        for (let i = 0; i <= segA; i++) {
+          const u = i / segA, a = u * PI * 2;
+          const ruff = ruffAmp * (Math.sin(a * 9 + v * 5) * 0.65 + Math.cos(a * 5 - 1.2) * 0.35);
+          const rr = rProf + ruff;
+          const xx = Math.cos(a) * rr * 0.96;
+          const zz = Math.sin(a) * rr * 1.02 + zLean;
+          sPos.push(xx, yH + (v > 0.72 ? 0.012 * Math.sin(a * 7) : 0), zz);
+          sUV.push(1.0 - u, v);
+        }
+      }
+      for (let j = 0; j < segH; j++) {
+        for (let i = 0; i < segA; i++) {
+          const a = j * (segA + 1) + i, b = a + 1, c2 = a + segA + 1, d = c2 + 1;
+          sIdx.push(a, c2, b, b, c2, d);
+        }
+      }
+      const sGeo = new T2.BufferGeometry();
+      sGeo.setAttribute("position", new T2.Float32BufferAttribute(sPos, 3));
+      sGeo.setAttribute("uv", new T2.Float32BufferAttribute(sUV, 2));
+      sGeo.setIndex(sIdx);
+      sGeo.computeVertexNormals();
+      const sackMesh = new T2.Mesh(sGeo, burlapMat);
+      sackMesh.castShadow = true; sackMesh.receiveShadow = true;
+      sackPivot.add(sackMesh);
+      // Dark interior floor inside sack mouth so zero gap peeks between tangerines
+      const innerShadow = new T2.Mesh(new T2.CircleGeometry(0.155, 24), new T2.MeshStandardMaterial({ color: 0x261408, roughness: 0.98 }));
+      innerShadow.rotation.x = -PI * 0.5; innerShadow.position.y = 0.365;
+      sackPivot.add(innerShadow);
+
+      // Thick 3-turn twisted hemp rope cinched around sack neck + hanging knot tails!
+      const ropeMat = new T2.MeshStandardMaterial({ color: 0xb69568, roughness: 0.92, bumpMap: burlapBump, bumpScale: 0.004 });
+      for (let k = 0; k < 3; k++) {
+        const rp = new T2.Mesh(new T2.TorusGeometry(0.148 + k * 0.002, 0.0065, 8, 36), ropeMat);
+        rp.rotation.x = PI * 0.5 + (k - 1) * 0.04; rp.position.y = 0.376 + k * 0.011;
+        sackPivot.add(rp);
+      }
+      // Hemp rope knot tails shifted cleanly to the right side so they never cover the stencil letters!
+      for (const sd of [-1, 1]) {
+        const tailC = new T2.CatmullRomCurve3([
+          new T2.Vector3(-0.128, 0.382, -0.085 + sd * 0.012),
+          new T2.Vector3(-0.162, 0.338, -0.108 + sd * 0.036),
+          new T2.Vector3(-0.184, 0.285, -0.124 + sd * 0.052)
+        ]);
+        sackPivot.add(new T2.Mesh(new T2.TubeGeometry(tailC, 12, 0.0052, 6, false), ropeMat));
+      }
+
+      // -- Procedural Dimpled Glossy Citrus-Peel Texture + Bump Map --
+      const peelBump = makeCanvasTex(128, 128, (g, w, h) => {
+        g.fillStyle = "#909090"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 900; i++) {
+          g.fillStyle = _pr() > 0.35 ? "#505050" : "#b8b8b8";
+          g.beginPath(); g.arc(_pr() * w, _pr() * h, 1.0 + _pr() * 1.4, 0, PI * 2); g.fill();
+        }
+      }, false);
+      const mandHues = [0xff6b10, 0xff8218, 0xf25208, 0xff9422];
+      const mandMats = mandHues.map((hex) => new T2.MeshPhysicalMaterial({
+        color: hex, bumpMap: peelBump, bumpScale: 0.0018,
+        roughness: 0.32, metalness: 0.02, clearcoat: 0.90, clearcoatRoughness: 0.16
+      }));
+      const stemMat = new T2.MeshStandardMaterial({ color: 0x3b4e20, roughness: 0.8 });
+      const leafMat = new T2.MeshPhysicalMaterial({ color: 0x1d4d1f, roughness: 0.30, clearcoat: 0.72, side: T2.DoubleSide });
+      const leafS = new T2.Shape();
+      leafS.moveTo(0, 0); leafS.quadraticCurveTo(0.020, 0.022, 0, 0.056); leafS.quadraticCurveTo(-0.020, 0.022, 0, 0);
+      const leafGeo = new T2.ShapeGeometry(leafS, 8);
+
+      // Oblate tangerine geometry with subtle stem-end dimple!
+      const mBaseGeo = new T2.SphereGeometry(1, 14, 10);
+      const mp = mBaseGeo.attributes.position;
+      for (let i = 0; i < mp.count; i++) {
+        const vx = mp.getX(i), vy = mp.getY(i), vz = mp.getZ(i);
+        const dimp = Math.abs(vy) > 0.72 ? (Math.abs(vy) - 0.72) * 0.45 : 0;
+        mp.setXYZ(i, vx, (vy - Math.sign(vy) * dimp) * 0.79, vz);
+      }
+      mBaseGeo.computeVertexNormals();
+
+      const addMandarin = (parentObj, x, y, z, r, matIdx, withLeaf = false) => {
+        const mg = new T2.Group();
+        mg.position.set(x, y, z);
+        mg.rotation.set((_pr() - 0.5) * 0.8, _pr() * PI * 2, (_pr() - 0.5) * 0.8);
+        const orb = new T2.Mesh(mBaseGeo, mandMats[matIdx % mandMats.length]);
+        orb.scale.setScalar(r);
+        orb.castShadow = true; orb.receiveShadow = true;
+        mg.add(orb);
+        const st = new T2.Mesh(new T2.CylinderGeometry(0.0022, 0.0042, 0.005, 5), stemMat);
+        st.position.y = r * 0.72; mg.add(st);
+        if (withLeaf) {
+          const lf = new T2.Mesh(leafGeo, leafMat);
+          lf.position.set(0.002, r * 0.74, 0);
+          lf.rotation.set(0.95, _pr() * PI * 2, 0.25);
+          mg.add(lf);
+        }
+        parentObj.add(mg);
+      };
+
+      // Overflowing mountain of 38 plump tangerines seated cleanly inside the ruffled burlap mouth (ZERO clipping through cuff!)
+      const layers = [
+        [0.428, 0.122, 12],
+        [0.472, 0.108, 12],
+        [0.512, 0.072, 9],
+        [0.548, 0.028, 5]
+      ];
+      let mIdx = 0;
+      for (const [ly, rad, cnt] of layers) {
+        for (let k = 0; k < cnt; k++) {
+          const a = (k / cnt) * PI * 2 + ly * 11;
+          const rJ = cnt === 5 ? rad * (k === 0 ? 0.0 : 1.0) : rad * (0.68 + 0.30 * _pr());
+          const sz = 0.032 + _pr() * 0.007;
+          addMandarin(sackPivot, Math.cos(a) * rJ, ly + (_pr() - 0.5) * 0.010, Math.sin(a) * rJ, sz, mIdx++, mIdx % 4 === 0);
+        }
+      }
+      mandarinGroup.add(sackPivot);
+
+      // 6 loose tangerines spilled casually on the passenger seat cushion + 2 in the footwell!
+      const spilled = [
+        [0.565, 0.528, -0.155, 0.036, true],
+        [0.635, 0.530, -0.185, 0.038, false],
+        [0.725, 0.527, -0.175, 0.034, false],
+        [0.595, 0.529, -0.110, 0.035, false],
+        [0.785, 0.530, -0.140, 0.037, true],
+        [0.695, 0.528, -0.215, 0.035, false],
+        [0.625, 0.365, -0.420, 0.036, false],
+        [0.740, 0.366, -0.390, 0.037, true]
+      ];
+      spilled.forEach(([x, y, z, r, lf], i) => addMandarin(mandarinGroup, x, y, z, r, i + 1, lf));
+
+      // Warm cozy orange-gold bounce light illuminating the burlap sack & glossy tangerines evenly (zero hotspot!)
+      const mandarinFill = new T2.PointLight(0xffbe78, 0.24, 1.65, 1.4);
+      mandarinFill.position.set(0.32, 1.00, -0.20);
+      mandarinGroup.add(mandarinFill);
+      decorRoot.add(mandarinGroup);
+
       // --- Shared Eye Material Helper (glossy dark eye with crisp catchlight) ---
       const eyeTexCanvas = document.createElement("canvas");
       eyeTexCanvas.width = 64; eyeTexCanvas.height = 64;
@@ -59520,6 +60114,17 @@ vec4 wipeMarks(vec2 p){
               "YXZ"
             );
           }
+        }
+        fishingGroup.visible = passMode === "fishing";
+        if (fishingGroup.visible) {
+          handlePivot.rotation.x = 0.72 + Math.min(0.14, Math.max(-0.14, (st?.az || 0) * -0.025));
+          rod1.rotation.z = -0.24 + Math.min(0.03, Math.max(-0.03, (st?.ax || 0) * -0.008));
+          rod2.rotation.z = -0.34 + Math.min(0.03, Math.max(-0.03, (st?.ax || 0) * -0.008));
+        }
+        mandarinGroup.visible = passMode === "mandarins";
+        if (mandarinGroup.visible) {
+          sackPivot.rotation.z = 0.06 + Math.min(0.028, Math.max(-0.028, (st?.ax || 0) * -0.006));
+          sackPivot.rotation.x = 0.08 + Math.min(0.022, Math.max(-0.022, (st?.az || 0) * -0.005));
         }
       }
       let modeRef = () => "run";
@@ -67732,6 +68337,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           db.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.9ZM18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8ZM5.5 16l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6Z"/></svg><span>Салон и декор</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
           db.onclick = () => { db.blur(); openDecorFn?.(); };
           get("preferences").append(db);
+          const pb = document.createElement("button");
+          pb.id = "openPassenger";
+          pb.setAttribute("aria-controls", "decorPanel");
+          pb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"/></svg><span>Пассажир</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+          pb.onclick = () => { pb.blur(); openDecorFn?.("decorTabPass"); };
+          get("preferences").append(pb);
         }
         for (const [name, keys2] of [["\u0413\u0430\u0437 \u0438 \u0442\u043E\u0440\u043C\u043E\u0437", "W   S   /   \u2191   \u2193"], ["\u0420\u0443\u043B\u044C", "A   D   /   \u2190   \u2192"], ["\u0420\u0443\u0447\u043D\u0438\u043A", "\u041F\u0440\u043E\u0431\u0435\u043B"], ["\u041E\u0431\u0437\u043E\u0440", "\u041F\u043E\u0442\u044F\u043D\u0443\u0442\u044C \u043C\u044B\u0448\u044C\u044E"], ["\u0414\u0432\u043E\u0440\u043D\u0438\u043A\u0438", "E"], ["Гирлянда в салоне", "G"], ["\u0417\u0430\u043F\u0438\u0441\u044C \u0437\u0430\u0435\u0437\u0434\u0430", "V"], ["\u0417\u0432\u0443\u043A", "M"], ["\u0418\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441", "H"], ["\u041D\u0430 \u0432\u0435\u0441\u044C \u044D\u043A\u0440\u0430\u043D", "F"], ["\u041F\u0430\u0443\u0437\u0430", "Esc   /   P"], ["\u041D\u0430 \u0441\u0442\u0430\u0440\u0442", "R"]]) {
           const label = document.createElement("dt"), value = document.createElement("dd");
@@ -68380,7 +68991,8 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           ["decorTabGarland", "decorPaneGarland"],
           ["decorTabPoles", "decorPanePoles"],
           ["decorTabToys", "decorPaneToys"],
-          ["decorTabExtra", "decorPaneExtra"]
+          ["decorTabExtra", "decorPaneExtra"],
+          ["decorTabPass", "decorPanePass"]
         ];
         const selectDecorTab = (activeId) => {
           for (const [bid, pid] of decorTabs) {
@@ -68388,7 +69000,8 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             get(bid).setAttribute("aria-pressed", String(on));
             get(pid).hidden = !on;
           }
-          if (activeId === "decorTabToys") setDecorView(1);
+          if (activeId === "decorTabPass") setDecorView(3);
+          else if (activeId === "decorTabToys") setDecorView(1);
           else if (activeId === "decorTabGarland" || activeId === "decorTabPoles") setDecorView(2);
           else setDecorView(0);
         };
@@ -68437,11 +69050,11 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           const wtg = get("decorWraithToggle"); wtg.setAttribute("aria-pressed", String(c.wraith)); wtg.textContent = c.wraith ? "Вкл." : "Выкл.";
         };
         syncDecorUI();
-        openDecorFn = () => {
+        openDecorFn = (tabId = "decorTabGarland") => {
           syncDecorUI();
           setMode("decor");
           decorPanel.scrollTop = 0;
-          selectDecorTab("decorTabGarland");
+          selectDecorTab(tabId);
         };
         window.__gameModeFn = () => mode;
         wraithCtrl.bindHooks(
