@@ -438,6 +438,16 @@ body.marathon #line{height:2px}
 #decorPanel .decorHint kbd{display:inline-block;padding:1px 5px;border-radius:4px;background:#ffffff16;color:#f3f5f8;font:11px var(--mono,monospace)}
 #decorPanel .decorBoop{width:100%;height:32px;margin:4px 0 2px;font-size:12px;font-weight:500;border:1px solid #ffc48948;border-radius:8px;background:#ffb5741a;color:#ffcf9e;cursor:pointer}
 #decorPanel .decorBoop:hover{background:#ffb5742c;color:#ffe2c4}
+#decorPanel .decorColorRow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;padding:6px 8px;border:1px solid #ffffff16;border-radius:8px;background:#080a0f88;font-size:11px;color:#cfd4dc}
+#decorPanel .decorColorRow[hidden]{display:none}
+#decorPanel .decorColorPair{display:inline-flex;align-items:center;gap:5px}
+#decorPanel .decorColorRow input[type=color]{width:26px;height:22px;padding:0;border:1px solid #ffffff30;border-radius:5px;background:none;cursor:pointer}
+#decorPanel .decorColorRow input[type=color]::-webkit-color-swatch-wrapper{padding:1px}
+#decorPanel .decorColorRow input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+#decorPanel .decorQuickColors{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+#decorPanel .decorQuickColors button{width:16px;height:16px;padding:0;border:1px solid #ffffff3a;border-radius:50%;cursor:pointer;background:var(--sw,#888);transition:transform .12s}
+#decorPanel .decorQuickColors button:hover{transform:scale(1.18);border-color:#fff}
+#decorPanel .decorToggleRow kbd{display:inline-block;padding:1px 5px;margin-left:3px;border-radius:4px;background:#ffffff16;color:#f3f5f8;font:11px var(--mono,monospace)}
 
 /* Subtle festive snowfall ONLY on title screen */
 #nySnow{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden;opacity:0;transition:opacity .6s ease}
@@ -2937,6 +2947,20 @@ const phoneText={
     <button data-val="nordic"><i class="decorSwatch" style="background:#265f3d;color:#265f3d"></i>Сканди</button>
     <button data-val="snowfur"><i class="decorSwatch" style="background:#eef2f7;color:#eef2f7"></i>Мех</button>
     <button data-val="pine"><i class="decorSwatch" style="background:#1c5234;color:#1c5234"></i>Хвоя</button>
+    <button data-val="solid">Однотонная</button>
+    <button data-val="gradient">Градиент</button>
+   </div>
+   <div class="decorColorRow" id="decorWheelWrapColors" hidden>
+    <label class="decorColorPair"><span>Цвет 1</span><input type="color" id="decorWheelWrapC1" value="#8f2230"></label>
+    <label class="decorColorPair" id="decorWheelWrapC2Wrap"><span>Цвет 2</span><input type="color" id="decorWheelWrapC2" value="#284c7e"></label>
+    <div class="decorQuickColors" data-target="wheelWrap">
+     <button type="button" data-c1="#23252a" data-c2="#565b66" style="--sw:#23252a" title="Графит"></button>
+     <button type="button" data-c1="#8f2230" data-c2="#f0a060" style="--sw:#8f2230" title="Бордо / Закат"></button>
+     <button type="button" data-c1="#e6dcd0" data-c2="#a99787" style="--sw:#e6dcd0" title="Крем / Беж"></button>
+     <button type="button" data-c1="#23487d" data-c2="#5cc0e8" style="--sw:#23487d" title="Синий / Лёд"></button>
+     <button type="button" data-c1="#21543d" data-c2="#82c99b" style="--sw:#21543d" title="Изумруд / Мята"></button>
+     <button type="button" data-c1="#8e4f9e" data-c2="#f29cb8" style="--sw:#8e4f9e" title="Сирень / Роза"></button>
+    </div>
    </div>
   </div>
   <div class="decorGroup">
@@ -2946,8 +2970,23 @@ const phoneText={
     <button data-val="red"><i class="decorSwatch" style="background:#b8202c;color:#b8202c"></i>Красные</button>
     <button data-val="cream"><i class="decorSwatch" style="background:#efe8da;color:#efe8da"></i>Белые</button>
     <button data-val="green"><i class="decorSwatch" style="background:#1c5f38;color:#1c5f38"></i>Зелёные</button>
+    <button data-val="solid">Однотонные</button>
+    <button data-val="gradient">Градиент</button>
+   </div>
+   <div class="decorColorRow" id="decorMittensColors" hidden>
+    <label class="decorColorPair"><span>Цвет 1</span><input type="color" id="decorMittensC1" value="#8f2230"></label>
+    <label class="decorColorPair" id="decorMittensC2Wrap"><span>Цвет 2</span><input type="color" id="decorMittensC2" value="#284c7e"></label>
+    <div class="decorQuickColors" data-target="mittens">
+     <button type="button" data-c1="#23252a" data-c2="#565b66" style="--sw:#23252a" title="Графит"></button>
+     <button type="button" data-c1="#8f2230" data-c2="#f0a060" style="--sw:#8f2230" title="Бордо / Закат"></button>
+     <button type="button" data-c1="#e6dcd0" data-c2="#a99787" style="--sw:#e6dcd0" title="Крем / Беж"></button>
+     <button type="button" data-c1="#23487d" data-c2="#5cc0e8" style="--sw:#23487d" title="Синий / Лёд"></button>
+     <button type="button" data-c1="#21543d" data-c2="#82c99b" style="--sw:#21543d" title="Изумруд / Мята"></button>
+     <button type="button" data-c1="#8e4f9e" data-c2="#f29cb8" style="--sw:#8e4f9e" title="Сирень / Роза"></button>
+    </div>
    </div>
   </div>
+  <div class="decorToggleRow"><span>Сигарета <kbd>C</kbd></span><button id="decorCigBtn" type="button">Закурить</button></div>
   <div class="decorGroup">
    <div class="decorLabel"><span>Мишура на панели</span></div>
    <div class="decorPills" id="decorTinsel">
@@ -50885,10 +50924,74 @@ float lampShadow(int i,vec3 p,vec3 n) {
         markerMesh.castShadow = false;
         markerMesh.receiveShadow = true;
 
+        const hexToRgb = (hx) => {
+          const m = /^#?([0-9a-f]{6})$/i.exec(String(hx || "").trim());
+          const v = m ? parseInt(m[1], 16) : 0x8f2230;
+          return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+        };
+        const customWrapCanvas = document.createElement("canvas");
+        customWrapCanvas.width = 512; customWrapCanvas.height = 128;
+        const customWrapTex = new THREE.CanvasTexture(customWrapCanvas);
+        customWrapTex.colorSpace = THREE.SRGBColorSpace;
+        customWrapTex.wrapS = customWrapTex.wrapT = THREE.RepeatWrapping;
+        customWrapTex.anisotropy = 4;
+        const paintCustomWrap = (kind, c1, c2) => {
+          const g = customWrapCanvas.getContext("2d");
+          const [r1, g1, b1] = hexToRgb(c1 || "#8f2230");
+          const [r2, g2, b2] = hexToRgb(c2 || "#284c7e");
+          if (kind === "gradient") {
+            // Seamless around full wheel circumference (c1 -> c2 -> c1 with repeat.x = 1/4.5!)
+            const hg = g.createLinearGradient(0, 0, 512, 0);
+            hg.addColorStop(0.0, `rgb(${r1},${g1},${b1})`);
+            hg.addColorStop(0.5, `rgb(${r2},${g2},${b2})`);
+            hg.addColorStop(1.0, `rgb(${r1},${g1},${b1})`);
+            g.fillStyle = hg;
+            g.fillRect(0, 0, 512, 128);
+            customWrapTex.repeat.set(1 / 4.5, 1);
+          } else {
+            g.fillStyle = `rgb(${r1},${g1},${b1})`;
+            g.fillRect(0, 0, 512, 128);
+            customWrapTex.repeat.set(1, 1);
+          }
+          // Soft plush cylinder edge shading (velvety pillow curvature)
+          const vg = g.createLinearGradient(0, 0, 0, 128);
+          vg.addColorStop(0.0, "rgba(0,0,0,0.28)");
+          vg.addColorStop(0.24, "rgba(255,255,255,0.06)");
+          vg.addColorStop(0.52, "rgba(255,255,255,0.10)");
+          vg.addColorStop(0.78, "rgba(0,0,0,0.06)");
+          vg.addColorStop(1.0, "rgba(0,0,0,0.32)");
+          g.fillStyle = vg; g.fillRect(0, 0, 512, 128);
+          // Fine plush tonal micro-stitch along inner seam borders
+          g.strokeStyle = "rgba(255,255,255,0.14)";
+          g.lineWidth = 1.6;
+          g.setLineDash([7, 5]);
+          g.beginPath(); g.moveTo(0, 12); g.lineTo(512, 12); g.moveTo(0, 116); g.lineTo(512, 116); g.stroke();
+          g.setLineDash([]);
+          // Soft Alcantara / velour micro-fiber nap
+          let rs = 9417;
+          const rr = () => (rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0) / 4294967296;
+          for (let i = 0; i < 6200; i++) {
+            g.fillStyle = rr() > 0.5 ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.10)";
+            const fw = 1.5 + rr() * 2.5, fh = 1 + rr() * 2.2;
+            g.fillRect(rr() * 512, rr() * 128, fw, fh);
+          }
+          customWrapTex.needsUpdate = true;
+        };
+
         const texCache = {};
-        root.userData.setWrap = (kind) => {
+        root.userData.setWrap = (kind, c1, c2) => {
           if (!kind || kind === "stock") {
             wrapMesh.visible = false;
+            markerMesh.visible = false;
+            return;
+          }
+          if (kind === "solid" || kind === "gradient") {
+            paintCustomWrap(kind, c1, c2);
+            wrapMat.map = customWrapTex;
+            wrapMat.roughness = 0.96;
+            wrapMat.normalScale.set(1.12, 1.12);
+            wrapMat.needsUpdate = true;
+            wrapMesh.visible = true;
             markerMesh.visible = false;
             return;
           }
@@ -52575,13 +52678,65 @@ float lampShadow(int i,vec3 p,vec3 n) {
         t.repeat.set(1.5, 1.5);
         return t;
       };
+      const customMittenCanvas = document.createElement("canvas");
+      customMittenCanvas.width = 256; customMittenCanvas.height = 256;
+      const customMittenTex = new THREE.CanvasTexture(customMittenCanvas);
+      customMittenTex.colorSpace = THREE.SRGBColorSpace;
+      customMittenTex.wrapS = customMittenTex.wrapT = THREE.RepeatWrapping;
+      customMittenTex.repeat.set(1.35, 1.35);
+      const customMittenMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: customMittenTex,
+        normalMap: knurl,
+        normalScale: new THREE.Vector2(0.95, 0.95),
+        roughness: 0.95,
+        metalness: 0,
+        vertexColors: false
+      });
+      const paintCustomMitten = (kind, c1, c2) => {
+        const g = customMittenCanvas.getContext("2d");
+        const parseHx = (hx, fb) => {
+          const m = /^#?([0-9a-f]{6})$/i.exec(String(hx || "").trim());
+          return m ? "#" + m[1] : fb;
+        };
+        const col1 = parseHx(c1, "#8f2230"), col2 = parseHx(c2, "#284c7e");
+        if (kind === "gradient") {
+          const gr = g.createLinearGradient(0, 0, 256, 256);
+          gr.addColorStop(0.0, col1);
+          gr.addColorStop(1.0, col2);
+          g.fillStyle = gr;
+        } else {
+          g.fillStyle = col1;
+        }
+        g.fillRect(0, 0, 256, 256);
+        // Subtle soft tonal knit V-stitch texture (cozy woolen fleece look!)
+        g.lineWidth = 2.6;
+        for (let y = 0; y < 256; y += 22) {
+          for (let x = 0; x < 256; x += 22) {
+            g.strokeStyle = "rgba(255,255,255,0.12)";
+            g.beginPath(); g.moveTo(x + 4, y + 6); g.lineTo(x + 11, y + 16); g.lineTo(x + 18, y + 6); g.stroke();
+            g.strokeStyle = "rgba(0,0,0,0.13)";
+            g.beginPath(); g.moveTo(x + 4, y + 8); g.lineTo(x + 11, y + 18); g.lineTo(x + 18, y + 8); g.stroke();
+          }
+        }
+        let ms = 6129;
+        const mr = () => (ms = (Math.imul(ms, 1664525) + 1013904223) >>> 0) / 4294967296;
+        for (let i = 0; i < 3800; i++) {
+          g.fillStyle = mr() > 0.5 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.11)";
+          g.fillRect(mr() * 256, mr() * 256, 2, 3);
+        }
+        customMittenTex.needsUpdate = true;
+      };
       const mittenTexCache = {};
       const mittenMatCache = {};
-      const applyMittens = (kind) => {
+      const applyMittens = (kind, c1, c2) => {
         const isStock = !kind || kind === "stock";
         for (const a of arms) {
           if (isStock) {
             a.hand.material = gloveMat;
+          } else if (kind === "solid" || kind === "gradient") {
+            paintCustomMitten(kind, c1, c2);
+            a.hand.material = customMittenMat;
           } else {
             if (!mittenMatCache[kind]) {
               mittenTexCache[kind] = makeMittenTex(kind);
@@ -52638,7 +52793,15 @@ float lampShadow(int i,vec3 p,vec3 n) {
           }
           const feed = angle * side < 0 ? 0.17 * motion * curve2(0.6, 1.2, -side * angle) * (1 - curve2(2.24, 2.8, -side * angle)) * (1 - oneHand) : 0;
           hand2.morphTargetInfluences[0] = min2(1, ((0.89 * release + feed) * (1 - sh) + 0.94 * flight + 0.13 * sh) * (1 - reachR) + 0.91 * pass);
-          const flex = curve2(0.13, 1.71, turn) * (1 - sh) * (1 - reachR);
+          let flex = curve2(0.13, 1.71, turn) * (1 - sh) * (1 - reachR);
+          const _cigArm = window.__cigArmPose && window.__cigArmPose[side];
+          if (_cigArm && _cigArm.w > 0.001) {
+            const cw = Math.max(0, Math.min(1, _cigArm.w));
+            hand2.position.lerp(_cigArm.pos, cw);
+            hand2.quaternion.slerp(_cigArm.quat, cw);
+            hand2.morphTargetInfluences[0] = hand2.morphTargetInfluences[0] * (1 - cw) + _cigArm.grip * cw;
+            flex = flex * (1 - cw) + _cigArm.flex * cw;
+          }
           hand2.morphTargetInfluences[1] = flex;
           wrist.set(1e-3, -0.06, 0.095).lerp(raisedWrist, flex);
           wrist.x *= side;
@@ -58379,7 +58542,11 @@ vec4 wipeMarks(vec2 p){
       poleBright: 115,
       poleScope: "all",
       wheelWrap: "plush",
+      wheelWrapColor1: "#8f2230",
+      wheelWrapColor2: "#284c7e",
       mittens: "red",
+      mittensColor1: "#8f2230",
+      mittensColor2: "#284c7e",
       tinsel: "multi",
       dog: true,
       passenger: "dog",
@@ -58406,6 +58573,9 @@ vec4 wipeMarks(vec2 p){
         if (parsed && typeof parsed === "object") {
           for (const k of ["garland", "mode", "drape", "ambient", "mirrorOrnament", "poleGarland", "poleMode", "poleScope", "wheelWrap", "mittens", "tinsel"]) {
             if (typeof parsed[k] === "string") cfg[k] = parsed[k];
+          }
+          for (const k of ["wheelWrapColor1", "wheelWrapColor2", "mittensColor1", "mittensColor2"]) {
+            if (typeof parsed[k] === "string" && /^#[0-9a-f]{6}$/i.test(parsed[k])) cfg[k] = parsed[k];
           }
           if (Number.isFinite(parsed.brightness)) cfg.brightness = Math.max(20, Math.min(150, parsed.brightness));
           if (Number.isFinite(parsed.bobbleGain)) cfg.bobbleGain = Math.max(40, Math.min(180, parsed.bobbleGain));
@@ -59935,8 +60105,8 @@ vec4 wipeMarks(vec2 p){
         if (tinselMeshes) tinselMeshes.apply(cfg.tinsel || "multi");
         for (const slot of bobbleSlots) setSlotToy(slot, cfg.slots[slot.key] || "none");
         if (setMirrorOrnament) setMirrorOrnament(cfg.mirrorOrnament || "cedar");
-        if (setWheelWrap) setWheelWrap(cfg.wheelWrap || "plush");
-        if (setMittens) setMittens(cfg.mittens || "red");
+        if (setWheelWrap) setWheelWrap(cfg.wheelWrap || "plush", cfg.wheelWrapColor1, cfg.wheelWrapColor2);
+        if (setMittens) setMittens(cfg.mittens || "red", cfg.mittensColor1, cfg.mittensColor2);
         if (window.__updatePoleGarlandsCfg) window.__updatePoleGarlandsCfg(cfg);
         if (window.__updateWraithCfg) window.__updateWraithCfg(cfg);
         if (window.__applyGfxPreset) window.__applyGfxPreset(cfg.gfx || (document.documentElement.classList.contains("handheld") ? "low" : "ultra"));
@@ -63790,6 +63960,557 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       window.__wraithCtrl = api;
       return api;
     })();
+
+    // === Cigarette Smoking System (KeyC): hands draw & light with flint-wheel SFX, then hands-free 2-min burn in teeth! ===
+    const cigCtrl = (() => {
+      const BURN_DURATION = 120.0; // ~2 minutes down to the filter!
+      const DRAW_DURATION = 2.45;  // hands bring cig + lighter, spark & flame, return to wheel!
+      const TOSS_DURATION = 0.50;
+      const FILTER_LEN = 0.025;
+      const PAPER_FULL_LEN = 0.062;
+      const CIG_R = 0.0038;
+
+      let built = false;
+      let state = "off"; // off | draw | smoke | toss
+      let drawAge = 0, burnSec = 0, tossAge = 0;
+      let ashLen = 0.0035;
+      let nextPuffAt = 6.2, puffAge = -1, puffDur = 1.4, didExhale = false;
+      let didLightSound = false;
+      let lastNow = performance.now() * 0.001;
+      let lastSmokeSpawn = 0;
+      let onStatusChange = null;
+
+      // Lazy 3D objects
+      let cigRoot = null, paperMesh = null, charMesh = null, emberMesh = null, emberMat = null, emberHalo = null, emberHaloMat = null, ashMesh = null, emberLight = null;
+      let lighterGroup = null, flameOuter = null, flameCore = null, lighterLight = null;
+      let smokeGroup = null, puffs = [];
+      let ac = null;
+
+      // Preallocated math scratch
+      const qCam = new T.Quaternion(), qOff = new T.Quaternion(), eTmp = new T.Euler(0, 0, 0, "YXZ");
+      const vMouth = new T.Vector3(), vStart = new T.Vector3(), vCigPos = new T.Vector3();
+      const vTip = new T.Vector3(), vFilter = new T.Vector3(), vDir = new T.Vector3();
+      const vLighter = new T.Vector3(), vLighterHome = new T.Vector3();
+      const armPosR = new T.Vector3(), armPosL = new T.Vector3();
+      const armQuatR = new T.Quaternion(), armQuatL = new T.Quaternion();
+      const qRightCig = new T.Quaternion().setFromEuler(new T.Euler(-1.25, 0.25, -0.35, "YXZ"));
+      const qLeftLight = new T.Quaternion().setFromEuler(new T.Euler(-1.32, -0.20, 0.30, "YXZ"));
+      const armPose = {
+        "1": { w: 0, pos: armPosR, quat: armQuatR, grip: 0.72, flex: 0.32 },
+        "-1": { w: 0, pos: armPosL, quat: armQuatL, grip: 0.85, flex: 0.26 }
+      };
+      window.__cigArmPose = armPose;
+
+      const makeCorkTex = () => {
+        const cv = document.createElement("canvas"); cv.width = 128; cv.height = 64;
+        const g = cv.getContext("2d");
+        g.fillStyle = "#c98546"; g.fillRect(0, 0, 128, 64);
+        let s = 3307; const rr = () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296;
+        for (let i = 0; i < 420; i++) {
+          g.fillStyle = rr() > 0.45 ? "rgba(255,214,158,0.34)" : "rgba(116,58,20,0.28)";
+          g.fillRect(rr() * 128, rr() * 64, 2 + rr() * 6, 1 + rr() * 3);
+        }
+        g.fillStyle = "#e0c068"; g.fillRect(0, 56, 128, 8); // classic gold band around filter-paper seam!
+        const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx;
+      };
+      const makePaperTex = () => {
+        const cv = document.createElement("canvas"); cv.width = 128; cv.height = 64;
+        const g = cv.getContext("2d");
+        g.fillStyle = "#ece7dc"; g.fillRect(0, 0, 128, 64);
+        g.fillStyle = "rgba(135,126,112,0.20)";
+        for (let y = 0; y < 64; y += 5) g.fillRect(0, y, 128, 1.2);
+        const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx;
+      };
+      const makeAshTex = () => {
+        const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64;
+        const g = cv.getContext("2d");
+        g.fillStyle = "#8a8885"; g.fillRect(0, 0, 64, 64);
+        let s = 9182; const rr = () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296;
+        for (let i = 0; i < 550; i++) {
+          const v = 70 + Math.floor(rr() * 135);
+          g.fillStyle = `rgb(${v},${v},${v - 3})`;
+          g.fillRect(rr() * 64, rr() * 64, 2 + rr() * 3, 2 + rr() * 3);
+        }
+        const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx;
+      };
+      const makeSmokeTex = () => {
+        const cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
+        const g = cv.getContext("2d");
+        const rg = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+        rg.addColorStop(0.0, "rgba(225,232,244,0.85)");
+        rg.addColorStop(0.42, "rgba(195,208,226,0.44)");
+        rg.addColorStop(0.75, "rgba(170,185,208,0.14)");
+        rg.addColorStop(1.0, "rgba(160,175,198,0)");
+        g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+        const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx;
+      };
+
+      const ensureAC = () => {
+        if (ac) { if (ac.state === "suspended") ac.resume().catch(() => {}); return ac; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { ac = new AC(); } catch { return null; }
+        if (ac.state === "suspended") ac.resume().catch(() => {});
+        return ac;
+      };
+      const noiseBuf = (ctx, dur) => {
+        const n = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        const b = ctx.createBuffer(1, n, ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        return b;
+      };
+      const playLighterClick = () => {
+        const ctx = ensureAC(); if (!ctx) return;
+        const t0 = ctx.currentTime;
+        // 1) Crisp metallic lid / mechanism click
+        const clickSrc = ctx.createBufferSource(); clickSrc.buffer = noiseBuf(ctx, 0.032);
+        const clickBp = ctx.createBiquadFilter(); clickBp.type = "bandpass"; clickBp.frequency.value = 3400; clickBp.Q.value = 4.2;
+        const clickG = ctx.createGain();
+        clickG.gain.setValueAtTime(0.001, t0);
+        clickG.gain.linearRampToValueAtTime(0.55, t0 + 0.002);
+        clickG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.026);
+        clickSrc.connect(clickBp); clickBp.connect(clickG); clickG.connect(ctx.destination);
+        clickSrc.start(t0); clickSrc.stop(t0 + 0.032);
+        const ping = ctx.createOscillator(); ping.type = "triangle";
+        ping.frequency.setValueAtTime(4900, t0); ping.frequency.exponentialRampToValueAtTime(2800, t0 + 0.024);
+        const pingG = ctx.createGain(); pingG.gain.setValueAtTime(0.14, t0); pingG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.028);
+        ping.connect(pingG); pingG.connect(ctx.destination); ping.start(t0); ping.stop(t0 + 0.03);
+        // 2) Flint wheel scratch ("chik-chik!")
+        for (const off of [0.055, 0.115]) {
+          const fl = ctx.createBufferSource(); fl.buffer = noiseBuf(ctx, 0.048);
+          const hp = ctx.createBiquadFilter(); hp.type = "bandpass"; hp.frequency.setValueAtTime(2900, t0 + off); hp.frequency.linearRampToValueAtTime(4600, t0 + off + 0.04); hp.Q.value = 2.6;
+          const fg = ctx.createGain();
+          fg.gain.setValueAtTime(0.001, t0 + off);
+          fg.gain.linearRampToValueAtTime(off > 0.08 ? 0.62 : 0.34, t0 + off + 0.006);
+          fg.gain.exponentialRampToValueAtTime(0.001, t0 + off + 0.046);
+          fl.connect(hp); hp.connect(fg); fg.connect(ctx.destination);
+          fl.start(t0 + off); fl.stop(t0 + off + 0.048);
+        }
+        // 3) Soft gas ignition whoosh ("fshhh!")
+        const gas = ctx.createBufferSource(); gas.buffer = noiseBuf(ctx, 0.36);
+        const gBp = ctx.createBiquadFilter(); gBp.type = "bandpass";
+        gBp.frequency.setValueAtTime(720, t0 + 0.13); gBp.frequency.exponentialRampToValueAtTime(1480, t0 + 0.19); gBp.frequency.exponentialRampToValueAtTime(520, t0 + 0.44);
+        gBp.Q.value = 1.4;
+        const gG = ctx.createGain();
+        gG.gain.setValueAtTime(0.001, t0 + 0.13);
+        gG.gain.linearRampToValueAtTime(0.26, t0 + 0.165);
+        gG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.46);
+        gas.connect(gBp); gBp.connect(gG); gG.connect(ctx.destination);
+        gas.start(t0 + 0.13); gas.stop(t0 + 0.48);
+      };
+      const playBreath = (inhale) => {
+        const ctx = ensureAC(); if (!ctx) return;
+        const t0 = ctx.currentTime;
+        const dur = inhale ? 0.82 : 1.05;
+        const src = ctx.createBufferSource(); src.buffer = noiseBuf(ctx, dur);
+        const bp = ctx.createBiquadFilter(); bp.type = "bandpass";
+        bp.frequency.setValueAtTime(inhale ? 1150 : 620, t0);
+        bp.frequency.linearRampToValueAtTime(inhale ? 1650 : 380, t0 + dur);
+        bp.Q.value = inhale ? 1.8 : 1.1;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(inhale ? 0.055 : 0.036, t0 + dur * 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+        src.start(t0); src.stop(t0 + dur + 0.02);
+      };
+
+      const ensureBuilt = () => {
+        if (built) return;
+        built = true;
+
+        // 3D Cigarette (oriented along -Z: filter at z = 0..+FILTER_LEN? Let's put mouth end at z = 0, tip extending along -Z!)
+        cigRoot = new T.Group();
+        cigRoot.name = "Driver cigarette";
+        cigRoot.visible = false;
+        const filterGeo = new T.CylinderGeometry(CIG_R, CIG_R * 1.01, FILTER_LEN, 18);
+        filterGeo.rotateX(PI * 0.5);
+        const filterMat = new T.MeshStandardMaterial({ map: makeCorkTex(), roughness: 0.84, metalness: 0.02 });
+        const filter = new T.Mesh(filterGeo, filterMat);
+        filter.position.z = -FILTER_LEN * 0.5;
+        cigRoot.add(filter);
+
+        // Paper shaft (unit length 1 along -Z, scaled dynamically as cigarette burns down!)
+        const paperGeo = new T.CylinderGeometry(CIG_R * 0.99, CIG_R * 0.99, 1.0, 18);
+        paperGeo.rotateX(PI * 0.5);
+        paperGeo.translate(0, 0, -0.5);
+        const paperMat = new T.MeshStandardMaterial({ map: makePaperTex(), roughness: 0.90, metalness: 0.0 });
+        paperMesh = new T.Mesh(paperGeo, paperMat);
+        paperMesh.position.z = -FILTER_LEN;
+        cigRoot.add(paperMesh);
+
+        // Scorched brown char ring right behind glowing ember
+        const charGeo = new T.CylinderGeometry(CIG_R * 1.01, CIG_R * 1.02, 0.0028, 18);
+        charGeo.rotateX(PI * 0.5);
+        charMesh = new T.Mesh(charGeo, new T.MeshStandardMaterial({ color: 0x261810, roughness: 0.98 }));
+        cigRoot.add(charMesh);
+
+        // Glowing ember cap (HDR toneMapped:false so it blooms warmly at night during inhales!)
+        const emberGeo = new T.SphereGeometry(CIG_R * 1.04, 16, 10);
+        emberGeo.scale(1.0, 1.0, 0.92);
+        emberMat = new T.MeshBasicMaterial({ color: new T.Color(1.8, 0.36, 0.06), toneMapped: false });
+        emberMesh = new T.Mesh(emberGeo, emberMat);
+        cigRoot.add(emberMesh);
+
+        // Soft glowing ember halo sprite (deep ember crimson-orange, compact & realistic!)
+        const haloTex = makeSmokeTex();
+        emberHaloMat = new T.SpriteMaterial({ map: haloTex, transparent: true, opacity: 0.35, depthWrite: false, blending: T.AdditiveBlending, color: new T.Color(2.0, 0.30, 0.04), toneMapped: false });
+        emberHalo = new T.Sprite(emberHaloMat);
+        emberHalo.scale.setScalar(0.014);
+        cigRoot.add(emberHalo);
+
+        // Growing & flaking grey ash cone/tip
+        const ashGeo = new T.CylinderGeometry(CIG_R * 0.88, CIG_R * 0.98, 1.0, 14);
+        ashGeo.rotateX(PI * 0.5);
+        ashGeo.translate(0, 0, -0.5);
+        const ashMat = new T.MeshStandardMaterial({ map: makeAshTex(), roughness: 0.99, metalness: 0.0 });
+        ashMesh = new T.Mesh(ashGeo, ashMat);
+        cigRoot.add(ashMesh);
+
+        emberLight = new T.PointLight(0xff5a18, 0, 0.62, 1.8);
+        cigRoot.add(emberLight);
+        room.add(cigRoot);
+
+        // 3D Chrome Flip-Top Lighter + animated dual-cone flame (realistic Zippo scale!)
+        lighterGroup = new T.Group();
+        lighterGroup.name = "Chrome lighter";
+        lighterGroup.visible = false;
+        const chromeMat = new T.MeshStandardMaterial({ color: 0xd2d7de, roughness: 0.22, metalness: 0.92 });
+        const darkMetal = new T.MeshStandardMaterial({ color: 0x2a2d32, roughness: 0.55, metalness: 0.65 });
+        const body = new T.Mesh(new T.BoxGeometry(0.026, 0.038, 0.011), chromeMat);
+        body.position.y = -0.021;
+        lighterGroup.add(body);
+        const guard = new T.Mesh(new T.BoxGeometry(0.015, 0.012, 0.009), chromeMat);
+        guard.position.set(-0.002, 0.004, 0);
+        lighterGroup.add(guard);
+        const wheel = new T.Mesh(new T.CylinderGeometry(0.0048, 0.0048, 0.005, 14), darkMetal);
+        wheel.rotation.x = PI * 0.5; wheel.position.set(0.008, 0.003, 0);
+        lighterGroup.add(wheel);
+        const lid = new T.Mesh(new T.BoxGeometry(0.026, 0.014, 0.011), chromeMat);
+        lid.position.set(-0.018, 0.006, 0); lid.rotation.z = 1.9;
+        lighterGroup.add(lid);
+        const fOuterGeo = new T.ConeGeometry(0.0068, 0.030, 10);
+        fOuterGeo.translate(0, 0.015, 0);
+        flameOuter = new T.Mesh(fOuterGeo, new T.MeshBasicMaterial({ color: new T.Color(2.9, 1.15, 0.18), transparent: true, opacity: 0.94, toneMapped: false, depthWrite: false }));
+        flameOuter.position.set(-0.002, 0.009, 0);
+        lighterGroup.add(flameOuter);
+        const fCoreGeo = new T.ConeGeometry(0.0036, 0.016, 10);
+        fCoreGeo.translate(0, 0.008, 0);
+        flameCore = new T.Mesh(fCoreGeo, new T.MeshBasicMaterial({ color: new T.Color(1.4, 2.1, 3.4), transparent: true, opacity: 0.96, toneMapped: false, depthWrite: false }));
+        flameCore.position.set(-0.002, 0.009, 0);
+        lighterGroup.add(flameCore);
+        lighterLight = new T.PointLight(0xff9c3c, 0, 1.25, 1.5);
+        lighterLight.position.set(-0.002, 0.024, 0.010);
+        lighterGroup.add(lighterLight);
+        room.add(lighterGroup);
+
+        // Soft cigarette smoke sprite pool (lives in room space so trails drift naturally!)
+        smokeGroup = new T.Group();
+        smokeGroup.name = "Cigarette smoke";
+        const sTex = makeSmokeTex();
+        puffs = Array.from({ length: 28 }, () => {
+          const sm = new T.SpriteMaterial({ map: sTex, transparent: true, opacity: 0, depthWrite: false, color: 0xdce6f5 });
+          const sp = new T.Sprite(sm);
+          sp.visible = false; sp.renderOrder = 22;
+          smokeGroup.add(sp);
+          return { sp, mat: sm, age: 99, life: 1, vx: 0, vy: 0, vz: 0, s0: 0.01, s1: 0.08, maxOp: 0.2 };
+        });
+        room.add(smokeGroup);
+      };
+
+      const spawnPuff = (pos, vx, vy, vz, s0, s1, life, maxOp, tint = 0xdce6f5) => {
+        if (!smokeGroup) return;
+        for (const p of puffs) {
+          if (p.age >= p.life) {
+            p.age = 0; p.life = life;
+            p.vx = vx; p.vy = vy; p.vz = vz;
+            p.s0 = s0; p.s1 = s1; p.maxOp = maxOp;
+            p.mat.color.setHex(tint);
+            p.mat.opacity = 0;
+            p.sp.position.copy(pos);
+            p.sp.scale.setScalar(s0);
+            p.sp.visible = true;
+            return;
+          }
+        }
+      };
+
+      const smooth = (a, b, x) => {
+        const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+      };
+
+      const resetSmoke = () => {
+        for (const p of puffs) { p.age = 99; p.sp.visible = false; }
+      };
+
+      const toggle = () => {
+        ensureBuilt();
+        if (state === "off") {
+          state = "draw";
+          drawAge = 0; burnSec = 0; tossAge = 0;
+          ashLen = 0.0015;
+          puffAge = -1; nextPuffAt = 5.8 + Math.random() * 2.5; didExhale = false;
+          didLightSound = false;
+          lastNow = performance.now() * 0.001;
+          onStatusChange?.("Закурил…");
+          return "draw";
+        }
+        if (state === "smoke") {
+          state = "toss";
+          tossAge = 0;
+          onStatusChange?.("Выбросил окурок");
+          return "toss";
+        }
+        return state;
+      };
+
+      const update = (st, camObj) => {
+        const now = performance.now() * 0.001;
+        const dt = Math.min(0.05, Math.max(0.001, now - lastNow));
+        lastNow = now;
+        if (!built) return;
+
+        // Update flying smoke puffs even after tossing cig
+        for (const p of puffs) {
+          if (p.age >= p.life) continue;
+          p.age += dt;
+          const u = p.age / p.life;
+          if (u >= 1) { p.sp.visible = false; continue; }
+          p.sp.position.x += p.vx * dt + Math.sin(now * 2.1 + p.vx * 11) * 0.006 * dt;
+          p.sp.position.y += p.vy * dt;
+          p.sp.position.z += p.vz * dt;
+          p.vx *= 1 - dt * 1.4;
+          p.vz *= 1 - dt * 1.5;
+          const sz = p.s0 + (p.s1 - p.s0) * Math.pow(u, 0.72);
+          p.sp.scale.set(sz, sz * 1.05, 1);
+          p.mat.opacity = p.maxOp * Math.sin(Math.min(1, u) * PI) * (1 - u * 0.35);
+        }
+
+        if (state === "off") {
+          cigRoot.visible = false;
+          lighterGroup.visible = false;
+          emberLight.intensity = 0;
+          lighterLight.intensity = 0;
+          armPose["1"].w = 0;
+          armPose["-1"].w = 0;
+          return;
+        }
+
+        qCam.copy(camObj.quaternion);
+        // Side 3/4 view in lower-right corner: cork filter at right lip corner, paper angled LEFT-FORWARD so glowing ember & ash are 100% visible!
+        const wobbleX = Math.sin(now * 1.9) * 0.0008 + Math.min(0.004, Math.max(-0.004, (st?.ax || 0) * -0.0005));
+        const wobbleY = Math.cos(now * 2.3) * 0.0007;
+        vMouth.set(0.098 + wobbleX, -0.072 + wobbleY, -0.242).applyQuaternion(qCam).add(camObj.position);
+        vStart.set(0.155, -0.195, -0.340).applyQuaternion(qCam).add(camObj.position);
+
+        let inhaleLvl = 0;
+        let lit = false;
+        let flameLvl = 0;
+
+        if (state === "draw") {
+          drawAge += dt;
+          // 1. Right hand lifts cigarette from lower-right into mouth (0.0 -> 0.70s), then cleanly returns to wheel BEFORE flame!
+          const rIn = smooth(0.0, 0.70, drawAge);
+          const rOut = smooth(0.84, 1.24, drawAge);
+          const rW = rIn * (1 - rOut);
+          vCigPos.lerpVectors(vStart, vMouth, rIn);
+          qOff.setFromEuler(eTmp.set(0.05, 0.66 - 0.14 * (1 - rIn), -0.08, "YXZ"));
+          cigRoot.position.copy(vCigPos);
+          cigRoot.quaternion.copy(qCam).multiply(qOff);
+          cigRoot.visible = true;
+
+          // Update tip/filter world positions for exact hand IK tracking!
+          vDir.set(0, 0, -1).applyQuaternion(cigRoot.quaternion);
+          vFilter.copy(cigRoot.position).addScaledVector(vDir, FILTER_LEN * 0.7);
+          vTip.copy(cigRoot.position).addScaledVector(vDir, FILTER_LEN + PAPER_FULL_LEN);
+
+          // Right hand holds filter from lower-right, away from lens!
+          armPosR.copy(vFilter).addScaledVector(new T.Vector3(0.042, -0.048, -0.075).applyQuaternion(qCam), 1);
+          armQuatR.copy(qCam).multiply(qRightCig);
+          armPose["1"].flex = 0.08;
+          armPose["1"].w = rW;
+
+          // 2. Left hand brings chrome lighter cleanly BELOW cigarette tip (0.58 -> 1.02s), clicks at 1.06s, flames till 1.82s!
+          const lIn = smooth(0.58, 1.02, drawAge);
+          const lOut = smooth(1.82, 2.40, drawAge);
+          const lW = lIn * (1 - lOut);
+          vLighterHome.set(-0.15, -0.19, -0.35).applyQuaternion(qCam).add(camObj.position);
+          vLighter.copy(vTip).addScaledVector(new T.Vector3(-0.002, -0.036, 0.0).applyQuaternion(qCam), 1);
+          lighterGroup.position.lerpVectors(vLighterHome, vLighter, lIn);
+          lighterGroup.quaternion.copy(qCam);
+          lighterGroup.visible = lW > 0.04;
+
+          // Keep wrist forward-left & slightly below lighter so glove grips side cleanly and sleeve aims down to shoulder (zero open-cuff facing lens!)
+          armPosL.copy(lighterGroup.position).addScaledVector(new T.Vector3(-0.032, -0.022, -0.068).applyQuaternion(qCam), 1);
+          armQuatL.copy(qCam).multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.35, -0.65, 0.25, "YXZ")));
+          armPose["-1"].flex = 0.06;
+          armPose["-1"].w = lW;
+
+          if (drawAge >= 1.06 && !didLightSound) {
+            didLightSound = true;
+            playLighterClick();
+          }
+          if (drawAge >= 1.12 && drawAge < 1.82) {
+            flameLvl = smooth(1.12, 1.24, drawAge) * (1 - smooth(1.70, 1.82, drawAge));
+            lit = true;
+            inhaleLvl = smooth(1.20, 1.42, drawAge) * (1 - smooth(1.66, 1.82, drawAge));
+            burnSec += dt * (1.0 + inhaleLvl * 2.2);
+          }
+          if (drawAge >= DRAW_DURATION) {
+            state = "smoke";
+            armPose["1"].w = 0;
+            armPose["-1"].w = 0;
+            lighterGroup.visible = false;
+            didExhale = false; puffAge = 1.41; // exhale first drag gently right as hands hit the wheel!
+            playBreath(false);
+          }
+        } else if (state === "smoke") {
+          lit = true;
+          armPose["1"].w = 0;
+          armPose["-1"].w = 0;
+          lighterGroup.visible = false;
+
+          // Periodic inhale/exhale cycle while hands stay 100% on the wheel!
+          if (puffAge < 0) {
+            nextPuffAt -= dt;
+            if (nextPuffAt <= 0) {
+              puffAge = 0; puffDur = 1.35 + Math.random() * 0.35; didExhale = false;
+              playBreath(true);
+            }
+          } else {
+            puffAge += dt;
+            if (puffAge < puffDur) {
+              inhaleLvl = Math.sin((puffAge / puffDur) * PI);
+            } else if (!didExhale) {
+              didExhale = true;
+              playBreath(false);
+              // Exhale 5 soft wisps drifting forward-right-up (never blocking the road!)
+              const exOrigin = new T.Vector3(0.088, -0.056, -0.235).applyQuaternion(qCam).add(camObj.position);
+              for (let k = 0; k < 5; k++) {
+                const fwd = new T.Vector3(0.05 + k * 0.025, 0.085 + Math.random() * 0.04, -0.14 - Math.random() * 0.07).applyQuaternion(qCam);
+                spawnPuff(exOrigin, fwd.x, fwd.y, fwd.z, 0.018, 0.145 + Math.random() * 0.04, 2.2 + Math.random() * 0.6, 0.22, 0xd8e4f2);
+              }
+            } else if (puffAge >= puffDur + 1.2) {
+              puffAge = -1;
+              nextPuffAt = 6.2 + Math.random() * 3.8;
+            }
+          }
+
+          // Burn down over ~120 seconds (inhales burn faster + slightly pull cig closer in lips!)
+          const burnRate = 1.0 + inhaleLvl * 2.2;
+          burnSec += dt * burnRate;
+          ashLen = Math.min(0.014, ashLen + dt * burnRate * 0.00052);
+          if (ashLen > 0.0125 && Math.random() < dt * (0.25 + (st?.rough || 0) * 1.4)) {
+            ashLen = 0.0025; // ash naturally flakes off on bumps!
+          }
+
+          const pullIn = inhaleLvl * 0.005;
+          cigRoot.position.copy(vMouth).addScaledVector(new T.Vector3(-0.002, 0.0025, pullIn).applyQuaternion(qCam), 1);
+          qOff.setFromEuler(eTmp.set(0.05 + inhaleLvl * 0.025, 0.66, -0.08 + Math.sin(now * 1.4) * 0.012, "YXZ"));
+          cigRoot.quaternion.copy(qCam).multiply(qOff);
+          cigRoot.visible = true;
+
+          if (burnSec >= BURN_DURATION) {
+            state = "toss";
+            tossAge = 0;
+            onStatusChange?.("Докурил");
+          }
+        } else if (state === "toss") {
+          tossAge += dt;
+          armPose["1"].w = 0; armPose["-1"].w = 0;
+          lighterGroup.visible = false;
+          const u = smooth(0, TOSS_DURATION, tossAge);
+          cigRoot.position.copy(vMouth).addScaledVector(new T.Vector3(0.06 * u, -0.14 * u, -0.05 * u).applyQuaternion(qCam), 1);
+          cigRoot.rotation.z += dt * 4.5;
+          if (tossAge >= TOSS_DURATION) {
+            state = "off";
+            cigRoot.visible = false;
+            emberLight.intensity = 0;
+            return;
+          }
+        }
+
+        // Update burning paper length, char ring, glowing ember & ash tip!
+        const frac = Math.min(1.0, burnSec / BURN_DURATION);
+        const curPaper = Math.max(0.0022, PAPER_FULL_LEN * (1.0 - frac));
+        paperMesh.scale.set(1, 1, curPaper);
+        const tipZ = -(FILTER_LEN + curPaper);
+        charMesh.position.z = tipZ + 0.001;
+        emberMesh.position.z = tipZ - 0.0005;
+        ashMesh.position.z = tipZ - 0.001;
+        ashMesh.scale.set(1, 1, Math.max(0.001, ashLen));
+        ashMesh.visible = lit || frac > 0.02;
+
+        if (lit) {
+          const glow = 0.72 + inhaleLvl * 2.35 + 0.16 * Math.sin(now * 17.0);
+          emberMat.color.setRGB(1.25 * glow, (0.24 + inhaleLvl * 0.28) * glow, (0.04 + inhaleLvl * 0.06) * glow);
+          emberHalo.visible = true;
+          emberHalo.position.set(0, 0, tipZ - 0.002);
+          const hs = 0.010 + inhaleLvl * 0.011;
+          emberHalo.scale.set(hs, hs, 1);
+          emberHaloMat.opacity = 0.24 + inhaleLvl * 0.44;
+          emberLight.position.set(0, 0, tipZ - 0.008);
+          emberLight.intensity = 0.08 + inhaleLvl * 0.28;
+          // Continuous wispy idling smoke strand drifting up from ember!
+          if (now - lastSmokeSpawn > (inhaleLvl > 0.1 ? 0.13 : 0.20)) {
+            lastSmokeSpawn = now;
+            vDir.set(0, 0, -1).applyQuaternion(cigRoot.quaternion);
+            const tipW = new T.Vector3().copy(cigRoot.position).addScaledVector(vDir, FILTER_LEN + curPaper + ashLen * 0.6);
+            spawnPuff(tipW, (Math.random() - 0.5) * 0.014 + 0.006, 0.072 + Math.random() * 0.025, (Math.random() - 0.5) * 0.014, 0.009, 0.068 + Math.random() * 0.02, 1.85 + Math.random() * 0.4, 0.22, 0xd8e4f2);
+          }
+        } else {
+          emberMat.color.setRGB(0.18, 0.10, 0.08);
+          emberHalo.visible = false;
+          emberLight.intensity = 0;
+        }
+
+        // Lighter animated flame!
+        if (flameLvl > 0.01) {
+          const flick = 0.88 + 0.22 * Math.sin(now * 37.0) + 0.10 * Math.cos(now * 53.0);
+          flameOuter.visible = flameCore.visible = true;
+          flameOuter.scale.set(0.95 + 0.12 * Math.sin(now * 29.0), flameLvl * flick, 0.95);
+          flameCore.scale.set(1.0, flameLvl * flick * 0.95, 1.0);
+          flameOuter.rotation.z = Math.sin(now * 23.0) * 0.10;
+          lighterLight.intensity = 1.05 * flameLvl * flick;
+        } else {
+          flameOuter.visible = flameCore.visible = false;
+          lighterLight.intensity = 0;
+        }
+      };
+
+      const api = {
+        toggle,
+        update,
+        reset() {
+          state = "off"; drawAge = burnSec = tossAge = 0;
+          armPose["1"].w = 0; armPose["-1"].w = 0;
+          if (cigRoot) cigRoot.visible = false;
+          if (lighterGroup) lighterGroup.visible = false;
+          if (emberLight) emberLight.intensity = 0;
+          if (lighterLight) lighterLight.intensity = 0;
+          resetSmoke();
+        },
+        setStatusHook(fn) { onStatusChange = fn; },
+        get active() { return state !== "off" || puffs.some((p) => p.age < p.life); },
+        get smoking() { return state === "draw" || state === "smoke"; },
+        get state() { return state; },
+        get progress() { return Math.min(1, burnSec / BURN_DURATION); },
+        // Verification/debug helper to inspect any phase cleanly!
+        __setDebug(s, prog = 0, dAge = 1.25, inh = 0.85) {
+          ensureBuilt();
+          state = s;
+          burnSec = prog * BURN_DURATION;
+          drawAge = dAge;
+          didLightSound = true;
+          if (s === "smoke") { puffAge = inh > 0.1 ? 0.65 : -1; puffDur = 1.35; nextPuffAt = 9; didExhale = false; }
+          lastNow = performance.now() * 0.001 - 0.016;
+        }
+      };
+      window.__cigCtrl = api;
+      return api;
+    })();
     const landscape = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthTexture: new T.DepthTexture(w, h) }), cockpit = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: offline ? 4 : 0, resolveDepthBuffer: !handheld });
     const fx = new T.Scene(), eyeQuad = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
     const lensInputs = ["barrel", "fringe", "edgeBlur"].map((name) => document.getElementById(name));
@@ -64092,6 +64813,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       updRoad.wind(renderer, st.s, t);
       updSnow(st);
       updateShadows(st);
+      cigCtrl.update(st, cam);
       handShutter.begin(st, prior);
       updateCar(st, rear);
       u.tick.value = t;
@@ -67859,7 +68581,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         if (mode === "run") {
           if (atGrid && !wraithCtrl.caught) {
             if (input.throttle <= 0.05 && input.brake <= 0.05) {
-              if (dirty || wraithCtrl.visible) {
+              if (dirty || wraithCtrl.visible || cigCtrl.active) {
                 draw(1);
                 if (showHUD && dirty) refresh();
                 dirty = false;
@@ -67909,8 +68631,8 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             dirty = false;
           }
         } else if (mode === "ready" || returnMode === "ready" && (mode === "pause" || mode === "audio" || mode === "decor")) {
-          if (mode === "decor") {
-            updateCar.decor?.stepIdle(elapsed);
+          if (mode === "decor" || cigCtrl.active) {
+            if (mode === "decor") updateCar.decor?.stepIdle(elapsed);
             dirty = true;
           }
           if (mode === "ready" || dirty) titleFrame(now);
@@ -68953,6 +69675,44 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         bindPills("decorPoleScope", "poleScope");
         bindPills("decorWheelWrap", "wheelWrap");
         bindPills("decorMittens", "mittens");
+        const bindColorInput = (id, key) => {
+          const el = get(id);
+          if (!el) return;
+          el.oninput = () => {
+            dc.setConfig({ [key]: el.value });
+            dirty = true;
+          };
+        };
+        bindColorInput("decorWheelWrapC1", "wheelWrapColor1");
+        bindColorInput("decorWheelWrapC2", "wheelWrapColor2");
+        bindColorInput("decorMittensC1", "mittensColor1");
+        bindColorInput("decorMittensC2", "mittensColor2");
+        for (const row of decorPanel.querySelectorAll(".decorQuickColors[data-target]")) {
+          const tgt = row.dataset.target;
+          const k1 = tgt === "wheelWrap" ? "wheelWrapColor1" : "mittensColor1";
+          const k2 = tgt === "wheelWrap" ? "wheelWrapColor2" : "mittensColor2";
+          for (const b of row.querySelectorAll("button[data-c1]")) {
+            b.onclick = () => {
+              dc.setConfig({ [k1]: b.dataset.c1, [k2]: b.dataset.c2 });
+              syncDecorUI();
+              dirty = true;
+            };
+          }
+        }
+        const cigBtn = get("decorCigBtn");
+        if (cigBtn) {
+          cigBtn.onclick = () => {
+            cigBtn.blur();
+            const res = window.__cigCtrl?.toggle();
+            cigBtn.textContent = res === "draw" || res === "smoke" ? "Выбросить" : "Закурить";
+            dirty = true;
+          };
+        }
+        window.__cigCtrl?.setStatusHook((msg) => {
+          try { flash(msg); } catch {}
+          if (cigBtn) cigBtn.textContent = window.__cigCtrl?.smoking ? "Выбросить" : "Закурить";
+          dirty = true;
+        });
         bindPills("decorTinsel", "tinsel");
         bindPills("decorPassenger", "passenger");
         {
@@ -69089,6 +69849,24 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           markPills("decorPoleScope", c.poleScope);
           markPills("decorWheelWrap", c.wheelWrap);
           markPills("decorMittens", c.mittens);
+          const wwRow = get("decorWheelWrapColors"), wwC2W = get("decorWheelWrapC2Wrap");
+          if (wwRow) {
+            wwRow.hidden = c.wheelWrap !== "solid" && c.wheelWrap !== "gradient";
+            if (wwC2W) wwC2W.style.display = c.wheelWrap === "gradient" ? "inline-flex" : "none";
+            const i1 = get("decorWheelWrapC1"), i2 = get("decorWheelWrapC2");
+            if (i1 && c.wheelWrapColor1) i1.value = c.wheelWrapColor1;
+            if (i2 && c.wheelWrapColor2) i2.value = c.wheelWrapColor2;
+          }
+          const mRow = get("decorMittensColors"), mC2W = get("decorMittensC2Wrap");
+          if (mRow) {
+            mRow.hidden = c.mittens !== "solid" && c.mittens !== "gradient";
+            if (mC2W) mC2W.style.display = c.mittens === "gradient" ? "inline-flex" : "none";
+            const i1 = get("decorMittensC1"), i2 = get("decorMittensC2");
+            if (i1 && c.mittensColor1) i1.value = c.mittensColor1;
+            if (i2 && c.mittensColor2) i2.value = c.mittensColor2;
+          }
+          const cb = get("decorCigBtn");
+          if (cb) cb.textContent = window.__cigCtrl?.smoking ? "Выбросить" : "Закурить";
           markPills("decorTinsel", c.tinsel);
           markPills("decorPassenger", c.passenger || (c.dog ? "dog" : "none"));
           markPills("decorGfx", c.gfx || "ultra");
@@ -69207,6 +69985,11 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           const on = updateCar.decor?.toggleGarland();
           syncDecorUI?.();
           flash(on ? "Гирлянда вкл." : "Гирлянда выкл.");
+          dirty = true;
+          return;
+        }
+        if (key === "KeyC" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing && !e.target.isContentEditable && !e.target.matches?.("input,textarea,select") && (mode === "run" || mode === "decor")) {
+          window.__cigCtrl?.toggle();
           dirty = true;
           return;
         }
