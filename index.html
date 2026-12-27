@@ -2570,19 +2570,20 @@ body:not(.home) #nyTopLeftTools,body.pickingTrack #nyTopLeftTools,body.driverPag
 #homeLightning svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:700px){#nyTopLeftTools{gap:5px}#homeLightning{height:36px;padding:0 9px;font-size:11.5px}}
 
-/* Car selector pill cleanly stacked under Manual Shift */
+/* Car selector pill cleanly stacked under Manual Shift — ALWAYS clickable above #chooseSprint! */
 .north #homeCarBar{
- position:fixed;right:var(--gutter,32px);top:calc(clamp(16px,4.2vh,46px) + 124px);z-index:8;
+ position:fixed;right:var(--gutter,32px);top:calc(clamp(16px,4.2vh,46px) + 124px);z-index:45;
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
  padding:6px 8px;border:1px solid #fff3;border-radius:11px;
  background:linear-gradient(112deg,#121517d4,#08090bb8);backdrop-filter:blur(14px);
- pointer-events:auto
+ pointer-events:auto!important
 }
 body:not(.home) #homeCarBar,body.pickingTrack #homeCarBar,body.driverPage #homeCarBar,body.recordsOpen #homeCarBar{display:none!important}
 .north #homeCarBar button{
  font:550 12px/1.15 var(--ui,system-ui,sans-serif);letter-spacing:0;text-transform:none;text-shadow:none;
  color:#d7dce3;background:#ffffff0c;border:1px solid #ffffff22;border-radius:7px;
- padding:6px 10px;min-height:28px;height:auto;cursor:pointer;white-space:nowrap;
+ padding:6px 10px;min-height:28px;height:auto;cursor:pointer!important;white-space:nowrap;
+ pointer-events:auto!important;
  transition:background-color .14s,border-color .14s,color .14s
 }
 .north #homeCarBar button:is(:hover,:focus-visible){background:#ffffff1c;border-color:#ffffff55;color:#fff}
@@ -52997,8 +52998,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
         }, 1200);
       }
 
-      // AUTHENTIC Mercedes-Benz W124 4-spoke padded steering wheel + metallic 3-pointed star bezel
-      // (Shares the outer leather rim so ALL plush / solid / gradient wraps fit W124 identically!)
+      // AUTHENTIC Photo-2 Mercedes-Benz W124/W202 facelift 4-spoke SRS AIRBAG steering wheel
+      // (Symmetrical inverted-trapezoid airbag pad + horizontal upper spokes + flared lower U-cutout legs + chrome star)
       const __w124Wheel = new THREE.Group();
       __w124Wheel.name = "Mercedes-Benz W124 authentic 4-spoke steering wheel";
       __w124Wheel.visible = false;
@@ -53008,14 +53009,14 @@ float lampShadow(int i,vec3 p,vec3 n) {
       const ensureW124Wheel = () => {
         if (__w124Built) return;
         __w124Built = true;
-        // Smooth authentic Mercedes-Benz W124 satin fine-grain polyurethane (NO cloned E34 Voronoi crumpling!)
+        // Smooth uniform factory fine-grain polyurethane (NO cloned E34 Voronoi crumpling!)
         const mbGrainCv = document.createElement("canvas");
         mbGrainCv.width = mbGrainCv.height = 128;
         const mgc = mbGrainCv.getContext("2d");
         const idata = mgc.createImageData(128, 128);
         for (let i = 0; i < idata.data.length; i += 4) {
           const h = ((Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1 + 1) % 1;
-          const n = 120 + h * 16;
+          const n = 121 + h * 14;
           idata.data[i] = idata.data[i + 1] = idata.data[i + 2] = n;
           idata.data[i + 3] = 255;
         }
@@ -53024,86 +53025,117 @@ float lampShadow(int i,vec3 p,vec3 n) {
         mbGrainTex.wrapS = mbGrainTex.wrapT = THREE.RepeatWrapping;
         mbGrainTex.repeat.set(16, 16);
         const mbPadMat = new THREE.MeshStandardMaterial({
-          color: 0x222429, roughness: 0.62, metalness: 0.03, envMapIntensity: 0.68,
-          bumpMap: mbGrainTex, bumpScale: 0.00042, side: THREE.DoubleSide
+          color: 0x202226, roughness: 0.60, metalness: 0.04, envMapIntensity: 0.72,
+          bumpMap: mbGrainTex, bumpScale: 0.00038
         });
-
-        const mbSeamMat = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: 0.72, metalness: 0.02 });
+        const mbSpokeMat = new THREE.MeshStandardMaterial({
+          color: 0x1b1d21, roughness: 0.56, metalness: 0.05, envMapIntensity: 0.75,
+          bumpMap: mbGrainTex, bumpScale: 0.00028
+        });
+        const mbSeamMat = new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.76, metalness: 0.02 });
         const mbChromeMat = new THREE.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.14, metalness: 0.94 });
 
-        // 1) Classic wide rounded-trapezoidal W124 padded airbag/horn block
-        const padShape = new THREE.Shape();
-        padShape.moveTo(-0.082, 0.048);
-        padShape.quadraticCurveTo(0, 0.062, 0.082, 0.048);
-        padShape.quadraticCurveTo(0.098, 0.044, 0.099, 0.022);
-        padShape.lineTo(0.090, -0.028);
-        padShape.quadraticCurveTo(0.084, -0.056, 0.060, -0.059);
-        padShape.quadraticCurveTo(0, -0.066, -0.060, -0.059);
-        padShape.quadraticCurveTo(-0.084, -0.056, -0.090, -0.028);
-        padShape.lineTo(-0.099, 0.022);
-        padShape.quadraticCurveTo(-0.098, 0.044, -0.082, 0.048);
-        const padGeo = new THREE.ExtrudeGeometry(padShape, {
-          depth: 0.032, bevelEnabled: true, bevelThickness: 0.011, bevelSize: 0.011, bevelSegments: 6, curveSegments: 24
+        // Helper for exact symmetrical inverted-trapezoid Mercedes airbag silhouette
+        const makeTrapShape = (sx, sy) => {
+          const s = new THREE.Shape();
+          s.moveTo(-0.092 * sx, 0.042 * sy);
+          s.quadraticCurveTo(0, 0.056 * sy, 0.092 * sx, 0.042 * sy);
+          s.quadraticCurveTo(0.112 * sx, 0.039 * sy, 0.112 * sx, 0.017 * sy);
+          s.quadraticCurveTo(0.106 * sx, -0.016 * sy, 0.072 * sx, -0.048 * sy);
+          s.quadraticCurveTo(0.058 * sx, -0.062 * sy, 0.056 * sx, -0.082 * sy);
+          s.quadraticCurveTo(0.028 * sx, -0.090 * sy, 0, -0.090 * sy);
+          s.quadraticCurveTo(-0.028 * sx, -0.090 * sy, -0.056 * sx, -0.082 * sy);
+          s.quadraticCurveTo(-0.058 * sx, -0.062 * sy, -0.072 * sx, -0.048 * sy);
+          s.quadraticCurveTo(-0.106 * sx, -0.016 * sy, -0.112 * sx, 0.017 * sy);
+          s.quadraticCurveTo(-0.112 * sx, 0.039 * sy, -0.092 * sx, 0.042 * sy);
+          return s;
+        };
+
+        // 1) Main sculpted hub body (recessed backing + outer collar)
+        const hubBackGeo = new THREE.ExtrudeGeometry(makeTrapShape(1.04, 1.04), {
+          depth: 0.028, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.007, bevelSegments: 5, curveSegments: 28
         });
-        padGeo.translate(0, -0.002, -0.018);
+        hubBackGeo.translate(0, 0.004, -0.026);
+        __w124Wheel.add(new THREE.Mesh(hubBackGeo, mbSpokeMat));
+
+        // 2) Raised SRS AIRBAG face pad (exact Photo-2 inverted trapezoid!)
+        const padGeo = new THREE.ExtrudeGeometry(makeTrapShape(0.95, 0.94), {
+          depth: 0.020, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelSegments: 6, curveSegments: 28
+        });
+        padGeo.translate(0, 0.005, -0.002);
         const padMesh = new THREE.Mesh(padGeo, mbPadMat);
         padMesh.name = "W124 padded horn airbag cover";
         __w124Wheel.add(padMesh);
 
-        // Subtle W124 molded horizontal horn contour groove & twin subtle side horn bars
-        const grooveGeo = new THREE.BoxGeometry(0.146, 0.0032, 0.005);
-        const grooveMesh = new THREE.Mesh(grooveGeo, mbSeamMat);
-        grooveMesh.position.set(0, -0.028, 0.0252);
-        __w124Wheel.add(grooveMesh);
-
+        // Crisp subtle horizontal parting line across mid-pad (flanking the star bezel, matching Photo 2!)
         for (const sgn of [-1, 1]) {
-          // Subtle raised horn emblem ribs on upper left/right pad
-          const hb = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.0045, 0.004), mbSeamMat);
-          hb.position.set(sgn * 0.066, 0.018, 0.0253);
-          hb.rotation.z = sgn * -0.08;
-          __w124Wheel.add(hb);
+          const seam = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.0024, 0.003), mbSeamMat);
+          seam.position.set(sgn * 0.060, 0.002, 0.0268);
+          __w124Wheel.add(seam);
         }
 
-        // 2) Four unmistakable chunky straight-tapered W124 spokes connecting cleanly to shared inner rim (r ~ 0.165m)
-        const addMbSpoke = (angRad, wInner, wOuter, len, zShift) => {
-          const sp = new THREE.Shape();
-          sp.moveTo(0, -wInner * 0.5);
-          sp.lineTo(len, -wOuter * 0.5);
-          sp.quadraticCurveTo(len + 0.008, 0, len, wOuter * 0.5);
-          sp.lineTo(0, wInner * 0.5);
-          sp.closePath();
-          const sg = new THREE.ExtrudeGeometry(sp, {
+        // Subtle embossed "SRS AIRBAG" badge texture centered on lower chin (matching Photo 2!)
+        const srsCv = document.createElement("canvas");
+        srsCv.width = 256; srsCv.height = 96;
+        const sc = srsCv.getContext("2d");
+        sc.clearRect(0, 0, 256, 96);
+        sc.fillStyle = "rgba(10,12,15,0.68)";
+        sc.textAlign = "center"; sc.textBaseline = "middle";
+        sc.font = "700 32px Arial, sans-serif";
+        sc.fillText("SRS", 128, 34);
+        sc.font = "600 22px Arial, sans-serif";
+        sc.fillText("AIRBAG", 128, 66);
+        const srsTex = new THREE.CanvasTexture(srsCv);
+        srsTex.colorSpace = THREE.SRGBColorSpace;
+        const srsMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.044, 0.017),
+          new THREE.MeshBasicMaterial({ map: srsTex, transparent: true, depthWrite: false })
+        );
+        srsMesh.position.set(0, -0.048, 0.0274);
+        __w124Wheel.add(srsMesh);
+
+        // 3) FOUR PERFECTLY SYMMETRICAL FLARED SPOKES meeting the shared inner rim cleanly (ZERO crooked skew!)
+        const addSymSpoke = (pts) => {
+          const sh = new THREE.Shape();
+          sh.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+          sh.closePath();
+          const sg = new THREE.ExtrudeGeometry(sh, {
             depth: 0.020, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 4
           });
-          sg.translate(0, 0, -0.010);
-          const sm = new THREE.Mesh(sg, mbPadMat);
-          sm.position.set(Math.cos(angRad) * 0.042, Math.sin(angRad) * 0.042 - 0.004, zShift);
-          sm.rotation.z = angRad;
-          // Slight rearward dish matching rim depth!
-          sm.rotateY(0.14 * Math.sign(Math.cos(angRad)));
-          sm.rotateX(-0.08 * Math.sign(Math.sin(angRad)));
-          __w124Wheel.add(sm);
+          sg.translate(0, 0, -0.020);
+          __w124Wheel.add(new THREE.Mesh(sg, mbSpokeMat));
         };
-        // Upper pair (wide nearly horizontal classic W124 spokes)
-        addMbSpoke(-0.15, 0.044, 0.036, 0.128, -0.008);
-        addMbSpoke(Math.PI + 0.15, 0.044, 0.036, 0.128, -0.008);
-        // Lower pair (thick angled W124 bottom spokes!)
-        addMbSpoke(-1.04, 0.044, 0.035, 0.128, -0.009);
-        addMbSpoke(-Math.PI + 1.04, 0.044, 0.035, 0.128, -0.009);
+        for (const sgn of [-1, 1]) {
+          // Upper horizontal straight spoke (y = +0.025, clean flush join into inner rim x = ±0.168)
+          addSymSpoke([
+            [sgn * 0.095,  0.040],
+            [sgn * 0.168,  0.036],
+            [sgn * 0.168,  0.006],
+            [sgn * 0.095, -0.002],
+          ]);
+          // Lower flared curved leg (clean flush join from chin straight down into bottom rim with U-cutout!)
+          addSymSpoke([
+            [sgn * 0.028, -0.072],
+            [sgn * 0.056, -0.070],
+            [sgn * 0.078, -0.156],
+            [sgn * 0.042, -0.166],
+          ]);
+        }
 
-        // Rear solid steering boss shroud so angled views never show gaps
-        const bossMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.054, 28), mbPadMat);
+        // Solid rear steering column boss shroud
+        const bossMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.052, 28), mbSpokeMat);
         bossMesh.rotation.x = Math.PI / 2;
-        bossMesh.position.set(0, 0, -0.036);
+        bossMesh.position.set(0, 0, -0.040);
         __w124Wheel.add(bossMesh);
 
-        // 3) Recessed glossy circular chrome bezel & high-detail metallic Mercedes-Benz 3-pointed star!
-        const bezelRing = new THREE.Mesh(new THREE.TorusGeometry(0.0252, 0.0024, 14, 48), mbChromeMat);
-        bezelRing.position.set(0, 0.006, 0.0265);
+        // 4) Glossy circular chrome bezel & crisp 3D faceted Mercedes-Benz star emblem (centered cleanly!)
+        const bezelRing = new THREE.Mesh(new THREE.TorusGeometry(0.0248, 0.0023, 14, 48), mbChromeMat);
+        bezelRing.position.set(0, 0.005, 0.0274);
         __w124Wheel.add(bezelRing);
-        const bezelCup = new THREE.Mesh(new THREE.CylinderGeometry(0.0256, 0.0242, 0.007, 40), mbSeamMat);
+        const bezelCup = new THREE.Mesh(new THREE.CylinderGeometry(0.0252, 0.0238, 0.006, 40), mbSeamMat);
         bezelCup.rotation.x = Math.PI / 2;
-        bezelCup.position.set(0, 0.006, 0.0235);
+        bezelCup.position.set(0, 0.005, 0.0244);
         __w124Wheel.add(bezelCup);
 
         const mbCv = document.createElement("canvas");
@@ -53119,7 +53151,6 @@ float lampShadow(int i,vec3 p,vec3 n) {
         mg.beginPath(); mg.arc(0, 0, 232, 0, TAU); mg.stroke();
         mg.strokeStyle = "#8a94a4"; mg.lineWidth = 4;
         mg.beginPath(); mg.arc(0, 0, 212, 0, TAU); mg.stroke();
-        // Iconic 3D faceted chrome Mercedes-Benz star
         for (let k = 0; k < 3; k++) {
           const a = -Math.PI / 2 + k * TAU / 3;
           const xTip = Math.cos(a) * 202, yTip = Math.sin(a) * 202;
@@ -53139,8 +53170,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
           map: mbTex, roughness: 0.20, metalness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.9,
           emissive: new THREE.Color(0xffffff), emissiveMap: mbTex, emissiveIntensity: 0.24
         });
-        const mbDisc = new THREE.Mesh(new THREE.CircleGeometry(0.0242, 48), mbEnamel);
-        mbDisc.position.set(0, 0.006, 0.0278);
+        const mbDisc = new THREE.Mesh(new THREE.CircleGeometry(0.0238, 48), mbEnamel);
+        mbDisc.position.set(0, 0.005, 0.0286);
         __w124Wheel.add(mbDisc);
       };
 
@@ -76370,10 +76401,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             const cb = document.createElement("button");
             cb.type = "button"; cb.dataset.car = car.id; cb.textContent = car.short; cb.title = car.name;
             cb.setAttribute("aria-pressed", String(car.id === activeCarId));
-            cb.onclick = (ev) => { ev.stopPropagation(); if (mode !== "ready" || driverDesk?.open || wheelNoticeOpen()) return; window.__selectCar(car.id); dirty = true; };
+            cb.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); window.__selectCar(car.id); dirty = true; };
             homeCarBar.append(cb);
           }
-          get("intro").append(homeCarBar);
+          document.body.append(homeCarBar);
           const carHudTag = document.createElement("div");
           carHudTag.id = "carHudTag"; carHudTag.textContent = activeCar.name;
           document.body.append(carHudTag);
@@ -84365,8 +84396,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
         }, 1200);
       }
 
-      // AUTHENTIC Mercedes-Benz W124 4-spoke padded steering wheel + metallic 3-pointed star bezel
-      // (Shares the outer leather rim so ALL plush / solid / gradient wraps fit W124 identically!)
+      // AUTHENTIC Photo-2 Mercedes-Benz W124/W202 facelift 4-spoke SRS AIRBAG steering wheel
+      // (Symmetrical inverted-trapezoid airbag pad + horizontal upper spokes + flared lower U-cutout legs + chrome star)
       const __w124Wheel = new THREE.Group();
       __w124Wheel.name = "Mercedes-Benz W124 authentic 4-spoke steering wheel";
       __w124Wheel.visible = false;
@@ -84376,14 +84407,14 @@ float lampShadow(int i,vec3 p,vec3 n) {
       const ensureW124Wheel = () => {
         if (__w124Built) return;
         __w124Built = true;
-        // Smooth authentic Mercedes-Benz W124 satin fine-grain polyurethane (NO cloned E34 Voronoi crumpling!)
+        // Smooth uniform factory fine-grain polyurethane (NO cloned E34 Voronoi crumpling!)
         const mbGrainCv = document.createElement("canvas");
         mbGrainCv.width = mbGrainCv.height = 128;
         const mgc = mbGrainCv.getContext("2d");
         const idata = mgc.createImageData(128, 128);
         for (let i = 0; i < idata.data.length; i += 4) {
           const h = ((Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1 + 1) % 1;
-          const n = 120 + h * 16;
+          const n = 121 + h * 14;
           idata.data[i] = idata.data[i + 1] = idata.data[i + 2] = n;
           idata.data[i + 3] = 255;
         }
@@ -84392,86 +84423,117 @@ float lampShadow(int i,vec3 p,vec3 n) {
         mbGrainTex.wrapS = mbGrainTex.wrapT = THREE.RepeatWrapping;
         mbGrainTex.repeat.set(16, 16);
         const mbPadMat = new THREE.MeshStandardMaterial({
-          color: 0x222429, roughness: 0.62, metalness: 0.03, envMapIntensity: 0.68,
-          bumpMap: mbGrainTex, bumpScale: 0.00042, side: THREE.DoubleSide
+          color: 0x202226, roughness: 0.60, metalness: 0.04, envMapIntensity: 0.72,
+          bumpMap: mbGrainTex, bumpScale: 0.00038
         });
-
-        const mbSeamMat = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: 0.72, metalness: 0.02 });
+        const mbSpokeMat = new THREE.MeshStandardMaterial({
+          color: 0x1b1d21, roughness: 0.56, metalness: 0.05, envMapIntensity: 0.75,
+          bumpMap: mbGrainTex, bumpScale: 0.00028
+        });
+        const mbSeamMat = new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.76, metalness: 0.02 });
         const mbChromeMat = new THREE.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.14, metalness: 0.94 });
 
-        // 1) Classic wide rounded-trapezoidal W124 padded airbag/horn block
-        const padShape = new THREE.Shape();
-        padShape.moveTo(-0.082, 0.048);
-        padShape.quadraticCurveTo(0, 0.062, 0.082, 0.048);
-        padShape.quadraticCurveTo(0.098, 0.044, 0.099, 0.022);
-        padShape.lineTo(0.090, -0.028);
-        padShape.quadraticCurveTo(0.084, -0.056, 0.060, -0.059);
-        padShape.quadraticCurveTo(0, -0.066, -0.060, -0.059);
-        padShape.quadraticCurveTo(-0.084, -0.056, -0.090, -0.028);
-        padShape.lineTo(-0.099, 0.022);
-        padShape.quadraticCurveTo(-0.098, 0.044, -0.082, 0.048);
-        const padGeo = new THREE.ExtrudeGeometry(padShape, {
-          depth: 0.032, bevelEnabled: true, bevelThickness: 0.011, bevelSize: 0.011, bevelSegments: 6, curveSegments: 24
+        // Helper for exact symmetrical inverted-trapezoid Mercedes airbag silhouette
+        const makeTrapShape = (sx, sy) => {
+          const s = new THREE.Shape();
+          s.moveTo(-0.092 * sx, 0.042 * sy);
+          s.quadraticCurveTo(0, 0.056 * sy, 0.092 * sx, 0.042 * sy);
+          s.quadraticCurveTo(0.112 * sx, 0.039 * sy, 0.112 * sx, 0.017 * sy);
+          s.quadraticCurveTo(0.106 * sx, -0.016 * sy, 0.072 * sx, -0.048 * sy);
+          s.quadraticCurveTo(0.058 * sx, -0.062 * sy, 0.056 * sx, -0.082 * sy);
+          s.quadraticCurveTo(0.028 * sx, -0.090 * sy, 0, -0.090 * sy);
+          s.quadraticCurveTo(-0.028 * sx, -0.090 * sy, -0.056 * sx, -0.082 * sy);
+          s.quadraticCurveTo(-0.058 * sx, -0.062 * sy, -0.072 * sx, -0.048 * sy);
+          s.quadraticCurveTo(-0.106 * sx, -0.016 * sy, -0.112 * sx, 0.017 * sy);
+          s.quadraticCurveTo(-0.112 * sx, 0.039 * sy, -0.092 * sx, 0.042 * sy);
+          return s;
+        };
+
+        // 1) Main sculpted hub body (recessed backing + outer collar)
+        const hubBackGeo = new THREE.ExtrudeGeometry(makeTrapShape(1.04, 1.04), {
+          depth: 0.028, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.007, bevelSegments: 5, curveSegments: 28
         });
-        padGeo.translate(0, -0.002, -0.018);
+        hubBackGeo.translate(0, 0.004, -0.026);
+        __w124Wheel.add(new THREE.Mesh(hubBackGeo, mbSpokeMat));
+
+        // 2) Raised SRS AIRBAG face pad (exact Photo-2 inverted trapezoid!)
+        const padGeo = new THREE.ExtrudeGeometry(makeTrapShape(0.95, 0.94), {
+          depth: 0.020, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelSegments: 6, curveSegments: 28
+        });
+        padGeo.translate(0, 0.005, -0.002);
         const padMesh = new THREE.Mesh(padGeo, mbPadMat);
         padMesh.name = "W124 padded horn airbag cover";
         __w124Wheel.add(padMesh);
 
-        // Subtle W124 molded horizontal horn contour groove & twin subtle side horn bars
-        const grooveGeo = new THREE.BoxGeometry(0.146, 0.0032, 0.005);
-        const grooveMesh = new THREE.Mesh(grooveGeo, mbSeamMat);
-        grooveMesh.position.set(0, -0.028, 0.0252);
-        __w124Wheel.add(grooveMesh);
-
+        // Crisp subtle horizontal parting line across mid-pad (flanking the star bezel, matching Photo 2!)
         for (const sgn of [-1, 1]) {
-          // Subtle raised horn emblem ribs on upper left/right pad
-          const hb = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.0045, 0.004), mbSeamMat);
-          hb.position.set(sgn * 0.066, 0.018, 0.0253);
-          hb.rotation.z = sgn * -0.08;
-          __w124Wheel.add(hb);
+          const seam = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.0024, 0.003), mbSeamMat);
+          seam.position.set(sgn * 0.060, 0.002, 0.0268);
+          __w124Wheel.add(seam);
         }
 
-        // 2) Four unmistakable chunky straight-tapered W124 spokes connecting cleanly to shared inner rim (r ~ 0.165m)
-        const addMbSpoke = (angRad, wInner, wOuter, len, zShift) => {
-          const sp = new THREE.Shape();
-          sp.moveTo(0, -wInner * 0.5);
-          sp.lineTo(len, -wOuter * 0.5);
-          sp.quadraticCurveTo(len + 0.008, 0, len, wOuter * 0.5);
-          sp.lineTo(0, wInner * 0.5);
-          sp.closePath();
-          const sg = new THREE.ExtrudeGeometry(sp, {
+        // Subtle embossed "SRS AIRBAG" badge texture centered on lower chin (matching Photo 2!)
+        const srsCv = document.createElement("canvas");
+        srsCv.width = 256; srsCv.height = 96;
+        const sc = srsCv.getContext("2d");
+        sc.clearRect(0, 0, 256, 96);
+        sc.fillStyle = "rgba(10,12,15,0.68)";
+        sc.textAlign = "center"; sc.textBaseline = "middle";
+        sc.font = "700 32px Arial, sans-serif";
+        sc.fillText("SRS", 128, 34);
+        sc.font = "600 22px Arial, sans-serif";
+        sc.fillText("AIRBAG", 128, 66);
+        const srsTex = new THREE.CanvasTexture(srsCv);
+        srsTex.colorSpace = THREE.SRGBColorSpace;
+        const srsMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.044, 0.017),
+          new THREE.MeshBasicMaterial({ map: srsTex, transparent: true, depthWrite: false })
+        );
+        srsMesh.position.set(0, -0.048, 0.0274);
+        __w124Wheel.add(srsMesh);
+
+        // 3) FOUR PERFECTLY SYMMETRICAL FLARED SPOKES meeting the shared inner rim cleanly (ZERO crooked skew!)
+        const addSymSpoke = (pts) => {
+          const sh = new THREE.Shape();
+          sh.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+          sh.closePath();
+          const sg = new THREE.ExtrudeGeometry(sh, {
             depth: 0.020, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 4
           });
-          sg.translate(0, 0, -0.010);
-          const sm = new THREE.Mesh(sg, mbPadMat);
-          sm.position.set(Math.cos(angRad) * 0.042, Math.sin(angRad) * 0.042 - 0.004, zShift);
-          sm.rotation.z = angRad;
-          // Slight rearward dish matching rim depth!
-          sm.rotateY(0.14 * Math.sign(Math.cos(angRad)));
-          sm.rotateX(-0.08 * Math.sign(Math.sin(angRad)));
-          __w124Wheel.add(sm);
+          sg.translate(0, 0, -0.020);
+          __w124Wheel.add(new THREE.Mesh(sg, mbSpokeMat));
         };
-        // Upper pair (wide nearly horizontal classic W124 spokes)
-        addMbSpoke(-0.15, 0.044, 0.036, 0.128, -0.008);
-        addMbSpoke(Math.PI + 0.15, 0.044, 0.036, 0.128, -0.008);
-        // Lower pair (thick angled W124 bottom spokes!)
-        addMbSpoke(-1.04, 0.044, 0.035, 0.128, -0.009);
-        addMbSpoke(-Math.PI + 1.04, 0.044, 0.035, 0.128, -0.009);
+        for (const sgn of [-1, 1]) {
+          // Upper horizontal straight spoke (y = +0.025, clean flush join into inner rim x = ±0.168)
+          addSymSpoke([
+            [sgn * 0.095,  0.040],
+            [sgn * 0.168,  0.036],
+            [sgn * 0.168,  0.006],
+            [sgn * 0.095, -0.002],
+          ]);
+          // Lower flared curved leg (clean flush join from chin straight down into bottom rim with U-cutout!)
+          addSymSpoke([
+            [sgn * 0.028, -0.072],
+            [sgn * 0.056, -0.070],
+            [sgn * 0.078, -0.156],
+            [sgn * 0.042, -0.166],
+          ]);
+        }
 
-        // Rear solid steering boss shroud so angled views never show gaps
-        const bossMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.054, 28), mbPadMat);
+        // Solid rear steering column boss shroud
+        const bossMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.052, 28), mbSpokeMat);
         bossMesh.rotation.x = Math.PI / 2;
-        bossMesh.position.set(0, 0, -0.036);
+        bossMesh.position.set(0, 0, -0.040);
         __w124Wheel.add(bossMesh);
 
-        // 3) Recessed glossy circular chrome bezel & high-detail metallic Mercedes-Benz 3-pointed star!
-        const bezelRing = new THREE.Mesh(new THREE.TorusGeometry(0.0252, 0.0024, 14, 48), mbChromeMat);
-        bezelRing.position.set(0, 0.006, 0.0265);
+        // 4) Glossy circular chrome bezel & crisp 3D faceted Mercedes-Benz star emblem (centered cleanly!)
+        const bezelRing = new THREE.Mesh(new THREE.TorusGeometry(0.0248, 0.0023, 14, 48), mbChromeMat);
+        bezelRing.position.set(0, 0.005, 0.0274);
         __w124Wheel.add(bezelRing);
-        const bezelCup = new THREE.Mesh(new THREE.CylinderGeometry(0.0256, 0.0242, 0.007, 40), mbSeamMat);
+        const bezelCup = new THREE.Mesh(new THREE.CylinderGeometry(0.0252, 0.0238, 0.006, 40), mbSeamMat);
         bezelCup.rotation.x = Math.PI / 2;
-        bezelCup.position.set(0, 0.006, 0.0235);
+        bezelCup.position.set(0, 0.005, 0.0244);
         __w124Wheel.add(bezelCup);
 
         const mbCv = document.createElement("canvas");
@@ -84487,7 +84549,6 @@ float lampShadow(int i,vec3 p,vec3 n) {
         mg.beginPath(); mg.arc(0, 0, 232, 0, TAU); mg.stroke();
         mg.strokeStyle = "#8a94a4"; mg.lineWidth = 4;
         mg.beginPath(); mg.arc(0, 0, 212, 0, TAU); mg.stroke();
-        // Iconic 3D faceted chrome Mercedes-Benz star
         for (let k = 0; k < 3; k++) {
           const a = -Math.PI / 2 + k * TAU / 3;
           const xTip = Math.cos(a) * 202, yTip = Math.sin(a) * 202;
@@ -84507,8 +84568,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
           map: mbTex, roughness: 0.20, metalness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.9,
           emissive: new THREE.Color(0xffffff), emissiveMap: mbTex, emissiveIntensity: 0.24
         });
-        const mbDisc = new THREE.Mesh(new THREE.CircleGeometry(0.0242, 48), mbEnamel);
-        mbDisc.position.set(0, 0.006, 0.0278);
+        const mbDisc = new THREE.Mesh(new THREE.CircleGeometry(0.0238, 48), mbEnamel);
+        mbDisc.position.set(0, 0.005, 0.0286);
         __w124Wheel.add(mbDisc);
       };
 
