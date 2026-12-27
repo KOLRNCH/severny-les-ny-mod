@@ -48841,14 +48841,15 @@ void main() {
         audioPitch: 1.0, audioVol: 1.0, audioExhaust: 1.0, audioRough: 1.0, turbo: false,
         trimMode: "stock"
       },
+      // TEMP RALLY BUFF (original: mass 1060, frontDist 1.18, rearDist 1.24, gears [0,13.8,8.6,5.85,4.15,3.35], upshift [0,5000,5000,4900,4500], topSpeed 138, driveMax 4300, gripMu 0.91, rearGrip 0.985)
       vaz2107: {
         id: "vaz2107", name: "ВАЗ-2107", short: "2107",
-        mass: 1060, frontDist: 1.18, rearDist: 1.24,
-        gearRatios: [0, 13.8, 8.6, 5.85, 4.15, 3.35],
-        upshiftRpm: [0, 5000, 5000, 4900, 4500],
-        topSpeedKmh: 138, redline: 6200, dialMaxSpeed: 180, dialMaxRpm: 7,
-        torqueBase: 118, torquePeak: 24, torquePeakRpm: 3400, torqueDrop: 26, driveMax: 4300,
-        gripMu: 0.91, rearGrip: 0.985, engineBrake: 1.15, driftTail: 1.16,
+        mass: 880, frontDist: 1.21, rearDist: 1.21,
+        gearRatios: [0, 14.6, 9.2, 6.2, 4.35, 3.05],
+        upshiftRpm: [0, 6100, 6100, 5950, 5600],
+        topSpeedKmh: 215, redline: 6800, dialMaxSpeed: 180, dialMaxRpm: 7,
+        torqueBase: 185, torquePeak: 42, torquePeakRpm: 4200, torqueDrop: 20, driveMax: 8800,
+        gripMu: 1.36, rearGrip: 1.06, engineBrake: 1.18, driftTail: 0.92,
         audioPitch: 1.32, audioVol: 1.08, audioExhaust: 1.24, audioRough: 1.28, turbo: false,
         trimMode: "lada"
       },
@@ -58360,7 +58361,8 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       let limiter = reverse ? 1 - smoothEdge(4.1, 7, reverseSpeed) : 1 - smoothEdge(topSpeedKmh - 3, topSpeedKmh + 3, spd * 3.6);
       if (!reverse && c.usedManual && (input.manualShift === true || c.wait > 0))
         limiter *= 1 - smoothEdge(6400, 6750, max(abs(c.u), abs(rearSpin)) * 30.15 * ratio);
-      const drive = (reverse ? -1 : 1) * min(5500, torque * ratio * 0.89 / 0.318) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
+      const _isVazR = activeCar?.id === "vaz2107";
+      const drive = (reverse ? -1 : 1) * min(_isVazR ? 8800 : 5500, torque * ratio * (_isVazR ? 1.38 : 0.89) / 0.318) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
       const slideBrake = reverse || c.crashing || c.brake < 1e-4 || input.handbrake > 0.08 ? 0 : c.brake * smoothEdge(36, 60, spd * 3.6) * smoothEdge(0.102, 0.28, abs(c.beta)) * (1 - smoothEdge(0.04, 0.55, c.hand)) * smoothEdge(-0.8, 0, c.u / max(spd, 1));
       let brakeSupport = 0;
       let F = 0, L = 0, M = 0, rough = 0, bank = 0, compression = 0, weight = 0;
@@ -58386,7 +58388,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const sn = sin(steerAngle), cs = cos(steerAngle), across = c.v + c.yawRate * z, forward = c.u - c.yawRate * b;
         const long = forward * cs + across * sn, lat = across * cs - forward * sn;
         const fz = max(420, mass * ((front ? rearDist : frontDist) * 9.81 + (front ? -1 : 1) * 0.52 * c.az) / driveWB * 0.5 - w2.side * mass * 0.52 * c.ax / (front ? 2.77 : 3.18));
-        const mu = (0.583 + 0.026 * rut + 0.019 * sin(ws * 0.131) + 9e-3 * sin(ws * 0.333 + off) - 0.157 * loose) * (front ? 1 : 1.034);
+        const mu = (0.583 + 0.026 * rut + 0.019 * sin(ws * 0.131) + 9e-3 * sin(ws * 0.333 + off) - 0.157 * loose) * (front ? 1 : 1.034) * (activeCar?.id === "vaz2107" ? (front ? 1.34 : 1.40) : 1);
         const bite = pull * (1 - 0.85 * deep);
         const cap = fz * mu * (front ? 1 + 0.031 * set + 0.035 * offGas + 0.18 * c.exitGrip : 1 + 0.034 * offGas + 0.31 * c.exitGrip + 0.32 * recoveryLoad + 0.18 * c.catchHold) * (1 + (front ? 0.17 : 0.21) * bite);
         const longitudinal = front ? cap : cap * (1 + 0.22 * bite);
@@ -87535,7 +87537,8 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       let limiter = reverse ? 1 - smoothEdge(4.1, 7, reverseSpeed) : 1 - smoothEdge(topSpeedKmh - 3, topSpeedKmh + 3, spd * 3.6);
       if (!reverse && c.usedManual && (input.manualShift === true || c.wait > 0))
         limiter *= 1 - smoothEdge(6400, 6750, max(abs(c.u), abs(rearSpin)) * 30.15 * ratio);
-      const drive = (reverse ? -1 : 1) * min(5500, torque * ratio * 0.89 / 0.318) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
+      const _isVazR = activeCar?.id === "vaz2107";
+      const drive = (reverse ? -1 : 1) * min(_isVazR ? 8800 : 5500, torque * ratio * (_isVazR ? 1.38 : 0.89) / 0.318) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
       const slideBrake = reverse || c.crashing || c.brake < 1e-4 || input.handbrake > 0.08 ? 0 : c.brake * smoothEdge(36, 60, spd * 3.6) * smoothEdge(0.102, 0.28, abs(c.beta)) * (1 - smoothEdge(0.04, 0.55, c.hand)) * smoothEdge(-0.8, 0, c.u / max(spd, 1));
       let brakeSupport = 0;
       let F = 0, L = 0, M = 0, rough = 0, bank = 0, compression = 0, weight = 0;
@@ -87561,7 +87564,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const sn = sin(steerAngle), cs = cos(steerAngle), across = c.v + c.yawRate * z, forward = c.u - c.yawRate * b;
         const long = forward * cs + across * sn, lat = across * cs - forward * sn;
         const fz = max(420, mass * ((front ? rearDist : frontDist) * 9.81 + (front ? -1 : 1) * 0.52 * c.az) / driveWB * 0.5 - w2.side * mass * 0.52 * c.ax / (front ? 2.77 : 3.18));
-        const mu = (0.583 + 0.026 * rut + 0.019 * sin(ws * 0.131) + 9e-3 * sin(ws * 0.333 + off) - 0.157 * loose) * (front ? 1 : 1.034);
+        const mu = (0.583 + 0.026 * rut + 0.019 * sin(ws * 0.131) + 9e-3 * sin(ws * 0.333 + off) - 0.157 * loose) * (front ? 1 : 1.034) * (activeCar?.id === "vaz2107" ? (front ? 1.34 : 1.40) : 1);
         const bite = pull * (1 - 0.85 * deep);
         const cap = fz * mu * (front ? 1 + 0.031 * set + 0.035 * offGas + 0.18 * c.exitGrip : 1 + 0.034 * offGas + 0.31 * c.exitGrip + 0.32 * recoveryLoad + 0.18 * c.catchHold) * (1 + (front ? 0.17 : 0.21) * bite);
         const longitudinal = front ? cap : cap * (1 + 0.22 * bite);
