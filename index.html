@@ -51172,6 +51172,10 @@ float lampShadow(int i,vec3 p,vec3 n) {
       __vazWheel.visible = false;
       root.add(__vazWheel);
 
+      let __vazBuilt = false;
+      const ensureVazWheel = () => {
+        if (__vazBuilt) return;
+        __vazBuilt = true;
       // Authentic satin dark-charcoal polyurethane (clones E34 Voronoi normal/roughness maps so curves actually catch light!)
       const __vazPadMat = pad.clone();
       __vazPadMat.color = new THREE.Color(0x32343a);
@@ -51349,6 +51353,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
       __ovLip.position.set(0, __ovalCY, 0.0178);
       __ovLip.castShadow = false;
       __vazWheel.add(__ovLip);
+      };
+      window.__vazWheelBuilt = () => __vazBuilt;
 
       // Mark II 12-o'clock red steering stripe
       const __mkStripe = new THREE.Mesh(new THREE.TorusGeometry(0.178, 0.0192, 10, 12, 0.13), new THREE.MeshStandardMaterial({ color: 0xc92822, roughness: 0.42, metalness: 0.08 }));
@@ -51361,6 +51367,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       window.__applyCarWheel = (car) => {
         const id = car?.id || "e34";
         const isVaz = id === "vaz2107";
+        if (isVaz) ensureVazWheel();
         for (const m of __e34CenterMeshes) m.visible = !isVaz;
         __e34BadgeMesh.visible = !isVaz;
         __vazWheel.visible = isVaz;
@@ -51368,10 +51375,18 @@ float lampShadow(int i,vec3 p,vec3 n) {
         if (!isVaz) __origApplyCarWheel(car);
       };
       if (window.__getActiveCar && window.__getActiveCar().id !== "e34") window.__applyCarWheel(window.__getActiveCar());
+      if (!__vazBuilt) {
+        setTimeout(() => {
+          const run = () => { if (!__vazBuilt) ensureVazWheel(); };
+          if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 2500 });
+          else run();
+        }, 1200);
+      }
       return root;
     }
     function buildCluster(THREE, cluster) {
-      const scale = 7, tau = Math.PI * 2, deg = Math.PI / 180;
+      const scale = (document.documentElement.classList.contains("handheld") || !!window.__ANDROID_APP__) ? 4 : 7, tau = Math.PI * 2, deg = Math.PI / 180;
+      window.__clusterScale = scale;
       const frame = new THREE.Group();
       frame.scale.set(1e-3, 1e-3, 42e-5);
       frame.name = "Analogue instruments";
@@ -58948,17 +58963,19 @@ vec4 wipeMarks(vec2 p){
       altGroup.position.set(0.85, 0.745, -0.18);
       altGroup.rotation.set(-0.26, -1.02, 0.0, "YXZ");
       altGroup.visible = false;
-      const altTex = (() => {
-        const tx = new T2.Texture();
-        tx.colorSpace = T2.SRGBColorSpace;
-        tx.wrapS = tx.wrapT = T2.ClampToEdgeWrapping;
-        tx.minFilter = T2.LinearFilter;
-        tx.magFilter = T2.LinearFilter;
+      let altStarted = false, altReady = false;
+      const altTex = new T2.Texture();
+      altTex.colorSpace = T2.SRGBColorSpace;
+      altTex.wrapS = altTex.wrapT = T2.ClampToEdgeWrapping;
+      altTex.minFilter = T2.LinearFilter;
+      altTex.magFilter = T2.LinearFilter;
+      const ensureAltushka = () => {
+        if (altStarted) return;
+        altStarted = true;
         const im = new Image();
-        im.onload = () => { tx.image = im; tx.needsUpdate = true; };
+        im.onload = () => { altTex.image = im; altTex.needsUpdate = true; altReady = true; };
         im.src = (typeof ALTUSHKA_SRC !== "undefined" ? ALTUSHKA_SRC : "");
-        return tx;
-      })();
+      };
       const altMat = new T2.ShaderMaterial({
         transparent: true,
         depthTest: false,
@@ -59021,10 +59038,6 @@ vec4 wipeMarks(vec2 p){
       // =========================================================================
       // PASSENGER 4: «С рыбалки» — Zinc Bucket in footwell + Tarp + 4 Big Glossy Fish + 2 Rods!
       // =========================================================================
-      const fishingGroup = new T2.Group();
-      fishingGroup.name = "Passenger Fishing Haul";
-      fishingGroup.visible = false;
-
       const makeCanvasTex = (w, h, draw, srgb = true, rx = 1, ry = 1) => {
         const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
         draw(cv.getContext("2d"), w, h);
@@ -59036,6 +59049,16 @@ vec4 wipeMarks(vec2 p){
       };
       let _pSeed = 4219;
       const _pr = () => (_pSeed = Math.imul(_pSeed, 1664525) + 1013904223 >>> 0) / 4294967296;
+
+      const fishingGroup = new T2.Group();
+      fishingGroup.name = "Passenger Fishing Haul";
+      fishingGroup.visible = false;
+      decorRoot.add(fishingGroup);
+      let fishingBuilt = false, handlePivot = null, rod1 = null, rod2 = null;
+      const ensureFishing = () => {
+        if (fishingBuilt) return;
+        fishingBuilt = true;
+        _pSeed = 4219;
 
       // -- Procedural Galvanized Zinc Metal (authentic frosty spangle pattern!) --
       const zincTex = makeCanvasTex(512, 256, (g, w, h) => {
@@ -59245,7 +59268,7 @@ vec4 wipeMarks(vec2 p){
       bucketGroup.add(bucketMesh);
 
       // Wire bail handle draped casually forward-sideways + turned dark-wood grip sleeve
-      const handlePivot = new T2.Group();
+      handlePivot = new T2.Group();
       handlePivot.position.set(0, 0.202, 0);
       handlePivot.rotation.x = 0.72;
       const wireCurve = new T2.CatmullRomCurve3([
@@ -59387,11 +59410,11 @@ vec4 wipeMarks(vec2 p){
         }
         return rg;
       };
-      const rod1 = makeRod(0.96, 0xff4a1c);
+      rod1 = makeRod(0.96, 0xff4a1c);
       rod1.position.set(0.55, 0.44, -0.25);
       rod1.rotation.set(0.74, 0.16, -0.24, "YXZ");
       fishingGroup.add(rod1);
-      const rod2 = makeRod(0.90, 0xd8ff2a);
+      rod2 = makeRod(0.90, 0xd8ff2a);
       rod2.position.set(0.585, 0.44, -0.23);
       rod2.rotation.set(0.70, 0.04, -0.34, "YXZ");
       fishingGroup.add(rod2);
@@ -59400,7 +59423,7 @@ vec4 wipeMarks(vec2 p){
       const fishFill = new T2.PointLight(0xdce8f4, 0.40, 1.55, 1.5);
       fishFill.position.set(0.46, 0.88, -0.26);
       fishingGroup.add(fishFill);
-      decorRoot.add(fishingGroup);
+      };
 
       // =========================================================================
       // PASSENGER 5: «Мешок мандаринов» — Huge Burlap Jute Sack Overflowing with Glossy Tangerines!
@@ -59408,6 +59431,12 @@ vec4 wipeMarks(vec2 p){
       const mandarinGroup = new T2.Group();
       mandarinGroup.name = "Passenger Giant Mandarin Sack";
       mandarinGroup.visible = false;
+      decorRoot.add(mandarinGroup);
+      let mandarinBuilt = false, sackPivot = null;
+      const ensureMandarins = () => {
+        if (mandarinBuilt) return;
+        mandarinBuilt = true;
+        _pSeed = 7331;
 
       // -- Procedural Coarse Woven Burlap Jute Texture + Retro Stencil «МАНДАРИНЫ · АБХАЗИЯ» --
       const burlapTex = makeCanvasTex(512, 512, (g, w, h) => {
@@ -59452,7 +59481,7 @@ vec4 wipeMarks(vec2 p){
       });
 
       // Sculpted HUGE plump sagging burlap sack conforming naturally to passenger seat!
-      const sackPivot = new T2.Group();
+      sackPivot = new T2.Group();
       sackPivot.position.set(0.686, 0.488, 0.005);
       sackPivot.rotation.set(0.06, 0.06, 0.05, "YXZ"); // full stencil faces cleanly toward driver!
       const segA = 48, segH = 34;
@@ -59603,7 +59632,7 @@ vec4 wipeMarks(vec2 p){
       const mandarinFill = new T2.PointLight(0xffbe78, 0.24, 1.65, 1.4);
       mandarinFill.position.set(0.32, 1.00, -0.20);
       mandarinGroup.add(mandarinFill);
-      decorRoot.add(mandarinGroup);
+      };
 
       // --- Shared Eye Material Helper (glossy dark eye with crisp catchlight) ---
       const eyeTexCanvas = document.createElement("canvas");
@@ -59911,6 +59940,10 @@ vec4 wipeMarks(vec2 p){
         if (window.__updatePoleGarlandsCfg) window.__updatePoleGarlandsCfg(cfg);
         if (window.__updateWraithCfg) window.__updateWraithCfg(cfg);
         if (window.__applyGfxPreset) window.__applyGfxPreset(cfg.gfx || (document.documentElement.classList.contains("handheld") ? "low" : "ultra"));
+        const _initPass = cfg.passenger || (cfg.dog ? "dog" : "none");
+        if (_initPass === "altushka") ensureAltushka();
+        else if (_initPass === "fishing") ensureFishing();
+        else if (_initPass === "mandarins") ensureMandarins();
         window.__todValue = cfg.tod === "sunset" ? 2 : (cfg.tod === "dawn" ? 1 : 0);
         updateLights(animClock);
       }
@@ -60101,8 +60134,9 @@ vec4 wipeMarks(vec2 p){
         const _rhd = !!window.__getActiveCar?.().rhd;
         dogGroup.position.set(_rhd ? -0.018 : 0.67, 0.495, -0.14);
         dogGroup.rotation.y = _rhd ? 1.06 : -1.06;
+        if (passMode === "altushka") ensureAltushka();
         if (altGroup) {
-          altGroup.visible = passMode === "altushka";
+          altGroup.visible = passMode === "altushka" && altReady;
           if (altGroup.visible) {
             altGroup.position.set(_rhd ? -0.198 : 0.85, 0.745, -0.18);
             altMat.uniforms.uTime.value = now;
@@ -60115,14 +60149,16 @@ vec4 wipeMarks(vec2 p){
             );
           }
         }
-        fishingGroup.visible = passMode === "fishing";
-        if (fishingGroup.visible) {
+        if (passMode === "fishing") ensureFishing();
+        fishingGroup.visible = passMode === "fishing" && fishingBuilt;
+        if (fishingGroup.visible && handlePivot && rod1 && rod2) {
           handlePivot.rotation.x = 0.72 + Math.min(0.14, Math.max(-0.14, (st?.az || 0) * -0.025));
           rod1.rotation.z = -0.24 + Math.min(0.03, Math.max(-0.03, (st?.ax || 0) * -0.008));
           rod2.rotation.z = -0.34 + Math.min(0.03, Math.max(-0.03, (st?.ax || 0) * -0.008));
         }
-        mandarinGroup.visible = passMode === "mandarins";
-        if (mandarinGroup.visible) {
+        if (passMode === "mandarins") ensureMandarins();
+        mandarinGroup.visible = passMode === "mandarins" && mandarinBuilt;
+        if (mandarinGroup.visible && sackPivot) {
           sackPivot.rotation.z = 0.06 + Math.min(0.028, Math.max(-0.028, (st?.ax || 0) * -0.006));
           sackPivot.rotation.x = 0.08 + Math.min(0.022, Math.max(-0.022, (st?.az || 0) * -0.005));
         }
@@ -60174,6 +60210,14 @@ vec4 wipeMarks(vec2 p){
       }
 
       applyConfig();
+      const _warmLater = (delayMs, fn) => setTimeout(() => {
+        if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 2500 });
+        else fn();
+      }, delayMs);
+      _warmLater(1800, ensureAltushka);
+      _warmLater(2400, ensureMandarins);
+      _warmLater(3100, ensureFishing);
+      window.__lazyPassState = () => ({ altStarted, altReady, mandarinBuilt, fishingBuilt });
       return {
         group: decorRoot,
         step,
@@ -63443,26 +63487,31 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       } catch {}
     };
     const updateShadows = setupWorldShadows(T, renderer, world, lightUniforms), updateCar = buildInterior();
-    const wraithWorld = createWraithModel(T, "world");
-    wraithWorld.setOpacity(0);
-    world.add(wraithWorld.root);
-    const wraithCabin = createWraithModel(T, "cabin");
-    wraithCabin.setOpacity(0);
-    room.add(wraithCabin.root);
+    let wraithWorld = null, wraithCabin = null, shardGroup = null, shards = [], wraithReady = false;
+    const ensureWraith = () => {
+      if (wraithReady) return;
+      wraithReady = true;
+      wraithWorld = createWraithModel(T, "world");
+      wraithWorld.setOpacity(0);
+      world.add(wraithWorld.root);
+      wraithCabin = createWraithModel(T, "cabin");
+      wraithCabin.setOpacity(0);
+      room.add(wraithCabin.root);
 
-    // 3D tumbling crystal glass shards exploding through driver's side window during catch cutscene!
-    const shardMat = new T.MeshStandardMaterial({ color: 0xdff2ff, roughness: 0.05, metalness: 0.55, transparent: true, opacity: 0.48, side: T.DoubleSide, emissive: new T.Color(0x3a5b7a), emissiveIntensity: 0.35 });
-    const shardGroup = new T.Group();
-    shardGroup.visible = false;
-    room.add(shardGroup);
-    const shards = Array.from({ length: 24 }, (_, i) => {
-      const geo = new T.ConeGeometry(0.012 + (i % 4) * 0.007, 0.042 + (i % 3) * 0.022, 3);
-      geo.scale(1.0, 1.0, 0.08);
-      const m = new T.Mesh(geo, shardMat);
-      m.renderOrder = 26;
-      shardGroup.add(m);
-      return { m, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0 };
-    });
+      // 3D tumbling crystal glass shards exploding through driver's side window during catch cutscene!
+      const shardMat = new T.MeshStandardMaterial({ color: 0xdff2ff, roughness: 0.05, metalness: 0.55, transparent: true, opacity: 0.48, side: T.DoubleSide, emissive: new T.Color(0x3a5b7a), emissiveIntensity: 0.35 });
+      shardGroup = new T.Group();
+      shardGroup.visible = false;
+      room.add(shardGroup);
+      shards = Array.from({ length: 24 }, (_, i) => {
+        const geo = new T.ConeGeometry(0.012 + (i % 4) * 0.007, 0.042 + (i % 3) * 0.022, 3);
+        geo.scale(1.0, 1.0, 0.08);
+        const m = new T.Mesh(geo, shardMat);
+        m.renderOrder = 26;
+        shardGroup.add(m);
+        return { m, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0 };
+      });
+    };
 
     const wraithCtrl = (() => {
       let enabled = false;
@@ -63487,10 +63536,12 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         crashRollDone = false;
         pendingCrashKill = false;
         crashKillTimer = 0;
-        wraithWorld.setOpacity(0);
-        wraithCabin.setOpacity(0);
-        wraithCabin.setBgDim(0);
-        shardGroup.visible = false;
+        if (wraithReady) {
+          wraithWorld.setOpacity(0);
+          wraithCabin.setOpacity(0);
+          wraithCabin.setBgDim(0);
+          shardGroup.visible = false;
+        }
         wraithAudio.stopAll();
         try { window.pioneer?.setHaunt?.(0); } catch {}
         const ov = document.getElementById("wraithOverlay");
@@ -63503,6 +63554,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
 
       const spawnNear = (customGap) => {
         if (state === "caught") return;
+        ensureWraith();
         state = "chase";
         gap = typeof customGap === "number" ? customGap : 18;
         timer = 13 + Math.random() * 6;
@@ -63512,6 +63564,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       let catchStartWall = 0;
       const triggerCatch = () => {
         if (state === "caught") return;
+        ensureWraith();
         state = "caught";
         catchAge = 0;
         catchStartWall = performance.now() * 0.001;
@@ -63543,6 +63596,10 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         const dt = Math.min(0.05, Math.max(0.001, now - lastWall));
         lastWall = now;
 
+        if (!wraithReady) {
+          if (!enabled && state !== "caught") return;
+          ensureWraith();
+        }
         const ov = document.getElementById("wraithOverlay");
         const cr = document.getElementById("wraithCrack");
         const vg = document.getElementById("wraithVignette");
@@ -63718,12 +63775,13 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         try { window.pioneer?.setHaunt?.(threat); } catch {}
       };
 
-      window.__updateWraithCfg = (cfg) => { enabled = cfg.wraith === true; if (!enabled && state !== "caught") reset(); };
+      window.__updateWraithCfg = (cfg) => { enabled = cfg.wraith === true; if (enabled) ensureWraith(); else if (state !== "caught") reset(); };
       const api = {
         reset,
         spawnNear,
         triggerCatch,
         update,
+        get ready() { return wraithReady; },
         get caught() { return state === "caught"; },
         get visible() { return state === "stalk" || state === "chase" || state === "recede" || opacity > 0.02 || pendingCrashKill; },
         get age() { return catchAge; },
