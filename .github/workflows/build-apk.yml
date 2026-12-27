@@ -51,6 +51,15 @@ jobs:
           with open("android-app/app/src/main/assets/index.html", "w", encoding="utf-8") as f:
               f.write(html)
           print("Bundled assets/index.html:", len(html), "chars")
+          if __import__("os").path.exists("forest-fire.html"):
+              with open("forest-fire.html", "r", encoding="utf-8") as f:
+                  ff = f.read()
+              ff = ff.replace("<head>", "<head>" + flag, 1)
+              if old_guard in ff:
+                  ff = ff.replace(old_guard, new_guard, 1)
+              with open("android-app/app/src/main/assets/forest-fire.html", "w", encoding="utf-8") as f:
+                  f.write(ff)
+              print("Bundled assets/forest-fire.html:", len(ff), "chars")
           PY
 
       - name: Build APK
