@@ -3743,13 +3743,24 @@ const phoneText={
 
   <div class="decorToggleRow"><span>Хвоя и ягоды сверху</span><button id="decorPineToggle" aria-pressed="true">Вкл.</button></div>
   <div class="decorGroup" style="margin-top:8px">
-   <div class="decorLabel"><span>Подсветка салона</span></div>
+   <div class="decorLabel"><span>Подсветка салона</span><span id="decorAmbientHex" style="font-family:monospace;font-size:11px;opacity:.8">#FF6E24</span></div>
    <div class="decorPills" id="decorAmbient">
     <button data-val="off">Выкл.</button>
-    <button data-val="amber"><i class="decorSwatch" style="background:#ff7a2b;color:#ff7a2b"></i>Янтарь</button>
-    <button data-val="ice"><i class="decorSwatch" style="background:#56aaff;color:#56aaff"></i>Лёд</button>
-    <button data-val="red"><i class="decorSwatch" style="background:#ff3b2e;color:#ff3b2e"></i>Красная</button>
+    <button data-val="custom">Палитра</button>
    </div>
+   <div class="decorColorRow" id="decorAmbientColors">
+    <label class="decorColorPair"><span>Цвет</span><input type="color" id="decorAmbientColor" value="#ff6e24"></label>
+    <div class="decorQuickColors" data-target="ambient">
+     <button type="button" data-c1="#ff6e24" style="--sw:#ff6e24" title="Янтарь"></button>
+     <button type="button" data-c1="#4ca6ff" style="--sw:#4ca6ff" title="Лёд"></button>
+     <button type="button" data-c1="#ff2f22" style="--sw:#ff2f22" title="Красная"></button>
+     <button type="button" data-c1="#2ecc71" style="--sw:#2ecc71" title="Изумруд"></button>
+     <button type="button" data-c1="#a855f7" style="--sw:#a855f7" title="Фиолет"></button>
+     <button type="button" data-c1="#ff5ca8" style="--sw:#ff5ca8" title="Розовая"></button>
+    </div>
+   </div>
+   <div class="decorLabel" style="margin-top:6px"><label for="decorAmbientBright">Яркость подсветки</label><output id="decorAmbientBrightVal">100%</output></div>
+   <input id="decorAmbientBright" type="range" min="20" max="250" step="5" value="100">
   </div>
   <div class="decorGroup">
    <div class="decorLabel"><span>Подвеска на зеркало</span></div>
@@ -52997,12 +53008,25 @@ float lampShadow(int i,vec3 p,vec3 n) {
       const ensureW124Wheel = () => {
         if (__w124Built) return;
         __w124Built = true;
-        const mbPadMat = pad.clone();
-        mbPadMat.color = new THREE.Color(0x23252a);
-        mbPadMat.roughness = 0.58;
-        mbPadMat.metalness = 0.04;
-        mbPadMat.envMapIntensity = 0.78;
-        mbPadMat.side = THREE.DoubleSide;
+        // Smooth authentic Mercedes-Benz W124 satin fine-grain polyurethane (NO cloned E34 Voronoi crumpling!)
+        const mbGrainCv = document.createElement("canvas");
+        mbGrainCv.width = mbGrainCv.height = 128;
+        const mgc = mbGrainCv.getContext("2d");
+        const idata = mgc.createImageData(128, 128);
+        for (let i = 0; i < idata.data.length; i += 4) {
+          const h = ((Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1 + 1) % 1;
+          const n = 120 + h * 16;
+          idata.data[i] = idata.data[i + 1] = idata.data[i + 2] = n;
+          idata.data[i + 3] = 255;
+        }
+        mgc.putImageData(idata, 0, 0);
+        const mbGrainTex = new THREE.CanvasTexture(mbGrainCv);
+        mbGrainTex.wrapS = mbGrainTex.wrapT = THREE.RepeatWrapping;
+        mbGrainTex.repeat.set(16, 16);
+        const mbPadMat = new THREE.MeshStandardMaterial({
+          color: 0x222429, roughness: 0.62, metalness: 0.03, envMapIntensity: 0.68,
+          bumpMap: mbGrainTex, bumpScale: 0.00042, side: THREE.DoubleSide
+        });
 
         const mbSeamMat = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: 0.72, metalness: 0.02 });
         const mbChromeMat = new THREE.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.14, metalness: 0.94 });
@@ -59325,6 +59349,157 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
     sprintFixtures();
     const moveFixtures = makeRallyFixtures();
     ensureFixtures(0);
+    const poleGarlandCtrl = (() => {
+      const uTime = { value: 0 };
+      const uMode = { value: 3 }; // 0=steady,1=breath,2=chase,3=twinkle
+      const uBright = { value: 1.15 };
+      const uPalette = { value: 1 }; // 0=off,1=festive,2=warm,3=frost
+      const uColors = { value: [new T.Color(0xff3b30), new T.Color(0xffc23d), new T.Color(0x2be07a), new T.Color(0x4cb0ff)] };
+      const PAL_HEX = {
+        festive: [0xff3b30, 0xffc23d, 0x2be07a, 0x4cb0ff],
+        warm: [0xffb857, 0xffcf82, 0xff9f40, 0xffdc9c],
+        frost: [0x8ee2ff, 0xf2fbff, 0x6dffcb, 0x7daaff]
+      };
+      const MODE_MAP = { steady: 0, breath: 1, chase: 2, twinkle: 3 };
+      const PAL_MAP = { off: 0, festive: 1, warm: 2, frost: 3 };
+
+      const makePointMat = (isHalo) => new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        uniforms: {
+          uTime, uMode, uBright, uPalette, uColors,
+          fogLimit: lightUniforms.fogLimit,
+          skyGlow: lightUniforms.skyGlow
+        },
+        vertexShader: `
+          attribute float aPhase;
+          attribute float aColorIdx;
+          uniform float uTime, uMode, uBright;
+          uniform vec3 uColors[4];
+          uniform float fogLimit, skyGlow;
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vec4 mv = viewMatrix * wp;
+            float d = max(0.5, -mv.z);
+            float pulse = 1.0;
+            if (uMode > 0.5 && uMode < 1.5) pulse = 0.58 + 0.42 * sin(uTime * 1.6 + aPhase * 0.65);
+            else if (uMode >= 1.5 && uMode < 2.5) pulse = 0.25 + 0.75 * (0.5 + 0.5 * sin(uTime * 4.4 - aPhase * 0.55));
+            else if (uMode >= 2.5) {
+              float tw = 0.5 + 0.5 * sin(uTime * (2.4 + mod(aPhase, 5.0) * 0.38) + aPhase * 1.9);
+              pulse = 0.34 + 0.66 * tw * tw;
+            }
+            int ci = int(mod(aColorIdx + 0.5, 4.0));
+            vec3 c = uColors[0];
+            if (ci == 1) c = uColors[1];
+            else if (ci == 2) c = uColors[2];
+            else if (ci == 3) c = uColors[3];
+            float air = exp(-d * (0.015 + 0.005 * skyGlow + 0.000045 * d));
+            float fogFade = 1.0 - smoothstep(0.60 * fogLimit, fogLimit, d);
+            vColor = c * (${isHalo ? "1.35" : "2.6"} * pulse * uBright);
+            vAlpha = (${isHalo ? "0.62" : "1.0"} * air * fogFade);
+            float baseSz = ${isHalo ? "290.0" : "86.0"};
+            gl_PointSize = clamp(baseSz / d, ${isHalo ? "3.5" : "1.5"}, ${isHalo ? "46.0" : "14.0"});
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main() {
+            vec2 p = gl_PointCoord - 0.5;
+            float r = length(p) * 2.0;
+            if (r > 1.0) discard;
+            float fall = ${isHalo ? "exp(-r * r * 4.2) * (1.0 - r)" : "smoothstep(1.0, 0.25, r)"};
+            gl_FragColor = vec4(vColor * fall, vAlpha * fall);
+          }
+        `
+      });
+
+      const wireMat = new T.MeshBasicMaterial({ color: 0x0e2416 });
+      const haloMat = makePointMat(true);
+      const coreMat = makePointMat(false);
+      const entries = [];
+
+      function buildSpiralForFixture(f) {
+        const isLamp = f.kind === "lamp";
+        const H = isLamp ? (f.height || 7.0) : (f.height || 7.6);
+        const y0 = isLamp ? 1.25 : 1.35;
+        const y1 = isLamp ? H - 0.85 : H - 0.95;
+        const turns = isLamp ? 4.2 : 4.5;
+        const rBot = isLamp ? 0.185 : 0.175;
+        const rTop = isLamp ? 0.115 : 0.120;
+        const bulbCount = isLamp ? 36 : 30;
+        const pts = [];
+        for (let i = 0; i <= 56; i++) {
+          const u = i / 56;
+          const a = u * turns * PI * 2;
+          const rr = mix(rBot, rTop, u);
+          pts.push(V(cos(a) * rr, mix(y0, y1, u), sin(a) * rr));
+        }
+        const curve = new T.CatmullRomCurve3(pts);
+        const grp = new T.Group();
+        grp.name = "Pole NY Garland";
+        grp.add(new T.Mesh(new T.TubeGeometry(curve, 56, 0.016, 4, false), wireMat));
+
+        const pos = new Float32Array(bulbCount * 3);
+        const phase = new Float32Array(bulbCount);
+        const cIdx = new Float32Array(bulbCount);
+        for (let i = 0; i < bulbCount; i++) {
+          const u = i / (bulbCount - 1);
+          const p = curve.getPoint(u);
+          const out = Math.hypot(p.x, p.z) || 1;
+          pos[i * 3] = p.x + (p.x / out) * 0.024;
+          pos[i * 3 + 1] = p.y - 0.012;
+          pos[i * 3 + 2] = p.z + (p.z / out) * 0.024;
+          phase[i] = i + (f.s || 0) * 0.17;
+          cIdx[i] = i % 4;
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.BufferAttribute(pos, 3));
+        g.setAttribute("aPhase", new T.BufferAttribute(phase, 1));
+        g.setAttribute("aColorIdx", new T.BufferAttribute(cIdx, 1));
+        const halos = new T.Points(g, haloMat);
+        const cores = new T.Points(g, coreMat);
+        halos.frustumCulled = cores.frustumCulled = false;
+        halos.renderOrder = 6;
+        cores.renderOrder = 7;
+        grp.add(halos, cores);
+        f.root.add(grp);
+        entries.push({ f, grp, isLamp });
+      }
+
+      for (const f of poleFixtures) buildSpiralForFixture(f);
+
+      let curScope = "all";
+      let curPal = "festive";
+      function apply(cfg) {
+        curPal = cfg.poleGarland || "festive";
+        curScope = cfg.poleScope || "all";
+        uPalette.value = PAL_MAP[curPal] ?? 1;
+        uMode.value = MODE_MAP[cfg.poleMode] ?? 3;
+        uBright.value = (cfg.poleBright ?? 115) * 0.01;
+        const hexArr = PAL_HEX[curPal];
+        if (hexArr) for (let i = 0; i < 4; i++) uColors.value[i].setHex(hexArr[i]);
+        const on = curPal !== "off";
+        for (const e of entries) {
+          e.grp.visible = on && (curScope === "all" || e.isLamp);
+        }
+      }
+      window.__updatePoleGarlandsCfg = apply;
+      return {
+        update(t) { uTime.value = t; },
+        apply
+      };
+    })();
+    try {
+      const _pgRaw = localStorage.getItem("sever.decor.v1");
+      const _pgCfg = _pgRaw ? JSON.parse(_pgRaw) : {};
+      poleGarlandCtrl.apply(_pgCfg || {});
+    } catch { poleGarlandCtrl.apply({}); }
+
     const updRoad = buildRoad(T, world, roadX, lightUniforms);
     const roadSurface = updRoad.surface;
     const updForest = buildForest(T, world, roadX, lightUniforms, outerWidening, roadSurface);
@@ -63236,7 +63411,9 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       drape: "header",
       brightness: 100,
       pine: true,
-      ambient: "amber",
+      ambient: "custom",
+      ambientColor: "#ff6e24",
+      ambientBright: 100,
       slots: { left: "none", center: "dog", right: "snowman", tray: "tree" },
       bobbleGain: 100,
       musicBounce: true,
@@ -63278,10 +63455,14 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
           for (const k of ["garland", "mode", "drape", "ambient", "mirrorOrnament", "poleGarland", "poleMode", "poleScope", "wheelWrap", "mittens", "tinsel"]) {
             if (typeof parsed[k] === "string") cfg[k] = parsed[k];
           }
-          for (const k of ["wheelWrapColor1", "wheelWrapColor2", "mittensColor1", "mittensColor2"]) {
+          for (const k of ["wheelWrapColor1", "wheelWrapColor2", "mittensColor1", "mittensColor2", "ambientColor"]) {
             if (typeof parsed[k] === "string" && /^#[0-9a-f]{6}$/i.test(parsed[k])) cfg[k] = parsed[k];
           }
           if (Number.isFinite(parsed.brightness)) cfg.brightness = Math.max(20, Math.min(150, parsed.brightness));
+          if (Number.isFinite(parsed.ambientBright)) cfg.ambientBright = Math.max(20, Math.min(250, parsed.ambientBright));
+          if (cfg.ambient === "amber") { cfg.ambient = "custom"; if (!parsed.ambientColor) cfg.ambientColor = "#ff6e24"; }
+          else if (cfg.ambient === "ice") { cfg.ambient = "custom"; if (!parsed.ambientColor) cfg.ambientColor = "#4ca6ff"; }
+          else if (cfg.ambient === "red") { cfg.ambient = "custom"; if (!parsed.ambientColor) cfg.ambientColor = "#ff2f22"; }
           if (Number.isFinite(parsed.bobbleGain)) cfg.bobbleGain = Math.max(40, Math.min(180, parsed.bobbleGain));
           if (Number.isFinite(parsed.poleBright)) cfg.poleBright = Math.max(30, Math.min(160, parsed.poleBright));
           if (typeof parsed.pine === "boolean") cfg.pine = parsed.pine;
@@ -64943,12 +65124,13 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
 
       function updateLights(t) {
         // Reset cabin ambient footwell lights
-        if (cfg.ambient === "off" || !AMBIENT_COLORS[cfg.ambient]) {
+        if (cfg.ambient === "off") {
           for (const l of ambLights) l.intensity = 0;
         } else {
-          const ac = AMBIENT_COLORS[cfg.ambient];
-          ambLights[0].color.setHex(ac); ambLights[0].intensity = 0.11;
-          ambLights[1].color.setHex(ac); ambLights[1].intensity = 0.125;
+          const ac = AMBIENT_COLORS[cfg.ambient] ?? (cfg.ambientColor || "#ff6e24");
+          const ab = (cfg.ambientBright ?? 100) * 0.01;
+          ambLights[0].color.set(ac); ambLights[0].intensity = 0.12 * ab;
+          ambLights[1].color.set(ac); ambLights[1].intensity = 0.135 * ab;
         }
         if (cfg.garland === "off" || !PALETTES[cfg.garland]) {
           for (const l of gLights) l.intensity = 0;
@@ -69957,6 +70139,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       lightUniforms.beamUp.value.set(0, 1, 0).applyQuaternion(bodyOrientation);
       lightUniforms.car.value.set(x, 0.85 + st.ht + st.roadY, renderOriginS - s).addScaledVector(aim, 0.53);
       const seconds = lightUniforms.airTime.value = t + fireEpoch;
+      if (typeof poleGarlandCtrl !== "undefined") poleGarlandCtrl.update(performance.now() * 0.001);
       lightUniforms.fogPhase.value.set(
         (0.31 * renderOriginS + 0.55 * seconds) % (2 * PI),
         (0.63 * renderOriginS + 0.33 * seconds) % (2 * PI),
@@ -73945,15 +74128,20 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           get("openSeat").focus();
           return;
         }
+        if (mode === "decor") {
+          setMode("pause");
+          get("openDecor")?.focus();
+          return;
+        }
         if (mode === "lens") {
           setMode("pause");
           return;
         }
         if (mode === "pause") {
-          setMode(returnMode);
+          setMode(tuning(returnMode) ? "run" : returnMode);
           return;
         }
-        returnMode = mode;
+        if (!tuning(mode)) returnMode = mode;
         setMode("pause");
       }, paintCrash = function() {
         if (isFreeDrive()) {
@@ -76649,8 +76837,34 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         bindColorInput("decorWheelWrapC2", "wheelWrapColor2");
         bindColorInput("decorMittensC1", "mittensColor1");
         bindColorInput("decorMittensC2", "mittensColor2");
+        {
+          const aCol = get("decorAmbientColor"), aHex = get("decorAmbientHex");
+          if (aCol) aCol.oninput = () => {
+            dc.setConfig({ ambient: "custom", ambientColor: aCol.value });
+            if (aHex) aHex.textContent = aCol.value.toUpperCase();
+            syncDecorUI();
+            dirty = true;
+          };
+          const aBr = get("decorAmbientBright"), aBrV = get("decorAmbientBrightVal");
+          if (aBr) aBr.oninput = () => {
+            const v = Number(aBr.value);
+            dc.setConfig({ ambientBright: v });
+            if (aBrV) aBrV.textContent = v + "%";
+            dirty = true;
+          };
+        }
         for (const row of decorPanel.querySelectorAll(".decorQuickColors[data-target]")) {
           const tgt = row.dataset.target;
+          if (tgt === "ambient") {
+            for (const b of row.querySelectorAll("button[data-c1]")) {
+              b.onclick = () => {
+                dc.setConfig({ ambient: "custom", ambientColor: b.dataset.c1 });
+                syncDecorUI();
+                dirty = true;
+              };
+            }
+            continue;
+          }
           const k1 = tgt === "wheelWrap" ? "wheelWrapColor1" : "mittensColor1";
           const k2 = tgt === "wheelWrap" ? "wheelWrapColor2" : "mittensColor2";
           for (const b of row.querySelectorAll("button[data-c1]")) {
@@ -76813,6 +77027,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             if (i1 && c.mittensColor1) i1.value = c.mittensColor1;
             if (i2 && c.mittensColor2) i2.value = c.mittensColor2;
           }
+          const ambRow = get("decorAmbientColors"), ambInp = get("decorAmbientColor"), ambHex = get("decorAmbientHex"), ambBr = get("decorAmbientBright"), ambBrV = get("decorAmbientBrightVal");
+          if (ambRow) ambRow.hidden = c.ambient === "off";
+          if (ambInp && c.ambientColor) ambInp.value = c.ambientColor;
+          if (ambHex && c.ambientColor) ambHex.textContent = String(c.ambientColor).toUpperCase();
+          if (ambBr) ambBr.value = String(c.ambientBright ?? 100);
+          if (ambBrV) ambBrV.textContent = (c.ambientBright ?? 100) + "%";
           markPills("decorTinsel", c.tinsel);
           markPills("decorPassenger", c.passenger || (c.dog ? "dog" : "none"));
           markPills("decorGfx", c.gfx || "ultra");
@@ -78529,7 +78749,7 @@ dialog.wide{width:min(948px,96vw)}
     const cold = !!next;
     if (!winterDOM) {
       const template = document.createElement("template");
-      template.innerHTML = '\n<div id="wraithVignette" aria-hidden="true"></div>\n<svg id="wraithCrack" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">\n  <g stroke="rgba(225,240,255,0.88)" fill="none" stroke-linecap="round">\n    <path d="M210 340 L60 110 M210 340 L18 265 M210 340 L45 510 M210 340 L175 680 M210 340 L395 690 M210 340 L520 490 M210 340 L485 210 M210 340 L355 40 M210 340 L205 18 M210 340 L590 325" stroke-width="2.4"/>\n    <path d="M210 340 L125 220 L85 290 L135 420 L225 465 L325 415 L350 285 L280 190 Z" stroke-width="1.8" stroke="rgba(235,245,255,0.72)"/>\n    <path d="M125 220 L145 120 M85 290 L10 340 M135 420 L75 610 M225 465 L250 670 M325 415 L495 570 M350 285 L540 245 M280 190 L410 95" stroke-width="1.3" stroke="rgba(210,232,255,0.58)"/>\n    <path d="M180 300 L165 340 L195 385 L245 380 L265 335 L235 290 Z" stroke-width="2.1" fill="rgba(200,225,255,0.06)"/>\n    <path d="M210 340 L720 410 M485 210 L690 120 M520 490 L760 610 M395 690 L470 590" stroke-width="0.95" stroke="rgba(200,225,255,0.42)"/>\n  </g>\n</svg>\n<div id="wraithOverlay" aria-hidden="true"></div>\n\n<section id="decorPanel" aria-labelledby="decorTitle" hidden>\n <div class="decorHead"><strong id="decorTitle">Салон и декор</strong></div>\n <div class="decorViews" role="group" aria-label="Ракурс">\n  <button id="decorViewDriver" aria-pressed="true">За рулём</button>\n  <button id="decorViewDash" aria-pressed="false">Панель</button>\n  <button id="decorViewTop" aria-pressed="false">Гирлянда</button>\n  <button id="decorViewDog" aria-pressed="false">Пассажир</button>\n </div>\n <div class="decorTabs" role="group" aria-label="Раздел декора">\n  <button id="decorTabGarland" aria-pressed="true">Гирлянда</button>\n  <button id="decorTabPoles" aria-pressed="false">Улица</button>\n  <button id="decorTabToys" aria-pressed="false">Игрушки</button>\n  <button id="decorTabExtra" aria-pressed="false">Руль</button>\n  <button id="decorTabPass" aria-pressed="false">Пассажир</button>\n </div>\n <div id="decorPaneGarland">\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Цвет лампочек</span></div>\n   <div class="decorPills" id="decorGarlandPalette">\n    <button data-val="off">Выкл.</button>\n    <button data-val="warm"><i class="decorSwatch" style="background:#ffbd5c;color:#ffbd5c"></i>Тёплая</button>\n    <button data-val="festive"><i class="decorSwatch" style="background:#ff5e5e;color:#ff5e5e"></i>Новый год</button>\n    <button data-val="frost"><i class="decorSwatch" style="background:#7cd4ff;color:#7cd4ff"></i>Север</button>\n    <button data-val="amber"><i class="decorSwatch" style="background:#ff7d2e;color:#ff7d2e"></i>Янтарь</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Режим свечения</span></div>\n   <div class="decorPills" id="decorGarlandMode">\n    <button data-val="steady">Горит</button>\n    <button data-val="breath">Дыхание</button>\n    <button data-val="chase">Волна</button>\n    <button data-val="twinkle">Мерцание</button>\n    <button data-val="music">Под музыку</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Расположение</span></div>\n   <div class="decorPills" id="decorGarlandDrape">\n    <button data-val="header">Лобовое + стойки</button>\n    <button data-val="perimeter">Периметр</button>\n    <button data-val="swag">Волной</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><label for="decorGarlandBright">Яркость</label><output id="decorGarlandBrightVal">100%</output></div>\n   <input id="decorGarlandBright" type="range" min="20" max="150" step="5" value="100">\n  </div>\n  <span class="decorHint">Быстрое переключение гирлянды в заезде: <kbd>G</kbd>. В режиме «Под музыку» лампочки реагируют на Pioneer.</span>\n </div>\n <div id="decorPanePoles" hidden>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Гирлянды на столбах</span></div>\n   <div class="decorPills" id="decorPolePalette">\n    <button data-val="off">Выкл.</button>\n    <button data-val="festive"><i class="decorSwatch" style="background:#ff5e5e;color:#ff5e5e"></i>Новый год</button>\n    <button data-val="warm"><i class="decorSwatch" style="background:#ffbd5c;color:#ffbd5c"></i>Тёплая</button>\n    <button data-val="frost"><i class="decorSwatch" style="background:#7cd4ff;color:#7cd4ff"></i>Север</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Анимация</span></div>\n   <div class="decorPills" id="decorPoleMode">\n    <button data-val="steady">Горит</button>\n    <button data-val="breath">Дыхание</button>\n    <button data-val="chase">Волна</button>\n    <button data-val="twinkle">Мерцание</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Какие столбы украшать</span></div>\n   <div class="decorPills" id="decorPoleScope">\n    <button data-val="all">Все столбы</button>\n    <button data-val="lamps">Только фонари</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><label for="decorPoleBright">Яркость</label><output id="decorPoleBrightVal">115%</output></div>\n   <input id="decorPoleBright" type="range" min="30" max="160" step="5" value="115">\n  </div>\n  <span class="decorHint">Спиральные гирлянды наматываются на все фонарные и дорожные столбы (в ралли и спринте) и падают вместе со столбом при ударе.</span>\n  <div class="decorGroup" style="margin-top:8px">\n   <div class="decorLabel"><span>Время суток</span></div>\n   <div class="decorPills" id="decorTod">\n    <button data-val="night">Ночь</button>\n    <button data-val="dawn">Рассвет</button>\n    <button data-val="sunset">Закат</button>\n   </div>\n  </div>\n  <div class="decorGroup" style="margin-top:4px;margin-bottom:8px">\n   <div class="decorLabel"><span>Автомобиль</span></div>\n   <div class="decorPills" id="decorCarSelect">\n    <button data-val="e34">BMW E34</button>\n    <button data-val="vaz2107">ВАЗ-2107</button>\n    <button data-val="w124">W124</button>\n   </div>\n  </div>\n  <div class="decorGroup" style="margin-top:8px">\n   <div class="decorLabel"><span>Графика (для слабых ПК)</span></div>\n   <div class="decorPills" id="decorGfx">\n    <button data-val="cinema">Кино+</button>\n    <button data-val="ultra">Ультра</button>\n    <button data-val="medium">Средняя</button>\n    <button data-val="low">Слабый ПК</button>\n    <button data-val="potato">Лайт</button>\n   </div>\n  </div>\n  <div class="decorToggleRow" style="margin-top:8px"><span>Сущность в зеркале</span><button id="decorWraithToggle" aria-pressed="false">Выкл.</button></div>\n  <div style="display:flex;gap:6px;margin-top:5px">\n   <button id="decorWraithSpawn" class="decorBoop" type="button" style="flex:1;margin:0">Призвать в зеркало</button>\n   <button id="decorWraithTest" class="decorBoop" type="button" style="flex:1;margin:0;border-color:#ff453a55;background:#ff3b301a;color:#ffaba6">Тест катсцены</button>\n  </div>\n </div>\n <div id="decorPaneToys" hidden>\n  <div class="decorGroup">\n   <div class="decorSlot"><label for="decorSlotLeft">Слева</label><select id="decorSlotLeft"></select></div>\n   <div class="decorSlot"><label for="decorSlotCenter">По центру</label><select id="decorSlotCenter"></select></div>\n   <div class="decorSlot"><label for="decorSlotRight">Справа</label><select id="decorSlotRight"></select></div>\n   <div class="decorSlot"><label for="decorSlotTray">В лотке</label><select id="decorSlotTray"></select></div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><label for="decorBobbleGain">Амплитуда пружины</label><output id="decorBobbleGainVal">100%</output></div>\n   <input id="decorBobbleGain" type="range" min="40" max="180" step="5" value="100">\n  </div>\n  <div class="decorToggleRow"><span>Качаться под музыку</span><button id="decorMusicBounce" aria-pressed="true">Вкл.</button></div>\n  <button id="decorBoopBtn" class="decorBoop" type="button">Потрясти игрушки</button>\n  <span class="decorHint">Головы реагируют на разгон, торможение, заносы, кочки и удары.</span>\n </div>\n <div id="decorPanePass" hidden>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Кто едет справа</span></div>\n   <div class="decorPills" id="decorPassenger">\n    <button data-val="none">Нет</button>\n    <button data-val="dog">Пёс</button>\n    <button data-val="altushka">Снегурочка</button>\n    <button data-val="fishing">С рыбалки</button>\n    <button data-val="mandarins">Мешок мандаринов</button>\n   </div>\n  </div>\n  <div class="decorToggleRow" style="display:none"><span>Пёс на пассажирском</span><button id="decorDogToggle" aria-pressed="true">Вкл.</button></div>\n  <div class="decorToggleRow"><span>Пар изо рта пса</span><button id="decorDogSteam" aria-pressed="true">Вкл.</button></div>\n  <span class="decorHint">Отдельный раздел пассажира: можно взять пса, Снегурочку, улов с зимней рыбалки (ведро в ногах, удочки и крупная рыба на сиденье) или огромный мешок мандаринов.</span>\n </div>\n <div id="decorPaneExtra" hidden>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Мягкая обёртка руля</span></div>\n   <div class="decorPills" id="decorWheelWrap">\n    <button data-val="stock">Сток</button>\n    <button data-val="plush"><i class="decorSwatch" style="background:#b8202c;color:#b8202c"></i>Плюш</button>\n    <button data-val="candycane"><i class="decorSwatch" style="background:#e83a3a;color:#e83a3a"></i>Карамель</button>\n    <button data-val="nordic"><i class="decorSwatch" style="background:#265f3d;color:#265f3d"></i>Сканди</button>\n    <button data-val="snowfur"><i class="decorSwatch" style="background:#eef2f7;color:#eef2f7"></i>Мех</button>\n    <button data-val="pine"><i class="decorSwatch" style="background:#1c5234;color:#1c5234"></i>Хвоя</button>\n    <button data-val="solid">Однотонная</button>\n    <button data-val="gradient">Градиент</button>\n   </div>\n   <div class="decorColorRow" id="decorWheelWrapColors" hidden>\n    <label class="decorColorPair"><span>Цвет 1</span><input type="color" id="decorWheelWrapC1" value="#8f2230"></label>\n    <label class="decorColorPair" id="decorWheelWrapC2Wrap"><span>Цвет 2</span><input type="color" id="decorWheelWrapC2" value="#284c7e"></label>\n    <div class="decorQuickColors" data-target="wheelWrap">\n     <button type="button" data-c1="#23252a" data-c2="#565b66" style="--sw:#23252a" title="Графит"></button>\n     <button type="button" data-c1="#8f2230" data-c2="#f0a060" style="--sw:#8f2230" title="Бордо / Закат"></button>\n     <button type="button" data-c1="#e6dcd0" data-c2="#a99787" style="--sw:#e6dcd0" title="Крем / Беж"></button>\n     <button type="button" data-c1="#23487d" data-c2="#5cc0e8" style="--sw:#23487d" title="Синий / Лёд"></button>\n     <button type="button" data-c1="#21543d" data-c2="#82c99b" style="--sw:#21543d" title="Изумруд / Мята"></button>\n     <button type="button" data-c1="#8e4f9e" data-c2="#f29cb8" style="--sw:#8e4f9e" title="Сирень / Роза"></button>\n    </div>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Варежки водителя</span></div>\n   <div class="decorPills" id="decorMittens">\n    <button data-val="stock">Сток</button>\n    <button data-val="red"><i class="decorSwatch" style="background:#b8202c;color:#b8202c"></i>Красные</button>\n    <button data-val="cream"><i class="decorSwatch" style="background:#efe8da;color:#efe8da"></i>Белые</button>\n    <button data-val="green"><i class="decorSwatch" style="background:#1c5f38;color:#1c5f38"></i>Зелёные</button>\n    <button data-val="solid">Однотонные</button>\n    <button data-val="gradient">Градиент</button>\n   </div>\n   <div class="decorColorRow" id="decorMittensColors" hidden>\n    <label class="decorColorPair"><span>Цвет 1</span><input type="color" id="decorMittensC1" value="#8f2230"></label>\n    <label class="decorColorPair" id="decorMittensC2Wrap"><span>Цвет 2</span><input type="color" id="decorMittensC2" value="#284c7e"></label>\n    <div class="decorQuickColors" data-target="mittens">\n     <button type="button" data-c1="#23252a" data-c2="#565b66" style="--sw:#23252a" title="Графит"></button>\n     <button type="button" data-c1="#8f2230" data-c2="#f0a060" style="--sw:#8f2230" title="Бордо / Закат"></button>\n     <button type="button" data-c1="#e6dcd0" data-c2="#a99787" style="--sw:#e6dcd0" title="Крем / Беж"></button>\n     <button type="button" data-c1="#23487d" data-c2="#5cc0e8" style="--sw:#23487d" title="Синий / Лёд"></button>\n     <button type="button" data-c1="#21543d" data-c2="#82c99b" style="--sw:#21543d" title="Изумруд / Мята"></button>\n     <button type="button" data-c1="#8e4f9e" data-c2="#f29cb8" style="--sw:#8e4f9e" title="Сирень / Роза"></button>\n    </div>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Мишура на панели</span></div>\n   <div class="decorPills" id="decorTinsel">\n    <button data-val="off">Выкл.</button>\n    <button data-val="multi"><i class="decorSwatch" style="background:#e8b948;color:#e8b948"></i>Праздник</button>\n    <button data-val="gold"><i class="decorSwatch" style="background:#ffd366;color:#ffd366"></i>Золото</button>\n    <button data-val="silver"><i class="decorSwatch" style="background:#dce7f5;color:#dce7f5"></i>Серебро</button>\n    <button data-val="red"><i class="decorSwatch" style="background:#e83a3a;color:#e83a3a"></i>Красная</button>\n   </div>\n  </div>\n\n  <div class="decorToggleRow"><span>Хвоя и ягоды сверху</span><button id="decorPineToggle" aria-pressed="true">Вкл.</button></div>\n  <div class="decorGroup" style="margin-top:8px">\n   <div class="decorLabel"><span>Подсветка салона</span></div>\n   <div class="decorPills" id="decorAmbient">\n    <button data-val="off">Выкл.</button>\n    <button data-val="amber"><i class="decorSwatch" style="background:#ff7a2b;color:#ff7a2b"></i>Янтарь</button>\n    <button data-val="ice"><i class="decorSwatch" style="background:#56aaff;color:#56aaff"></i>Лёд</button>\n    <button data-val="red"><i class="decorSwatch" style="background:#ff3b2e;color:#ff3b2e"></i>Красная</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Подвеска на зеркало</span></div>\n   <div class="decorPills" id="decorMirrorOrnament">\n    <button data-val="cedar">Кедр −34°</button>\n    <button data-val="bauble">Шар</button>\n    <button data-val="dice">Кубики</button>\n   </div>\n  </div>\n  <span class="decorHint">Все украшения сохраняются автоматически в браузере и работают в обоих режимах (ралли и спринт).</span>\n </div>\n <div class="row"><button id="resetDecor">Сбросить</button><button id="closeDecor" class="primary">Готово <kbd>Esc</kbd></button></div>\n</section>' + '\n<dialog class="menu" id="screenHelp" aria-labelledby="screenHeading">\n <h2 id="screenHeading">\u0418\u0433\u0440\u0430 \u0431\u0435\u0437 \u043F\u0430\u043D\u0435\u043B\u0435\u0439 Safari</h2>\n <p>\u041E\u0442\u043A\u0440\u043E\u0439 \u0438\u0433\u0440\u0443 \u0432 Safari. \u041D\u0430\u0436\u043C\u0438 \xAB\u041F\u043E\u0434\u0435\u043B\u0438\u0442\u044C\u0441\u044F\xBB \u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \xAB\u041D\u0430 \u044D\u043A\u0440\u0430\u043D \u201E\u0414\u043E\u043C\u043E\u0439\u201C\xBB.</p>\n <p>\u0415\u0441\u043B\u0438 \u0435\u0441\u0442\u044C \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0430\u0442\u0435\u043B\u044C \xAB\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u0430\u043A \u0432\u0435\u0431\u2011\u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0435\xBB, \u0432\u043A\u043B\u044E\u0447\u0438 \u0435\u0433\u043E. \u041D\u0430\u0436\u043C\u0438 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C\xBB \u0438 \u0437\u0430\u043F\u0443\u0441\u0442\u0438 \u0438\u0433\u0440\u0443 \u0441 \u0438\u043A\u043E\u043D\u043A\u0438.</p>\n <button type="button" id="copyGame" hidden>\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443</button>\n <form method="dialog"><button class="primary">\u041F\u043E\u043D\u044F\u0442\u043D\u043E</button></form>\n</dialog>\n<main id="stage" aria-label="\u0417\u0438\u043C\u043D\u044F\u044F \u0442\u0440\u0430\u0441\u0441\u0430, \u0432\u0438\u0434 \u0438\u0437 \u0441\u0430\u043B\u043E\u043D\u0430 BMW"></main>\n<div id="load">\u041F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0430 \u0442\u0440\u0430\u0441\u0441\u044B\u2026</div>\n\n<audio id="sound" preload="none" loop muted ></audio>\n<dialog id="moviePanel" class="menu" aria-labelledby="movieTitle" aria-describedby="movieDetail">\n<div class="tag">MP4 &nbsp; / &nbsp; 1920 \xD7 1080 &nbsp; / &nbsp; 30 \u043A\u0430\u0434\u0440\u043E\u0432/\u0441</div>\n<h2 id="movieTitle">\u0417\u0430\u043F\u0438\u0441\u044C \u0437\u0430\u0435\u0437\u0434\u0430</h2><p id="movieDetail"></p>\n<div id="movieTrack" role="progressbar" aria-label="\u042D\u043A\u0441\u043F\u043E\u0440\u0442 \u0437\u0430\u0435\u0437\u0434\u0430" aria-valuemin="0" aria-valuemax="100" hidden><div id="movieBar"></div></div>\n<div id="movieControls">\n<a hidden class="primary" id="movieDownload" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>\u0421\u043A\u0430\u0447\u0430\u0442\u044C MP4</a>\n<button id="movieAgain" class="primary" hidden>\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C \u044D\u043A\u0441\u043F\u043E\u0440\u0442</button><button id="movieClose">\u0417\u0430\u043A\u0440\u044B\u0442\u044C</button></div>\n</dialog>\n<div id="actions"><button id="movie" aria-keyshortcuts="V" title="\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u0435\u0437\u0434 \xB7 V"><i aria-hidden="true"></i><span id="movieText" class="btnLabel">\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u0435\u0437\u0434</span><kbd class="btnLabel">V</kbd></button><button id="motor" title="\u0417\u0432\u0443\u043A \xB7 M" aria-label="\u0417\u0432\u0443\u043A"><svg viewBox="0 0 24 24"><path d="M11 4 5.8 9H2.5v6h3.3l5.2 5Z"/><path id="motorWave" d="M15 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14"/><path id="motorMute" d="m15 9 6 6m0-6-6 6"/></svg></button>\n<a id="authorProfile" href="https://www.instagram.com/mamon.xx" target="_blank" rel="noopener noreferrer" dir="ltr" aria-label="Instagram \xB7 mamon.xx" title="Instagram \xB7 mamon.xx"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.75" y="2.75" width="18.5" height="18.5" rx="5.4"/><circle cx="12" cy="12" r="4.45"/><circle cx="17.63" cy="6.45" r="1.16" fill="currentColor" stroke="none"/></svg><span>mamon.xx</span></a>\n<button id="options" aria-label="\u041F\u0430\u0443\u0437\u0430 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438" title="\u041F\u0430\u0443\u0437\u0430 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \xB7 Esc"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h14"/></svg><span class="btnLabel">\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435</span></button>\n<button id="full" aria-label="\u0412\u043E \u0432\u0435\u0441\u044C \u044D\u043A\u0440\u0430\u043D" title="\u0412\u043E \u0432\u0435\u0441\u044C \u044D\u043A\u0440\u0430\u043D \xB7 L"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div>\n<section id="intro">\n<div id="scalePicker">\n <svg class="scaleIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-4 0h8M6 13l4-4 3 3 4-4"/></svg>\n <span class="scaleTitle" aria-hidden="true">\u0413\u0440\u0430\u0444\u0438\u043A\u0430</span><span id="scaleLabel" aria-hidden="true">Full HD</span>\n <svg class="chevron" aria-hidden="true" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg>\n <select id="resolution" aria-label="\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435 \u0438\u0433\u0440\u044B" title="\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435">\n  <option value="native">Full HD \xB7 1920 \xD7 1080</option>\n  <option value="hd">720p \xB7 1280 \xD7 720</option>\n  <option value="compact">684p \xB7 1216 \xD7 684</option>\n </select>\n</div>\n<div><div id="chooseMode" role="group" aria-label="\u0420\u0435\u0436\u0438\u043C \u0437\u0430\u0435\u0437\u0434\u0430">\n<button id="chooseRally" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 12C9 8 7.7 6.6 5.4 6.6A5.4 5.4 0 0 0 5.4 17.4C10.8 17.4 13.2 6.6 18.6 6.6A5.4 5.4 0 0 1 18.6 17.4C16.3 17.4 15 16 12 12Z"/></svg>\u0411\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0435 \u0440\u0430\u043B\u043B\u0438</button>\n<button id="chooseSprint" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></svg>\u0421\u043F\u0440\u0438\u043D\u0442 \xB7 2,5 \u043A\u043C</button>\n</div><h1 dir="ltr">\u221234\xB0</h1>\n<div class="row"><button id="start" class="primary"><kbd>W</kbd> \u0414\u0430\u0442\u044C \u0433\u0430\u0437 <svg viewBox="0 0 20 20"><path d="M5 4l5 6-5 6M11 4l5 6-5 6"/></svg></button>\n<div class="keyBar"><span><kbd>A</kbd><kbd>D</kbd> \u0420\u0443\u043B\u044C</span><span><kbd>S</kbd> \u0422\u043E\u0440\u043C\u043E\u0437</span><span><kbd>\u041F\u0440\u043E\u0431\u0435\u043B</kbd> \u0420\u0443\u0447\u043D\u0438\u043A</span></div></div>\n<div id="routeInfo"><button id="copyCode" title="\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434 \u0442\u0440\u0430\u0441\u0441\u044B"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13H3V3h10v1"/></svg><span id="seedLabel"></span></button><button id="newRally">\u041D\u043E\u0432\u0430\u044F \u0442\u0440\u0430\u0441\u0441\u0430</button><span id="miniBest"></span></div></div>\n<div class="map"><svg id="mapView" viewBox="0 0 320 66" aria-label="\u041F\u0440\u043E\u0444\u0438\u043B\u044C \u0442\u0440\u0430\u0441\u0441\u044B"></svg><div class="mapLegend"><span id="mapCaption">BMW E34 &nbsp; \xB7 &nbsp; \u0417\u0430\u0434\u043D\u0438\u0439 \u043F\u0440\u0438\u0432\u043E\u0434</span><span id="bestIntro"></span></div></div>\n</section>\n<section id="hud" hidden>\n<div id="distance"><div class="row"><span id="elapsed">0:00.00</span><span id="meters">0 <span>/ 2500 \u043C</span></span></div><div id="line"><i id="fill"></i></div><div id="rallyBest" hidden></div></div>\n<div id="note"><svg viewBox="0 0 32 32"><path id="turnIcon"/></svg><div><div id="noteDistance"></div><div id="noteSpeed"></div></div></div>\n<div id="speedo"><span id="kmh">0</span><div><span id="gear">1</span><small>\u043A\u043C/\u0447</small></div></div>\n<div id="status"><div id="stateLabel"></div><div id="stateText"></div></div></section>\n<div id="touch">\n<div><button data-key="KeyA" aria-label="\u0412\u043B\u0435\u0432\u043E"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-key="KeyD" aria-label="\u0412\u043F\u0440\u0430\u0432\u043E"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>\n<div>\n<button type="button" class="shiftKey" hidden data-key="KeyU" aria-label="\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u0432\u044B\u0448\u0435"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>\n<button type="button" class="shiftKey" hidden data-key="KeyJ" aria-label="\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u043D\u0438\u0436\u0435"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>\n<button data-key="Space">\u0420\u0443\u0447\u043D\u0438\u043A</button><button data-key="KeyS">\u0422\u043E\u0440\u043C\u043E\u0437</button><button data-key="KeyW">\u0413\u0430\u0437</button></div>\n</div>\n<div id="toast" hidden></div>\n<section id="audioPanel" role="dialog" aria-modal="true" aria-labelledby="audioTitle" hidden>\n <div class="mixBox">\n  <header><h2 id="audioTitle">\u0417\u0432\u0443\u043A</h2>\n   <button id="soundMode" aria-pressed="true" title="\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0438\u043B\u0438 \u0432\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0437\u0432\u0443\u043A \xB7 M">\u0417\u0432\u0443\u043A \u0432\u043A\u043B.</button>\n   <button id="resetAudio" title="\u0418\u0441\u0445\u043E\u0434\u043D\u044B\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u043D\u0430 \u0432\u0441\u0435\u0445 \u0432\u043A\u043B\u0430\u0434\u043A\u0430\u0445">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u0432\u0441\u0451</button>\n   <button id="closeAudio" title="\u041D\u0430\u0437\u0430\u0434 \xB7 Esc" aria-label="\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u0432 \u043C\u0435\u043D\u044E \u043F\u0430\u0443\u0437\u044B"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>\n  </header>\n  <div class="listen">\n   <div class="listenBar" role="group" aria-label="\u041F\u0440\u043E\u0441\u043B\u0443\u0448\u0438\u0432\u0430\u043D\u0438\u0435 \u043C\u043E\u0442\u043E\u0440\u0430 \u0438 \u0432\u044B\u0445\u043B\u043E\u043F\u0430">\n    <button id="testIdle" aria-pressed="false">\u0425\u043E\u043B\u043E\u0441\u0442\u044B\u0435</button>\n    <button id="testGas" aria-pressed="false">\u041F\u043E\u0434 \u0433\u0430\u0437\u043E\u043C</button>\n    <span id="mixRPM">\u2014 \u043E\u0431/\u043C\u0438\u043D</span>\n   </div>\n   <div class="meterRow">\u041F\u0440\u0438\u0433\u043B\u0443\u0448\u0435\u043D\u0438\u0435 \u043C\u043E\u0442\u043E\u0440\u0430<i aria-hidden="true"><b id="duckBar"></b></i><output id="duckValue" aria-live="off">0,0 \u0434\u0411</output></div>\n  </div>\n  <nav aria-label="\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0437\u0432\u0443\u043A\u0430">\n   <button id="audioTabMix" aria-pressed="true">\u041C\u0438\u043A\u0441</button>\n   <button id="audioTabMotor" aria-pressed="false">\u041C\u043E\u0442\u043E\u0440</button>\n   <button id="audioTabExhaust" aria-pressed="false">\u0412\u044B\u0445\u043B\u043E\u043F</button>\n   <button id="audioTabSide" aria-pressed="false">\u0421\u0430\u0439\u0434\u0447\u0435\u0439\u043D</button>\n  </nav>\n  <div id="mixControls"></div>\n  <div id="saveMixBox"><div><strong id="mixCaption"></strong><small id="mixHint" role="status">\u0412\u0441\u0435 23 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0432 \u043E\u0434\u043D\u043E\u043C \u0444\u0430\u0439\u043B\u0435</small></div>\n    <button id="saveMix" type="button" title="\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0442\u0435\u043A\u0443\u0449\u0438\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0434\u043B\u044F \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0430 \u043D\u0430 iPhone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>\u041C\u0438\u043A\u0441 \u0434\u043B\u044F iPhone</button>\n  </div>\n </div>\n</section>\n<section id="pause" hidden><div class="menu">\n<div id="pauseMode" class="tag">\u221234\xB0 &nbsp; / &nbsp; 2,5 \u043A\u043C</div><h2 id="menuTitle">\u041F\u0430\u0443\u0437\u0430</h2>\n<div class="row"><button id="resume" class="primary">\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C</button><button id="repeat" title="\u0421 \u043D\u0430\u0447\u0430\u043B\u0430 \xB7 R">\u041D\u0430 \u0441\u0442\u0430\u0440\u0442</button></div>\n<div id="frameReport" hidden><span id="frameValues"></span><span id="frameLow"></span></div>\n<div class="options"><button id="assist" aria-pressed="true">\u041F\u043E\u043C\u043E\u0449\u044C \xB7 \u0432\u043A\u043B</button><button id="optic">\u041E\u043F\u0442\u0438\u043A\u0430</button><button id="hidehud" aria-pressed="true">\u0418\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441</button><button id="wipe">\u0412\u0437\u043C\u0430\u0445 \u0449\u0451\u0442\u043E\u043A</button></div>\n<div id="movieTools">\n<button id="moviePause" title="MP4 \xB7 Full HD \xB7 30 \u043A\u0430\u0434\u0440\u043E\u0432/\u0441 \xB7 \u0421\u0442\u0435\u0440\u0435\u043E" aria-keyshortcuts="V"><i aria-hidden="true"></i><strong id="moviePauseText">\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u0435\u0437\u0434</strong><kbd>V</kbd></button>\n<button id="movieRetry" hidden>\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C \u044D\u043A\u0441\u043F\u043E\u0440\u0442</button><button id="movieLast" hidden>\u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 MP4</button></div>\n<button id="openAudio"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 5v14M12 2v20M16 8v8M20 6v12"/></svg><strong>\u0417\u0432\u0443\u043A</strong><small>\u041C\u0438\u043A\u0441, \u0444\u0438\u043B\u044C\u0442\u0440, \u043C\u043E\u0442\u043E\u0440 \u0438 \u0432\u044B\u0445\u043B\u043E\u043F</small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>\n<div id="cameraSettings" role="group" aria-labelledby="cameraTitle">\n <header><strong id="cameraTitle">\u041A\u0430\u043C\u0435\u0440\u0430</strong><button id="resetCamera" aria-label="\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u043D\u0430\u043A\u043B\u043E\u043D \u0433\u043E\u043B\u043E\u0432\u044B \u0438 \u0442\u0440\u044F\u0441\u043A\u0443" title="\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u043E\u0431\u0430 \u044D\u0444\u0444\u0435\u043A\u0442\u0430 \u043A 100%">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C</button></header>\n <div class="cameraRanges">\n  <div>\n   <div class="cameraScale"><label for="leanStrength">\u041D\u0430\u043A\u043B\u043E\u043D \u0433\u043E\u043B\u043E\u0432\u044B</label><output id="leanStrengthValue" for="leanStrength">100%</output></div>\n   <input type="range" min="0" max="200" step="1" value="100" id="leanStrength" title="\u0414\u0432\u043E\u0439\u043D\u043E\u0439 \u0449\u0435\u043B\u0447\u043E\u043A \u0434\u043B\u044F \u0441\u0431\u0440\u043E\u0441\u0430 \u0434\u043E 100%">\n  </div>\n  <div>\n   <div class="cameraScale"><label for="impactStrength">\u0422\u0440\u044F\u0441\u043A\u0430 \u043F\u0440\u0438 \u0443\u0434\u0430\u0440\u0430\u0445</label><output id="impactStrengthValue" for="impactStrength">100%</output></div>\n   <input type="range" min="0" max="200" step="1" value="100" id="impactStrength" title="\u0414\u0432\u043E\u0439\u043D\u043E\u0439 \u0449\u0435\u043B\u0447\u043E\u043A \u0434\u043B\u044F \u0441\u0431\u0440\u043E\u0441\u0430 \u0434\u043E 100%">\n  </div>\n </div>\n <div class="viewSettings">\n  <button id="openSeat" aria-controls="seatPanel">\u041F\u043E\u0441\u0430\u0434\u043A\u0430 \u0438 \u043E\u0431\u044A\u0435\u043A\u0442\u0438\u0432<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>\n  <button id="openMirrors" aria-controls="mirrorPanel">\u0411\u043E\u043A\u043E\u0432\u044B\u0435 \u0437\u0435\u0440\u043A\u0430\u043B\u0430<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>\n </div>\n</div>\n<div class="helpRow"><b>\u0413\u0430\u0437 \xB7 \u0442\u043E\u0440\u043C\u043E\u0437 / \u0437\u0430\u0434\u043D\u0438\u0439 \u0445\u043E\u0434</b><span><kbd>W</kbd> <kbd>S</kbd> &nbsp; \u0438\u043B\u0438 &nbsp; \u2191 \u2193</span></div>\n<div class="helpRow"><b>\u0420\u0443\u043B\u044C \xB7 \u0440\u0443\u0447\u043D\u0438\u043A</b><span><kbd>A</kbd> <kbd>D</kbd> &nbsp; <kbd>\u041F\u0440\u043E\u0431\u0435\u043B</kbd></span></div>\n<div class="helpRow"><b>\u041D\u0430 \u0441\u0442\u0430\u0440\u0442</b><span><kbd>R</kbd></span></div>\n<div class="helpRow"><b>\u0414\u0432\u043E\u0440\u043D\u0438\u043A\u0438 \xB7 \u0441\u043A\u0440\u044B\u0442\u044C \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441</b><span><kbd>E</kbd> <kbd>H</kbd></span></div>\n<div class="helpRow"><b>\u041E\u0431\u0437\u043E\u0440 \xB7 \u043F\u0430\u0443\u0437\u0430</b><span>\u041F\u043E\u0442\u044F\u043D\u0443\u0442\u044C \u043C\u044B\u0448\u044C\u044E &nbsp; <kbd>Esc</kbd></span></div>\n\n<p>\u0412 \u043F\u043E\u0432\u043E\u0440\u043E\u0442\u0435 \u043A\u043E\u0440\u043E\u0442\u043A\u043E \u043F\u043E\u0442\u044F\u043D\u0438 \u0440\u0443\u0447\u043D\u0438\u043A \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438. \u0414\u0435\u0440\u0436\u0438 \u0433\u0430\u0437, \u0443\u0433\u043E\u043B \u043B\u043E\u0432\u0438 \u043A\u043E\u0440\u043E\u0442\u043A\u0438\u043C\u0438 \u043D\u0430\u0436\u0430\u0442\u0438\u044F\u043C\u0438 \u0432 \u0441\u0442\u043E\u0440\u043E\u043D\u0443 \u0437\u0430\u043D\u043E\u0441\u0430. \u0414\u043B\u044F \u0432\u044B\u0445\u043E\u0434\u0430 \u043F\u0440\u0438\u043E\u0442\u043F\u0443\u0441\u0442\u0438 \u0433\u0430\u0437 \u0438 \u043F\u043E\u0434\u0435\u0440\u0436\u0438 \u043A\u043E\u043D\u0442\u0440\u0440\u0443\u043B\u044C \u0447\u0443\u0442\u044C \u0434\u043E\u043B\u044C\u0448\u0435.</p>\n</div></section>\n<section id="mirrorPanel" aria-labelledby="mirrorTitle" hidden>\n <strong id="mirrorTitle">\u0411\u043E\u043A\u043E\u0432\u044B\u0435 \u0437\u0435\u0440\u043A\u0430\u043B\u0430</strong>\n <div class="views" role="group" aria-label="\u0420\u0430\u043A\u0443\u0440\u0441 \u0434\u043B\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438">\n   <button id="mirrorLeft" aria-pressed="true" aria-label="\u041F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u043D\u0430 \u043B\u0435\u0432\u043E\u0435 \u0437\u0435\u0440\u043A\u0430\u043B\u043E">\u041B\u0435\u0432\u043E\u0435</button>\n   <button id="mirrorRight" aria-pressed="false" aria-label="\u041F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u043D\u0430 \u043F\u0440\u0430\u0432\u043E\u0435 \u0437\u0435\u0440\u043A\u0430\u043B\u043E">\u041F\u0440\u0430\u0432\u043E\u0435</button>\n   <button id="mirrorDriver" aria-pressed="false">\u0417\u0430 \u0440\u0443\u043B\u0451\u043C</button>\n </div>\n <div class="cameraRanges">\n  <div class="cameraScale"><label for="mirrorHeight">\u0412\u044B\u0441\u043E\u0442\u0430 \u043D\u0430 \u0441\u0442\u043E\u0439\u043A\u0435</label><output id="mirrorHeightValue" for="mirrorHeight">0 \u0441\u043C</output></div>\n  <input id="mirrorHeight" type="range" min="-4" max="10" step="0.5" value="0">\n  <div class="cameraScale"><label for="mirrorSize">\u0420\u0430\u0437\u043C\u0435\u0440 \u0441 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u0435\u043C</label><output id="mirrorSizeValue" for="mirrorSize">100%</output></div>\n  <input id="mirrorSize" type="range" min="70" max="130" step="1" value="100">\n  <small>\u041E\u0431\u0430 \u0437\u0435\u0440\u043A\u0430\u043B\u0430 \u043C\u0435\u043D\u044F\u044E\u0442\u0441\u044F \u0432\u043C\u0435\u0441\u0442\u0435. \u041E\u0441\u043D\u043E\u0432\u0430\u043D\u0438\u0435 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u043D\u0430 \u0441\u0442\u043E\u0439\u043A\u0435.</small>\n </div>\n <div class="row"><button id="resetMirrors">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C</button><button id="closeMirrors" class="primary">\u0413\u043E\u0442\u043E\u0432\u043E <kbd>Esc</kbd></button></div>\n</section>\n<section id="seatPanel" aria-labelledby="seatTitle" hidden>\n <strong id="seatTitle">\u041F\u043E\u0441\u0430\u0434\u043A\u0430 \u0438 \u043E\u0431\u044A\u0435\u043A\u0442\u0438\u0432</strong>\n <div class="views" role="group" aria-label="\u0420\u0435\u0436\u0438\u043C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043E\u0431\u044A\u0435\u043A\u0442\u0438\u0432\u0430">\n  <button id="seatTab" aria-controls="seatBase" aria-pressed="true">\u041F\u043E\u0441\u0430\u0434\u043A\u0430</button>\n  <button id="speedLensTab" aria-controls="speedPane" aria-pressed="false">\u041D\u0430 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438</button>\n </div>\n <div class="cameraRanges" id="seatBase">\n  <div class="cameraScale"><label for="focalLength">\u0424\u043E\u043A\u0443\u0441\u043D\u043E\u0435 \u0440\u0430\u0441\u0441\u0442\u043E\u044F\u043D\u0438\u0435</label><output id="focalLengthValue" for="focalLength">18 \u043C\u043C</output></div>\n  <small id="focalHint">\u042D\u043A\u0432\u0438\u0432\u0430\u043B\u0435\u043D\u0442 \u0434\u043B\u044F \u043A\u0430\u0434\u0440\u0430 \u0448\u0438\u0440\u0438\u043D\u043E\u0439 36 \u043C\u043C</small>\n  <input id="focalLength" type="range" min="14" max="35" step="0.5" value="18" aria-describedby="focalHint">\n  <div class="cameraScale"><label for="seatX">\u0412\u043B\u0435\u0432\u043E / \u0432\u043F\u0440\u0430\u0432\u043E</label><output id="seatXValue" for="seatX">0 \u0441\u043C</output></div>\n  <input id="seatX" type="range" min="-10" max="10" step="1" value="0">\n  <div class="cameraScale"><label for="seatY">\u041D\u0438\u0436\u0435 / \u0432\u044B\u0448\u0435</label><output id="seatYValue" for="seatY">0 \u0441\u043C</output></div>\n  <input id="seatY" type="range" min="-8" max="8" step="1" value="0">\n  <div class="cameraScale"><label for="seatZ">\u041D\u0430\u0437\u0430\u0434 / \u0432\u043F\u0435\u0440\u0451\u0434</label><output id="seatZValue" for="seatZ">0 \u0441\u043C</output></div>\n  <input id="seatZ" type="range" min="-12" max="10" step="1" value="0">\n  <div class="cameraScale"><label for="seatPitch">\u041D\u0430\u043A\u043B\u043E\u043D \u0432\u0437\u0433\u043B\u044F\u0434\u0430</label><output id="seatPitchValue" for="seatPitch">+4\xB0</output></div>\n  <input id="seatPitch" type="range" min="-8" max="8" step="0.5" value="4" aria-label="\u041D\u0430\u043A\u043B\u043E\u043D \u0432\u0437\u0433\u043B\u044F\u0434\u0430, \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u0432\u0432\u0435\u0440\u0445">\n </div>\n <div class="cameraRanges" id="speedPane" hidden>\n  <div class="cameraScale"><label for="speedLensEnabled">\u0420\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u0438\u0435 \u043A\u0430\u0434\u0440\u0430</label><button id="speedLensEnabled" aria-pressed="true">\u0412\u043A\u043B.</button></div>\n  <div class="cameraScale"><label for="speedStart">\u041D\u0430\u0447\u0430\u043B\u043E</label><output id="speedStartValue" for="speedStart">75 \u043A\u043C/\u0447</output></div>\n  <input type="range" min="0" max="155" step="1" value="75" id="speedStart">\n  <div class="cameraScale"><label for="speedEnd">\u041F\u043E\u043B\u043D\u043E\u0435 \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u0438\u0435</label><output id="speedEndValue" for="speedEnd">120 \u043A\u043C/\u0447</output></div>\n  <input type="range" min="5" max="160" step="1" value="120" id="speedEnd">\n  <div class="cameraScale"><label for="speedFocal">\u041A\u043E\u043D\u0435\u0447\u043D\u043E\u0435 \u0444\u043E\u043A\u0443\u0441\u043D\u043E\u0435</label><output id="speedFocalValue" for="speedFocal">16 \u043C\u043C</output></div>\n  <input type="range" min="14" max="18" step="0.5" value="16" id="speedFocal">\n  <small id="speedLensRange"></small>\n  <div id="speedSample">\n   <div class="cameraScale"><label for="speedPreview">\u041F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440</label><output id="speedPreviewValue" for="speedPreview">120 \u043A\u043C/\u0447</output></div>\n   <input type="range" min="0" max="160" step="1" value="120" id="speedPreview">\n   <div class="cameraScale">\u0412 \u043A\u0430\u0434\u0440\u0435 \u0441\u0435\u0439\u0447\u0430\u0441 <output id="speedLensValue" for="speedPreview speedFocal speedEnd speedStart">16 \u043C\u043C</output></div>\n  </div>\n </div>\n <div class="row"><button id="resetSeat" title="\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u043D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043F\u043E\u0441\u0430\u0434\u043A\u0438 \u0438 \u043E\u0431\u044A\u0435\u043A\u0442\u0438\u0432\u0430">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C</button><button id="closeSeat" class="primary">\u0413\u043E\u0442\u043E\u0432\u043E <kbd>Esc</kbd></button></div>\n</section>\n<section id="lensPanel" aria-label="\u041E\u043F\u0442\u0438\u043A\u0430" hidden>\n <div class="topline"><strong>\u041E\u043F\u0442\u0438\u043A\u0430</strong><button id="closeLens" title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>\n <div id="sliders">\n <label for="barrel">\u0418\u0441\u043A\u0430\u0436\u0435\u043D\u0438\u0435<output for="barrel">17%</output></label>\n <input type="range" min="0" max="100" step="1" value="17" id="barrel" aria-label="\u0411\u043E\u0447\u043A\u043E\u043E\u0431\u0440\u0430\u0437\u043D\u0430\u044F \u0434\u0438\u0441\u0442\u043E\u0440\u0441\u0438\u044F">\n <label for="fringe">\u0425\u0440\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u0430\u0431\u0435\u0440\u0440\u0430\u0446\u0438\u0438<output for="fringe">0%</output></label>\n <input type="range" min="0" max="100" step="1" value="0" id="fringe" aria-label="\u0425\u0440\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u0430\u0431\u0435\u0440\u0440\u0430\u0446\u0438\u0438">\n <label for="edgeBlur">\u0420\u0430\u0437\u043C\u044B\u0442\u0438\u0435 \u043A\u0440\u0430\u0451\u0432<output for="edgeBlur">0%</output></label>\n <input type="range" min="0" max="100" step="1" value="0" id="edgeBlur" aria-label="\u0420\u0430\u0437\u043C\u044B\u0442\u0438\u0435 \u043A\u0440\u0430\u0451\u0432">\n </div>\n <div class="row"><button id="compareLens" aria-pressed="false">\u0411\u0435\u0437 \u044D\u0444\u0444\u0435\u043A\u0442\u043E\u0432 <kbd>B</kbd></button><button id="resetLens" title="\u041D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C</button></div>\n</section>\n\n<section id="finish" hidden><div><div class="tag" id="finishTitle">\u0424\u0438\u043D\u0438\u0448 &nbsp; / &nbsp; 2,5 \u043A\u043C</div><h2 id="total"></h2>\n<p id="result"></p><div class="row"><button id="again" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> \u0415\u0449\u0451 \u0437\u0430\u0435\u0437\u0434</button><button id="finishMenu">\u041C\u0435\u043D\u044E</button></div></div></section>\n<section id="crash" hidden aria-labelledby="crashTitle" aria-describedby="crashDistance">\n <div role="status" aria-atomic="true"><div class="tag" id="crashDistance"></div><h2 id="crashTitle">\u0423\u0434\u0430\u0440 \u0432 \u0434\u0435\u0440\u0435\u0432\u043E</h2></div>\n <div class="row"><button id="crashStart" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> \u041D\u0430 \u0441\u0442\u0430\u0440\u0442</button><button id="crashMenu">\u041C\u0435\u043D\u044E</button></div>\n</section>\n';
+      template.innerHTML = '\n<div id="wraithVignette" aria-hidden="true"></div>\n<svg id="wraithCrack" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">\n  <g stroke="rgba(225,240,255,0.88)" fill="none" stroke-linecap="round">\n    <path d="M210 340 L60 110 M210 340 L18 265 M210 340 L45 510 M210 340 L175 680 M210 340 L395 690 M210 340 L520 490 M210 340 L485 210 M210 340 L355 40 M210 340 L205 18 M210 340 L590 325" stroke-width="2.4"/>\n    <path d="M210 340 L125 220 L85 290 L135 420 L225 465 L325 415 L350 285 L280 190 Z" stroke-width="1.8" stroke="rgba(235,245,255,0.72)"/>\n    <path d="M125 220 L145 120 M85 290 L10 340 M135 420 L75 610 M225 465 L250 670 M325 415 L495 570 M350 285 L540 245 M280 190 L410 95" stroke-width="1.3" stroke="rgba(210,232,255,0.58)"/>\n    <path d="M180 300 L165 340 L195 385 L245 380 L265 335 L235 290 Z" stroke-width="2.1" fill="rgba(200,225,255,0.06)"/>\n    <path d="M210 340 L720 410 M485 210 L690 120 M520 490 L760 610 M395 690 L470 590" stroke-width="0.95" stroke="rgba(200,225,255,0.42)"/>\n  </g>\n</svg>\n<div id="wraithOverlay" aria-hidden="true"></div>\n\n<section id="decorPanel" aria-labelledby="decorTitle" hidden>\n <div class="decorHead"><strong id="decorTitle">Салон и декор</strong></div>\n <div class="decorViews" role="group" aria-label="Ракурс">\n  <button id="decorViewDriver" aria-pressed="true">За рулём</button>\n  <button id="decorViewDash" aria-pressed="false">Панель</button>\n  <button id="decorViewTop" aria-pressed="false">Гирлянда</button>\n  <button id="decorViewDog" aria-pressed="false">Пассажир</button>\n </div>\n <div class="decorTabs" role="group" aria-label="Раздел декора">\n  <button id="decorTabGarland" aria-pressed="true">Гирлянда</button>\n  <button id="decorTabPoles" aria-pressed="false">Улица</button>\n  <button id="decorTabToys" aria-pressed="false">Игрушки</button>\n  <button id="decorTabExtra" aria-pressed="false">Руль</button>\n  <button id="decorTabPass" aria-pressed="false">Пассажир</button>\n </div>\n <div id="decorPaneGarland">\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Цвет лампочек</span></div>\n   <div class="decorPills" id="decorGarlandPalette">\n    <button data-val="off">Выкл.</button>\n    <button data-val="warm"><i class="decorSwatch" style="background:#ffbd5c;color:#ffbd5c"></i>Тёплая</button>\n    <button data-val="festive"><i class="decorSwatch" style="background:#ff5e5e;color:#ff5e5e"></i>Новый год</button>\n    <button data-val="frost"><i class="decorSwatch" style="background:#7cd4ff;color:#7cd4ff"></i>Север</button>\n    <button data-val="amber"><i class="decorSwatch" style="background:#ff7d2e;color:#ff7d2e"></i>Янтарь</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Режим свечения</span></div>\n   <div class="decorPills" id="decorGarlandMode">\n    <button data-val="steady">Горит</button>\n    <button data-val="breath">Дыхание</button>\n    <button data-val="chase">Волна</button>\n    <button data-val="twinkle">Мерцание</button>\n    <button data-val="music">Под музыку</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Расположение</span></div>\n   <div class="decorPills" id="decorGarlandDrape">\n    <button data-val="header">Лобовое + стойки</button>\n    <button data-val="perimeter">Периметр</button>\n    <button data-val="swag">Волной</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><label for="decorGarlandBright">Яркость</label><output id="decorGarlandBrightVal">100%</output></div>\n   <input id="decorGarlandBright" type="range" min="20" max="150" step="5" value="100">\n  </div>\n  <span class="decorHint">Быстрое переключение гирлянды в заезде: <kbd>G</kbd>. В режиме «Под музыку» лампочки реагируют на Pioneer.</span>\n </div>\n <div id="decorPanePoles" hidden>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Гирлянды на столбах</span></div>\n   <div class="decorPills" id="decorPolePalette">\n    <button data-val="off">Выкл.</button>\n    <button data-val="festive"><i class="decorSwatch" style="background:#ff5e5e;color:#ff5e5e"></i>Новый год</button>\n    <button data-val="warm"><i class="decorSwatch" style="background:#ffbd5c;color:#ffbd5c"></i>Тёплая</button>\n    <button data-val="frost"><i class="decorSwatch" style="background:#7cd4ff;color:#7cd4ff"></i>Север</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Анимация</span></div>\n   <div class="decorPills" id="decorPoleMode">\n    <button data-val="steady">Горит</button>\n    <button data-val="breath">Дыхание</button>\n    <button data-val="chase">Волна</button>\n    <button data-val="twinkle">Мерцание</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Какие столбы украшать</span></div>\n   <div class="decorPills" id="decorPoleScope">\n    <button data-val="all">Все столбы</button>\n    <button data-val="lamps">Только фонари</button>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><label for="decorPoleBright">Яркость</label><output id="decorPoleBrightVal">115%</output></div>\n   <input id="decorPoleBright" type="range" min="30" max="160" step="5" value="115">\n  </div>\n  <span class="decorHint">Спиральные гирлянды наматываются на все фонарные и дорожные столбы (в ралли и спринте) и падают вместе со столбом при ударе.</span>\n  <div class="decorGroup" style="margin-top:8px">\n   <div class="decorLabel"><span>Время суток</span></div>\n   <div class="decorPills" id="decorTod">\n    <button data-val="night">Ночь</button>\n    <button data-val="dawn">Рассвет</button>\n    <button data-val="sunset">Закат</button>\n   </div>\n  </div>\n  <div class="decorGroup" style="margin-top:4px;margin-bottom:8px">\n   <div class="decorLabel"><span>Автомобиль</span></div>\n   <div class="decorPills" id="decorCarSelect">\n    <button data-val="e34">BMW E34</button>\n    <button data-val="vaz2107">ВАЗ-2107</button>\n    <button data-val="w124">W124</button>\n   </div>\n  </div>\n  <div class="decorGroup" style="margin-top:8px">\n   <div class="decorLabel"><span>Графика (для слабых ПК)</span></div>\n   <div class="decorPills" id="decorGfx">\n    <button data-val="cinema">Кино+</button>\n    <button data-val="ultra">Ультра</button>\n    <button data-val="medium">Средняя</button>\n    <button data-val="low">Слабый ПК</button>\n    <button data-val="potato">Лайт</button>\n   </div>\n  </div>\n  <div class="decorToggleRow" style="margin-top:8px"><span>Сущность в зеркале</span><button id="decorWraithToggle" aria-pressed="false">Выкл.</button></div>\n  <div style="display:flex;gap:6px;margin-top:5px">\n   <button id="decorWraithSpawn" class="decorBoop" type="button" style="flex:1;margin:0">Призвать в зеркало</button>\n   <button id="decorWraithTest" class="decorBoop" type="button" style="flex:1;margin:0;border-color:#ff453a55;background:#ff3b301a;color:#ffaba6">Тест катсцены</button>\n  </div>\n </div>\n <div id="decorPaneToys" hidden>\n  <div class="decorGroup">\n   <div class="decorSlot"><label for="decorSlotLeft">Слева</label><select id="decorSlotLeft"></select></div>\n   <div class="decorSlot"><label for="decorSlotCenter">По центру</label><select id="decorSlotCenter"></select></div>\n   <div class="decorSlot"><label for="decorSlotRight">Справа</label><select id="decorSlotRight"></select></div>\n   <div class="decorSlot"><label for="decorSlotTray">В лотке</label><select id="decorSlotTray"></select></div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><label for="decorBobbleGain">Амплитуда пружины</label><output id="decorBobbleGainVal">100%</output></div>\n   <input id="decorBobbleGain" type="range" min="40" max="180" step="5" value="100">\n  </div>\n  <div class="decorToggleRow"><span>Качаться под музыку</span><button id="decorMusicBounce" aria-pressed="true">Вкл.</button></div>\n  <button id="decorBoopBtn" class="decorBoop" type="button">Потрясти игрушки</button>\n  <span class="decorHint">Головы реагируют на разгон, торможение, заносы, кочки и удары.</span>\n </div>\n <div id="decorPanePass" hidden>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Кто едет справа</span></div>\n   <div class="decorPills" id="decorPassenger">\n    <button data-val="none">Нет</button>\n    <button data-val="dog">Пёс</button>\n    <button data-val="altushka">Снегурочка</button>\n    <button data-val="fishing">С рыбалки</button>\n    <button data-val="mandarins">Мешок мандаринов</button>\n   </div>\n  </div>\n  <div class="decorToggleRow" style="display:none"><span>Пёс на пассажирском</span><button id="decorDogToggle" aria-pressed="true">Вкл.</button></div>\n  <div class="decorToggleRow"><span>Пар изо рта пса</span><button id="decorDogSteam" aria-pressed="true">Вкл.</button></div>\n  <span class="decorHint">Отдельный раздел пассажира: можно взять пса, Снегурочку, улов с зимней рыбалки (ведро в ногах, удочки и крупная рыба на сиденье) или огромный мешок мандаринов.</span>\n </div>\n <div id="decorPaneExtra" hidden>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Мягкая обёртка руля</span></div>\n   <div class="decorPills" id="decorWheelWrap">\n    <button data-val="stock">Сток</button>\n    <button data-val="plush"><i class="decorSwatch" style="background:#b8202c;color:#b8202c"></i>Плюш</button>\n    <button data-val="candycane"><i class="decorSwatch" style="background:#e83a3a;color:#e83a3a"></i>Карамель</button>\n    <button data-val="nordic"><i class="decorSwatch" style="background:#265f3d;color:#265f3d"></i>Сканди</button>\n    <button data-val="snowfur"><i class="decorSwatch" style="background:#eef2f7;color:#eef2f7"></i>Мех</button>\n    <button data-val="pine"><i class="decorSwatch" style="background:#1c5234;color:#1c5234"></i>Хвоя</button>\n    <button data-val="solid">Однотонная</button>\n    <button data-val="gradient">Градиент</button>\n   </div>\n   <div class="decorColorRow" id="decorWheelWrapColors" hidden>\n    <label class="decorColorPair"><span>Цвет 1</span><input type="color" id="decorWheelWrapC1" value="#8f2230"></label>\n    <label class="decorColorPair" id="decorWheelWrapC2Wrap"><span>Цвет 2</span><input type="color" id="decorWheelWrapC2" value="#284c7e"></label>\n    <div class="decorQuickColors" data-target="wheelWrap">\n     <button type="button" data-c1="#23252a" data-c2="#565b66" style="--sw:#23252a" title="Графит"></button>\n     <button type="button" data-c1="#8f2230" data-c2="#f0a060" style="--sw:#8f2230" title="Бордо / Закат"></button>\n     <button type="button" data-c1="#e6dcd0" data-c2="#a99787" style="--sw:#e6dcd0" title="Крем / Беж"></button>\n     <button type="button" data-c1="#23487d" data-c2="#5cc0e8" style="--sw:#23487d" title="Синий / Лёд"></button>\n     <button type="button" data-c1="#21543d" data-c2="#82c99b" style="--sw:#21543d" title="Изумруд / Мята"></button>\n     <button type="button" data-c1="#8e4f9e" data-c2="#f29cb8" style="--sw:#8e4f9e" title="Сирень / Роза"></button>\n    </div>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Варежки водителя</span></div>\n   <div class="decorPills" id="decorMittens">\n    <button data-val="stock">Сток</button>\n    <button data-val="red"><i class="decorSwatch" style="background:#b8202c;color:#b8202c"></i>Красные</button>\n    <button data-val="cream"><i class="decorSwatch" style="background:#efe8da;color:#efe8da"></i>Белые</button>\n    <button data-val="green"><i class="decorSwatch" style="background:#1c5f38;color:#1c5f38"></i>Зелёные</button>\n    <button data-val="solid">Однотонные</button>\n    <button data-val="gradient">Градиент</button>\n   </div>\n   <div class="decorColorRow" id="decorMittensColors" hidden>\n    <label class="decorColorPair"><span>Цвет 1</span><input type="color" id="decorMittensC1" value="#8f2230"></label>\n    <label class="decorColorPair" id="decorMittensC2Wrap"><span>Цвет 2</span><input type="color" id="decorMittensC2" value="#284c7e"></label>\n    <div class="decorQuickColors" data-target="mittens">\n     <button type="button" data-c1="#23252a" data-c2="#565b66" style="--sw:#23252a" title="Графит"></button>\n     <button type="button" data-c1="#8f2230" data-c2="#f0a060" style="--sw:#8f2230" title="Бордо / Закат"></button>\n     <button type="button" data-c1="#e6dcd0" data-c2="#a99787" style="--sw:#e6dcd0" title="Крем / Беж"></button>\n     <button type="button" data-c1="#23487d" data-c2="#5cc0e8" style="--sw:#23487d" title="Синий / Лёд"></button>\n     <button type="button" data-c1="#21543d" data-c2="#82c99b" style="--sw:#21543d" title="Изумруд / Мята"></button>\n     <button type="button" data-c1="#8e4f9e" data-c2="#f29cb8" style="--sw:#8e4f9e" title="Сирень / Роза"></button>\n    </div>\n   </div>\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Мишура на панели</span></div>\n   <div class="decorPills" id="decorTinsel">\n    <button data-val="off">Выкл.</button>\n    <button data-val="multi"><i class="decorSwatch" style="background:#e8b948;color:#e8b948"></i>Праздник</button>\n    <button data-val="gold"><i class="decorSwatch" style="background:#ffd366;color:#ffd366"></i>Золото</button>\n    <button data-val="silver"><i class="decorSwatch" style="background:#dce7f5;color:#dce7f5"></i>Серебро</button>\n    <button data-val="red"><i class="decorSwatch" style="background:#e83a3a;color:#e83a3a"></i>Красная</button>\n   </div>\n  </div>\n\n  <div class="decorToggleRow"><span>Хвоя и ягоды сверху</span><button id="decorPineToggle" aria-pressed="true">Вкл.</button></div>\n  <div class="decorGroup" style="margin-top:8px">\n   <div class="decorLabel"><span>Подсветка салона</span><span id="decorAmbientHex" style="font-family:monospace;font-size:11px;opacity:.8">#FF6E24</span></div>\n   <div class="decorPills" id="decorAmbient">\n    <button data-val="off">Выкл.</button>\n    <button data-val="custom">Палитра</button>\n   </div>\n   <div class="decorColorRow" id="decorAmbientColors">\n    <label class="decorColorPair"><span>Цвет</span><input type="color" id="decorAmbientColor" value="#ff6e24"></label>\n    <div class="decorQuickColors" data-target="ambient">\n     <button type="button" data-c1="#ff6e24" style="--sw:#ff6e24" title="Янтарь"></button>\n     <button type="button" data-c1="#4ca6ff" style="--sw:#4ca6ff" title="Лёд"></button>\n     <button type="button" data-c1="#ff2f22" style="--sw:#ff2f22" title="Красная"></button>\n     <button type="button" data-c1="#2ecc71" style="--sw:#2ecc71" title="Изумруд"></button>\n     <button type="button" data-c1="#a855f7" style="--sw:#a855f7" title="Фиолет"></button>\n     <button type="button" data-c1="#ff5ca8" style="--sw:#ff5ca8" title="Розовая"></button>\n    </div>\n   </div>\n   <div class="decorLabel" style="margin-top:6px"><label for="decorAmbientBright">Яркость подсветки</label><output id="decorAmbientBrightVal">100%</output></div>\n   <input id="decorAmbientBright" type="range" min="20" max="250" step="5" value="100">\n  </div>\n  <div class="decorGroup">\n   <div class="decorLabel"><span>Подвеска на зеркало</span></div>\n   <div class="decorPills" id="decorMirrorOrnament">\n    <button data-val="cedar">Кедр −34°</button>\n    <button data-val="bauble">Шар</button>\n    <button data-val="dice">Кубики</button>\n   </div>\n  </div>\n  <span class="decorHint">Все украшения сохраняются автоматически в браузере и работают в обоих режимах (ралли и спринт).</span>\n </div>\n <div class="row"><button id="resetDecor">Сбросить</button><button id="closeDecor" class="primary">Готово <kbd>Esc</kbd></button></div>\n</section>' + '\n<dialog class="menu" id="screenHelp" aria-labelledby="screenHeading">\n <h2 id="screenHeading">\u0418\u0433\u0440\u0430 \u0431\u0435\u0437 \u043F\u0430\u043D\u0435\u043B\u0435\u0439 Safari</h2>\n <p>\u041E\u0442\u043A\u0440\u043E\u0439 \u0438\u0433\u0440\u0443 \u0432 Safari. \u041D\u0430\u0436\u043C\u0438 \xAB\u041F\u043E\u0434\u0435\u043B\u0438\u0442\u044C\u0441\u044F\xBB \u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \xAB\u041D\u0430 \u044D\u043A\u0440\u0430\u043D \u201E\u0414\u043E\u043C\u043E\u0439\u201C\xBB.</p>\n <p>\u0415\u0441\u043B\u0438 \u0435\u0441\u0442\u044C \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0430\u0442\u0435\u043B\u044C \xAB\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u0430\u043A \u0432\u0435\u0431\u2011\u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0435\xBB, \u0432\u043A\u043B\u044E\u0447\u0438 \u0435\u0433\u043E. \u041D\u0430\u0436\u043C\u0438 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C\xBB \u0438 \u0437\u0430\u043F\u0443\u0441\u0442\u0438 \u0438\u0433\u0440\u0443 \u0441 \u0438\u043A\u043E\u043D\u043A\u0438.</p>\n <button type="button" id="copyGame" hidden>\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443</button>\n <form method="dialog"><button class="primary">\u041F\u043E\u043D\u044F\u0442\u043D\u043E</button></form>\n</dialog>\n<main id="stage" aria-label="\u0417\u0438\u043C\u043D\u044F\u044F \u0442\u0440\u0430\u0441\u0441\u0430, \u0432\u0438\u0434 \u0438\u0437 \u0441\u0430\u043B\u043E\u043D\u0430 BMW"></main>\n<div id="load">\u041F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0430 \u0442\u0440\u0430\u0441\u0441\u044B\u2026</div>\n\n<audio id="sound" preload="none" loop muted ></audio>\n<dialog id="moviePanel" class="menu" aria-labelledby="movieTitle" aria-describedby="movieDetail">\n<div class="tag">MP4 &nbsp; / &nbsp; 1920 \xD7 1080 &nbsp; / &nbsp; 30 \u043A\u0430\u0434\u0440\u043E\u0432/\u0441</div>\n<h2 id="movieTitle">\u0417\u0430\u043F\u0438\u0441\u044C \u0437\u0430\u0435\u0437\u0434\u0430</h2><p id="movieDetail"></p>\n<div id="movieTrack" role="progressbar" aria-label="\u042D\u043A\u0441\u043F\u043E\u0440\u0442 \u0437\u0430\u0435\u0437\u0434\u0430" aria-valuemin="0" aria-valuemax="100" hidden><div id="movieBar"></div></div>\n<div id="movieControls">\n<a hidden class="primary" id="movieDownload" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>\u0421\u043A\u0430\u0447\u0430\u0442\u044C MP4</a>\n<button id="movieAgain" class="primary" hidden>\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C \u044D\u043A\u0441\u043F\u043E\u0440\u0442</button><button id="movieClose">\u0417\u0430\u043A\u0440\u044B\u0442\u044C</button></div>\n</dialog>\n<div id="actions"><button id="movie" aria-keyshortcuts="V" title="\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u0435\u0437\u0434 \xB7 V"><i aria-hidden="true"></i><span id="movieText" class="btnLabel">\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u0435\u0437\u0434</span><kbd class="btnLabel">V</kbd></button><button id="motor" title="\u0417\u0432\u0443\u043A \xB7 M" aria-label="\u0417\u0432\u0443\u043A"><svg viewBox="0 0 24 24"><path d="M11 4 5.8 9H2.5v6h3.3l5.2 5Z"/><path id="motorWave" d="M15 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14"/><path id="motorMute" d="m15 9 6 6m0-6-6 6"/></svg></button>\n<a id="authorProfile" href="https://www.instagram.com/mamon.xx" target="_blank" rel="noopener noreferrer" dir="ltr" aria-label="Instagram \xB7 mamon.xx" title="Instagram \xB7 mamon.xx"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.75" y="2.75" width="18.5" height="18.5" rx="5.4"/><circle cx="12" cy="12" r="4.45"/><circle cx="17.63" cy="6.45" r="1.16" fill="currentColor" stroke="none"/></svg><span>mamon.xx</span></a>\n<button id="options" aria-label="\u041F\u0430\u0443\u0437\u0430 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438" title="\u041F\u0430\u0443\u0437\u0430 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \xB7 Esc"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h14"/></svg><span class="btnLabel">\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435</span></button>\n<button id="full" aria-label="\u0412\u043E \u0432\u0435\u0441\u044C \u044D\u043A\u0440\u0430\u043D" title="\u0412\u043E \u0432\u0435\u0441\u044C \u044D\u043A\u0440\u0430\u043D \xB7 L"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div>\n<section id="intro">\n<div id="scalePicker">\n <svg class="scaleIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-4 0h8M6 13l4-4 3 3 4-4"/></svg>\n <span class="scaleTitle" aria-hidden="true">\u0413\u0440\u0430\u0444\u0438\u043A\u0430</span><span id="scaleLabel" aria-hidden="true">Full HD</span>\n <svg class="chevron" aria-hidden="true" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg>\n <select id="resolution" aria-label="\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435 \u0438\u0433\u0440\u044B" title="\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435">\n  <option value="native">Full HD \xB7 1920 \xD7 1080</option>\n  <option value="hd">720p \xB7 1280 \xD7 720</option>\n  <option value="compact">684p \xB7 1216 \xD7 684</option>\n </select>\n</div>\n<div><div id="chooseMode" role="group" aria-label="\u0420\u0435\u0436\u0438\u043C \u0437\u0430\u0435\u0437\u0434\u0430">\n<button id="chooseRally" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 12C9 8 7.7 6.6 5.4 6.6A5.4 5.4 0 0 0 5.4 17.4C10.8 17.4 13.2 6.6 18.6 6.6A5.4 5.4 0 0 1 18.6 17.4C16.3 17.4 15 16 12 12Z"/></svg>\u0411\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0435 \u0440\u0430\u043B\u043B\u0438</button>\n<button id="chooseSprint" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></svg>\u0421\u043F\u0440\u0438\u043D\u0442 \xB7 2,5 \u043A\u043C</button>\n</div><h1 dir="ltr">\u221234\xB0</h1>\n<div class="row"><button id="start" class="primary"><kbd>W</kbd> \u0414\u0430\u0442\u044C \u0433\u0430\u0437 <svg viewBox="0 0 20 20"><path d="M5 4l5 6-5 6M11 4l5 6-5 6"/></svg></button>\n<div class="keyBar"><span><kbd>A</kbd><kbd>D</kbd> \u0420\u0443\u043B\u044C</span><span><kbd>S</kbd> \u0422\u043E\u0440\u043C\u043E\u0437</span><span><kbd>\u041F\u0440\u043E\u0431\u0435\u043B</kbd> \u0420\u0443\u0447\u043D\u0438\u043A</span></div></div>\n<div id="routeInfo"><button id="copyCode" title="\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434 \u0442\u0440\u0430\u0441\u0441\u044B"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13H3V3h10v1"/></svg><span id="seedLabel"></span></button><button id="newRally">\u041D\u043E\u0432\u0430\u044F \u0442\u0440\u0430\u0441\u0441\u0430</button><span id="miniBest"></span></div></div>\n<div class="map"><svg id="mapView" viewBox="0 0 320 66" aria-label="\u041F\u0440\u043E\u0444\u0438\u043B\u044C \u0442\u0440\u0430\u0441\u0441\u044B"></svg><div class="mapLegend"><span id="mapCaption">BMW E34 &nbsp; \xB7 &nbsp; \u0417\u0430\u0434\u043D\u0438\u0439 \u043F\u0440\u0438\u0432\u043E\u0434</span><span id="bestIntro"></span></div></div>\n</section>\n<section id="hud" hidden>\n<div id="distance"><div class="row"><span id="elapsed">0:00.00</span><span id="meters">0 <span>/ 2500 \u043C</span></span></div><div id="line"><i id="fill"></i></div><div id="rallyBest" hidden></div></div>\n<div id="note"><svg viewBox="0 0 32 32"><path id="turnIcon"/></svg><div><div id="noteDistance"></div><div id="noteSpeed"></div></div></div>\n<div id="speedo"><span id="kmh">0</span><div><span id="gear">1</span><small>\u043A\u043C/\u0447</small></div></div>\n<div id="status"><div id="stateLabel"></div><div id="stateText"></div></div></section>\n<div id="touch">\n<div><button data-key="KeyA" aria-label="\u0412\u043B\u0435\u0432\u043E"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-key="KeyD" aria-label="\u0412\u043F\u0440\u0430\u0432\u043E"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>\n<div>\n<button type="button" class="shiftKey" hidden data-key="KeyU" aria-label="\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u0432\u044B\u0448\u0435"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>\n<button type="button" class="shiftKey" hidden data-key="KeyJ" aria-label="\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u043D\u0438\u0436\u0435"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>\n<button data-key="Space">\u0420\u0443\u0447\u043D\u0438\u043A</button><button data-key="KeyS">\u0422\u043E\u0440\u043C\u043E\u0437</button><button data-key="KeyW">\u0413\u0430\u0437</button></div>\n</div>\n<div id="toast" hidden></div>\n<section id="audioPanel" role="dialog" aria-modal="true" aria-labelledby="audioTitle" hidden>\n <div class="mixBox">\n  <header><h2 id="audioTitle">\u0417\u0432\u0443\u043A</h2>\n   <button id="soundMode" aria-pressed="true" title="\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0438\u043B\u0438 \u0432\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0437\u0432\u0443\u043A \xB7 M">\u0417\u0432\u0443\u043A \u0432\u043A\u043B.</button>\n   <button id="resetAudio" title="\u0418\u0441\u0445\u043E\u0434\u043D\u044B\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u043D\u0430 \u0432\u0441\u0435\u0445 \u0432\u043A\u043B\u0430\u0434\u043A\u0430\u0445">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u0432\u0441\u0451</button>\n   <button id="closeAudio" title="\u041D\u0430\u0437\u0430\u0434 \xB7 Esc" aria-label="\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u0432 \u043C\u0435\u043D\u044E \u043F\u0430\u0443\u0437\u044B"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>\n  </header>\n  <div class="listen">\n   <div class="listenBar" role="group" aria-label="\u041F\u0440\u043E\u0441\u043B\u0443\u0448\u0438\u0432\u0430\u043D\u0438\u0435 \u043C\u043E\u0442\u043E\u0440\u0430 \u0438 \u0432\u044B\u0445\u043B\u043E\u043F\u0430">\n    <button id="testIdle" aria-pressed="false">\u0425\u043E\u043B\u043E\u0441\u0442\u044B\u0435</button>\n    <button id="testGas" aria-pressed="false">\u041F\u043E\u0434 \u0433\u0430\u0437\u043E\u043C</button>\n    <span id="mixRPM">\u2014 \u043E\u0431/\u043C\u0438\u043D</span>\n   </div>\n   <div class="meterRow">\u041F\u0440\u0438\u0433\u043B\u0443\u0448\u0435\u043D\u0438\u0435 \u043C\u043E\u0442\u043E\u0440\u0430<i aria-hidden="true"><b id="duckBar"></b></i><output id="duckValue" aria-live="off">0,0 \u0434\u0411</output></div>\n  </div>\n  <nav aria-label="\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0437\u0432\u0443\u043A\u0430">\n   <button id="audioTabMix" aria-pressed="true">\u041C\u0438\u043A\u0441</button>\n   <button id="audioTabMotor" aria-pressed="false">\u041C\u043E\u0442\u043E\u0440</button>\n   <button id="audioTabExhaust" aria-pressed="false">\u0412\u044B\u0445\u043B\u043E\u043F</button>\n   <button id="audioTabSide" aria-pressed="false">\u0421\u0430\u0439\u0434\u0447\u0435\u0439\u043D</button>\n  </nav>\n  <div id="mixControls"></div>\n  <div id="saveMixBox"><div><strong id="mixCaption"></strong><small id="mixHint" role="status">\u0412\u0441\u0435 23 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0432 \u043E\u0434\u043D\u043E\u043C \u0444\u0430\u0439\u043B\u0435</small></div>\n    <button id="saveMix" type="button" title="\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0442\u0435\u043A\u0443\u0449\u0438\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0434\u043B\u044F \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0430 \u043D\u0430 iPhone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>\u041C\u0438\u043A\u0441 \u0434\u043B\u044F iPhone</button>\n  </div>\n </div>\n</section>\n<section id="pause" hidden><div class="menu">\n<div id="pauseMode" class="tag">\u221234\xB0 &nbsp; / &nbsp; 2,5 \u043A\u043C</div><h2 id="menuTitle">\u041F\u0430\u0443\u0437\u0430</h2>\n<div class="row"><button id="resume" class="primary">\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C</button><button id="repeat" title="\u0421 \u043D\u0430\u0447\u0430\u043B\u0430 \xB7 R">\u041D\u0430 \u0441\u0442\u0430\u0440\u0442</button></div>\n<div id="frameReport" hidden><span id="frameValues"></span><span id="frameLow"></span></div>\n<div class="options"><button id="assist" aria-pressed="true">\u041F\u043E\u043C\u043E\u0449\u044C \xB7 \u0432\u043A\u043B</button><button id="optic">\u041E\u043F\u0442\u0438\u043A\u0430</button><button id="hidehud" aria-pressed="true">\u0418\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441</button><button id="wipe">\u0412\u0437\u043C\u0430\u0445 \u0449\u0451\u0442\u043E\u043A</button></div>\n<div id="movieTools">\n<button id="moviePause" title="MP4 \xB7 Full HD \xB7 30 \u043A\u0430\u0434\u0440\u043E\u0432/\u0441 \xB7 \u0421\u0442\u0435\u0440\u0435\u043E" aria-keyshortcuts="V"><i aria-hidden="true"></i><strong id="moviePauseText">\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u0435\u0437\u0434</strong><kbd>V</kbd></button>\n<button id="movieRetry" hidden>\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C \u044D\u043A\u0441\u043F\u043E\u0440\u0442</button><button id="movieLast" hidden>\u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 MP4</button></div>\n<button id="openAudio"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 5v14M12 2v20M16 8v8M20 6v12"/></svg><strong>\u0417\u0432\u0443\u043A</strong><small>\u041C\u0438\u043A\u0441, \u0444\u0438\u043B\u044C\u0442\u0440, \u043C\u043E\u0442\u043E\u0440 \u0438 \u0432\u044B\u0445\u043B\u043E\u043F</small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>\n<div id="cameraSettings" role="group" aria-labelledby="cameraTitle">\n <header><strong id="cameraTitle">\u041A\u0430\u043C\u0435\u0440\u0430</strong><button id="resetCamera" aria-label="\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u043D\u0430\u043A\u043B\u043E\u043D \u0433\u043E\u043B\u043E\u0432\u044B \u0438 \u0442\u0440\u044F\u0441\u043A\u0443" title="\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u043E\u0431\u0430 \u044D\u0444\u0444\u0435\u043A\u0442\u0430 \u043A 100%">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C</button></header>\n <div class="cameraRanges">\n  <div>\n   <div class="cameraScale"><label for="leanStrength">\u041D\u0430\u043A\u043B\u043E\u043D \u0433\u043E\u043B\u043E\u0432\u044B</label><output id="leanStrengthValue" for="leanStrength">100%</output></div>\n   <input type="range" min="0" max="200" step="1" value="100" id="leanStrength" title="\u0414\u0432\u043E\u0439\u043D\u043E\u0439 \u0449\u0435\u043B\u0447\u043E\u043A \u0434\u043B\u044F \u0441\u0431\u0440\u043E\u0441\u0430 \u0434\u043E 100%">\n  </div>\n  <div>\n   <div class="cameraScale"><label for="impactStrength">\u0422\u0440\u044F\u0441\u043A\u0430 \u043F\u0440\u0438 \u0443\u0434\u0430\u0440\u0430\u0445</label><output id="impactStrengthValue" for="impactStrength">100%</output></div>\n   <input type="range" min="0" max="200" step="1" value="100" id="impactStrength" title="\u0414\u0432\u043E\u0439\u043D\u043E\u0439 \u0449\u0435\u043B\u0447\u043E\u043A \u0434\u043B\u044F \u0441\u0431\u0440\u043E\u0441\u0430 \u0434\u043E 100%">\n  </div>\n </div>\n <div class="viewSettings">\n  <button id="openSeat" aria-controls="seatPanel">\u041F\u043E\u0441\u0430\u0434\u043A\u0430 \u0438 \u043E\u0431\u044A\u0435\u043A\u0442\u0438\u0432<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>\n  <button id="openMirrors" aria-controls="mirrorPanel">\u0411\u043E\u043A\u043E\u0432\u044B\u0435 \u0437\u0435\u0440\u043A\u0430\u043B\u0430<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>\n </div>\n</div>\n<div class="helpRow"><b>\u0413\u0430\u0437 \xB7 \u0442\u043E\u0440\u043C\u043E\u0437 / \u0437\u0430\u0434\u043D\u0438\u0439 \u0445\u043E\u0434</b><span><kbd>W</kbd> <kbd>S</kbd> &nbsp; \u0438\u043B\u0438 &nbsp; \u2191 \u2193</span></div>\n<div class="helpRow"><b>\u0420\u0443\u043B\u044C \xB7 \u0440\u0443\u0447\u043D\u0438\u043A</b><span><kbd>A</kbd> <kbd>D</kbd> &nbsp; <kbd>\u041F\u0440\u043E\u0431\u0435\u043B</kbd></span></div>\n<div class="helpRow"><b>\u041D\u0430 \u0441\u0442\u0430\u0440\u0442</b><span><kbd>R</kbd></span></div>\n<div class="helpRow"><b>\u0414\u0432\u043E\u0440\u043D\u0438\u043A\u0438 \xB7 \u0441\u043A\u0440\u044B\u0442\u044C \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441</b><span><kbd>E</kbd> <kbd>H</kbd></span></div>\n<div class="helpRow"><b>\u041E\u0431\u0437\u043E\u0440 \xB7 \u043F\u0430\u0443\u0437\u0430</b><span>\u041F\u043E\u0442\u044F\u043D\u0443\u0442\u044C \u043C\u044B\u0448\u044C\u044E &nbsp; <kbd>Esc</kbd></span></div>\n\n<p>\u0412 \u043F\u043E\u0432\u043E\u0440\u043E\u0442\u0435 \u043A\u043E\u0440\u043E\u0442\u043A\u043E \u043F\u043E\u0442\u044F\u043D\u0438 \u0440\u0443\u0447\u043D\u0438\u043A \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438. \u0414\u0435\u0440\u0436\u0438 \u0433\u0430\u0437, \u0443\u0433\u043E\u043B \u043B\u043E\u0432\u0438 \u043A\u043E\u0440\u043E\u0442\u043A\u0438\u043C\u0438 \u043D\u0430\u0436\u0430\u0442\u0438\u044F\u043C\u0438 \u0432 \u0441\u0442\u043E\u0440\u043E\u043D\u0443 \u0437\u0430\u043D\u043E\u0441\u0430. \u0414\u043B\u044F \u0432\u044B\u0445\u043E\u0434\u0430 \u043F\u0440\u0438\u043E\u0442\u043F\u0443\u0441\u0442\u0438 \u0433\u0430\u0437 \u0438 \u043F\u043E\u0434\u0435\u0440\u0436\u0438 \u043A\u043E\u043D\u0442\u0440\u0440\u0443\u043B\u044C \u0447\u0443\u0442\u044C \u0434\u043E\u043B\u044C\u0448\u0435.</p>\n</div></section>\n<section id="mirrorPanel" aria-labelledby="mirrorTitle" hidden>\n <strong id="mirrorTitle">\u0411\u043E\u043A\u043E\u0432\u044B\u0435 \u0437\u0435\u0440\u043A\u0430\u043B\u0430</strong>\n <div class="views" role="group" aria-label="\u0420\u0430\u043A\u0443\u0440\u0441 \u0434\u043B\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438">\n   <button id="mirrorLeft" aria-pressed="true" aria-label="\u041F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u043D\u0430 \u043B\u0435\u0432\u043E\u0435 \u0437\u0435\u0440\u043A\u0430\u043B\u043E">\u041B\u0435\u0432\u043E\u0435</button>\n   <button id="mirrorRight" aria-pressed="false" aria-label="\u041F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u043D\u0430 \u043F\u0440\u0430\u0432\u043E\u0435 \u0437\u0435\u0440\u043A\u0430\u043B\u043E">\u041F\u0440\u0430\u0432\u043E\u0435</button>\n   <button id="mirrorDriver" aria-pressed="false">\u0417\u0430 \u0440\u0443\u043B\u0451\u043C</button>\n </div>\n <div class="cameraRanges">\n  <div class="cameraScale"><label for="mirrorHeight">\u0412\u044B\u0441\u043E\u0442\u0430 \u043D\u0430 \u0441\u0442\u043E\u0439\u043A\u0435</label><output id="mirrorHeightValue" for="mirrorHeight">0 \u0441\u043C</output></div>\n  <input id="mirrorHeight" type="range" min="-4" max="10" step="0.5" value="0">\n  <div class="cameraScale"><label for="mirrorSize">\u0420\u0430\u0437\u043C\u0435\u0440 \u0441 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u0435\u043C</label><output id="mirrorSizeValue" for="mirrorSize">100%</output></div>\n  <input id="mirrorSize" type="range" min="70" max="130" step="1" value="100">\n  <small>\u041E\u0431\u0430 \u0437\u0435\u0440\u043A\u0430\u043B\u0430 \u043C\u0435\u043D\u044F\u044E\u0442\u0441\u044F \u0432\u043C\u0435\u0441\u0442\u0435. \u041E\u0441\u043D\u043E\u0432\u0430\u043D\u0438\u0435 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u043D\u0430 \u0441\u0442\u043E\u0439\u043A\u0435.</small>\n </div>\n <div class="row"><button id="resetMirrors">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C</button><button id="closeMirrors" class="primary">\u0413\u043E\u0442\u043E\u0432\u043E <kbd>Esc</kbd></button></div>\n</section>\n<section id="seatPanel" aria-labelledby="seatTitle" hidden>\n <strong id="seatTitle">\u041F\u043E\u0441\u0430\u0434\u043A\u0430 \u0438 \u043E\u0431\u044A\u0435\u043A\u0442\u0438\u0432</strong>\n <div class="views" role="group" aria-label="\u0420\u0435\u0436\u0438\u043C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043E\u0431\u044A\u0435\u043A\u0442\u0438\u0432\u0430">\n  <button id="seatTab" aria-controls="seatBase" aria-pressed="true">\u041F\u043E\u0441\u0430\u0434\u043A\u0430</button>\n  <button id="speedLensTab" aria-controls="speedPane" aria-pressed="false">\u041D\u0430 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438</button>\n </div>\n <div class="cameraRanges" id="seatBase">\n  <div class="cameraScale"><label for="focalLength">\u0424\u043E\u043A\u0443\u0441\u043D\u043E\u0435 \u0440\u0430\u0441\u0441\u0442\u043E\u044F\u043D\u0438\u0435</label><output id="focalLengthValue" for="focalLength">18 \u043C\u043C</output></div>\n  <small id="focalHint">\u042D\u043A\u0432\u0438\u0432\u0430\u043B\u0435\u043D\u0442 \u0434\u043B\u044F \u043A\u0430\u0434\u0440\u0430 \u0448\u0438\u0440\u0438\u043D\u043E\u0439 36 \u043C\u043C</small>\n  <input id="focalLength" type="range" min="14" max="35" step="0.5" value="18" aria-describedby="focalHint">\n  <div class="cameraScale"><label for="seatX">\u0412\u043B\u0435\u0432\u043E / \u0432\u043F\u0440\u0430\u0432\u043E</label><output id="seatXValue" for="seatX">0 \u0441\u043C</output></div>\n  <input id="seatX" type="range" min="-10" max="10" step="1" value="0">\n  <div class="cameraScale"><label for="seatY">\u041D\u0438\u0436\u0435 / \u0432\u044B\u0448\u0435</label><output id="seatYValue" for="seatY">0 \u0441\u043C</output></div>\n  <input id="seatY" type="range" min="-8" max="8" step="1" value="0">\n  <div class="cameraScale"><label for="seatZ">\u041D\u0430\u0437\u0430\u0434 / \u0432\u043F\u0435\u0440\u0451\u0434</label><output id="seatZValue" for="seatZ">0 \u0441\u043C</output></div>\n  <input id="seatZ" type="range" min="-12" max="10" step="1" value="0">\n  <div class="cameraScale"><label for="seatPitch">\u041D\u0430\u043A\u043B\u043E\u043D \u0432\u0437\u0433\u043B\u044F\u0434\u0430</label><output id="seatPitchValue" for="seatPitch">+4\xB0</output></div>\n  <input id="seatPitch" type="range" min="-8" max="8" step="0.5" value="4" aria-label="\u041D\u0430\u043A\u043B\u043E\u043D \u0432\u0437\u0433\u043B\u044F\u0434\u0430, \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u0432\u0432\u0435\u0440\u0445">\n </div>\n <div class="cameraRanges" id="speedPane" hidden>\n  <div class="cameraScale"><label for="speedLensEnabled">\u0420\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u0438\u0435 \u043A\u0430\u0434\u0440\u0430</label><button id="speedLensEnabled" aria-pressed="true">\u0412\u043A\u043B.</button></div>\n  <div class="cameraScale"><label for="speedStart">\u041D\u0430\u0447\u0430\u043B\u043E</label><output id="speedStartValue" for="speedStart">75 \u043A\u043C/\u0447</output></div>\n  <input type="range" min="0" max="155" step="1" value="75" id="speedStart">\n  <div class="cameraScale"><label for="speedEnd">\u041F\u043E\u043B\u043D\u043E\u0435 \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u0438\u0435</label><output id="speedEndValue" for="speedEnd">120 \u043A\u043C/\u0447</output></div>\n  <input type="range" min="5" max="160" step="1" value="120" id="speedEnd">\n  <div class="cameraScale"><label for="speedFocal">\u041A\u043E\u043D\u0435\u0447\u043D\u043E\u0435 \u0444\u043E\u043A\u0443\u0441\u043D\u043E\u0435</label><output id="speedFocalValue" for="speedFocal">16 \u043C\u043C</output></div>\n  <input type="range" min="14" max="18" step="0.5" value="16" id="speedFocal">\n  <small id="speedLensRange"></small>\n  <div id="speedSample">\n   <div class="cameraScale"><label for="speedPreview">\u041F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440</label><output id="speedPreviewValue" for="speedPreview">120 \u043A\u043C/\u0447</output></div>\n   <input type="range" min="0" max="160" step="1" value="120" id="speedPreview">\n   <div class="cameraScale">\u0412 \u043A\u0430\u0434\u0440\u0435 \u0441\u0435\u0439\u0447\u0430\u0441 <output id="speedLensValue" for="speedPreview speedFocal speedEnd speedStart">16 \u043C\u043C</output></div>\n  </div>\n </div>\n <div class="row"><button id="resetSeat" title="\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u043D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043F\u043E\u0441\u0430\u0434\u043A\u0438 \u0438 \u043E\u0431\u044A\u0435\u043A\u0442\u0438\u0432\u0430">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C</button><button id="closeSeat" class="primary">\u0413\u043E\u0442\u043E\u0432\u043E <kbd>Esc</kbd></button></div>\n</section>\n<section id="lensPanel" aria-label="\u041E\u043F\u0442\u0438\u043A\u0430" hidden>\n <div class="topline"><strong>\u041E\u043F\u0442\u0438\u043A\u0430</strong><button id="closeLens" title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>\n <div id="sliders">\n <label for="barrel">\u0418\u0441\u043A\u0430\u0436\u0435\u043D\u0438\u0435<output for="barrel">17%</output></label>\n <input type="range" min="0" max="100" step="1" value="17" id="barrel" aria-label="\u0411\u043E\u0447\u043A\u043E\u043E\u0431\u0440\u0430\u0437\u043D\u0430\u044F \u0434\u0438\u0441\u0442\u043E\u0440\u0441\u0438\u044F">\n <label for="fringe">\u0425\u0440\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u0430\u0431\u0435\u0440\u0440\u0430\u0446\u0438\u0438<output for="fringe">0%</output></label>\n <input type="range" min="0" max="100" step="1" value="0" id="fringe" aria-label="\u0425\u0440\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u0430\u0431\u0435\u0440\u0440\u0430\u0446\u0438\u0438">\n <label for="edgeBlur">\u0420\u0430\u0437\u043C\u044B\u0442\u0438\u0435 \u043A\u0440\u0430\u0451\u0432<output for="edgeBlur">0%</output></label>\n <input type="range" min="0" max="100" step="1" value="0" id="edgeBlur" aria-label="\u0420\u0430\u0437\u043C\u044B\u0442\u0438\u0435 \u043A\u0440\u0430\u0451\u0432">\n </div>\n <div class="row"><button id="compareLens" aria-pressed="false">\u0411\u0435\u0437 \u044D\u0444\u0444\u0435\u043A\u0442\u043E\u0432 <kbd>B</kbd></button><button id="resetLens" title="\u041D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F">\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C</button></div>\n</section>\n\n<section id="finish" hidden><div><div class="tag" id="finishTitle">\u0424\u0438\u043D\u0438\u0448 &nbsp; / &nbsp; 2,5 \u043A\u043C</div><h2 id="total"></h2>\n<p id="result"></p><div class="row"><button id="again" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> \u0415\u0449\u0451 \u0437\u0430\u0435\u0437\u0434</button><button id="finishMenu">\u041C\u0435\u043D\u044E</button></div></div></section>\n<section id="crash" hidden aria-labelledby="crashTitle" aria-describedby="crashDistance">\n <div role="status" aria-atomic="true"><div class="tag" id="crashDistance"></div><h2 id="crashTitle">\u0423\u0434\u0430\u0440 \u0432 \u0434\u0435\u0440\u0435\u0432\u043E</h2></div>\n <div class="row"><button id="crashStart" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> \u041D\u0430 \u0441\u0442\u0430\u0440\u0442</button><button id="crashMenu">\u041C\u0435\u043D\u044E</button></div>\n</section>\n';
       template.content.querySelector("#sound").src = document.getElementById("sound").src;
       winterDOM = Array.from(template.content.children);
       winterStyle.textContent = `
@@ -84156,12 +84376,25 @@ float lampShadow(int i,vec3 p,vec3 n) {
       const ensureW124Wheel = () => {
         if (__w124Built) return;
         __w124Built = true;
-        const mbPadMat = pad.clone();
-        mbPadMat.color = new THREE.Color(0x23252a);
-        mbPadMat.roughness = 0.58;
-        mbPadMat.metalness = 0.04;
-        mbPadMat.envMapIntensity = 0.78;
-        mbPadMat.side = THREE.DoubleSide;
+        // Smooth authentic Mercedes-Benz W124 satin fine-grain polyurethane (NO cloned E34 Voronoi crumpling!)
+        const mbGrainCv = document.createElement("canvas");
+        mbGrainCv.width = mbGrainCv.height = 128;
+        const mgc = mbGrainCv.getContext("2d");
+        const idata = mgc.createImageData(128, 128);
+        for (let i = 0; i < idata.data.length; i += 4) {
+          const h = ((Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1 + 1) % 1;
+          const n = 120 + h * 16;
+          idata.data[i] = idata.data[i + 1] = idata.data[i + 2] = n;
+          idata.data[i + 3] = 255;
+        }
+        mgc.putImageData(idata, 0, 0);
+        const mbGrainTex = new THREE.CanvasTexture(mbGrainCv);
+        mbGrainTex.wrapS = mbGrainTex.wrapT = THREE.RepeatWrapping;
+        mbGrainTex.repeat.set(16, 16);
+        const mbPadMat = new THREE.MeshStandardMaterial({
+          color: 0x222429, roughness: 0.62, metalness: 0.03, envMapIntensity: 0.68,
+          bumpMap: mbGrainTex, bumpScale: 0.00042, side: THREE.DoubleSide
+        });
 
         const mbSeamMat = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: 0.72, metalness: 0.02 });
         const mbChromeMat = new THREE.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.14, metalness: 0.94 });
@@ -88267,6 +88500,157 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
     }
     if (endless) ensureFixtures(0);
     else sprintFixtures();
+    const poleGarlandCtrl = (() => {
+      const uTime = { value: 0 };
+      const uMode = { value: 3 }; // 0=steady,1=breath,2=chase,3=twinkle
+      const uBright = { value: 1.15 };
+      const uPalette = { value: 1 }; // 0=off,1=festive,2=warm,3=frost
+      const uColors = { value: [new T.Color(0xff3b30), new T.Color(0xffc23d), new T.Color(0x2be07a), new T.Color(0x4cb0ff)] };
+      const PAL_HEX = {
+        festive: [0xff3b30, 0xffc23d, 0x2be07a, 0x4cb0ff],
+        warm: [0xffb857, 0xffcf82, 0xff9f40, 0xffdc9c],
+        frost: [0x8ee2ff, 0xf2fbff, 0x6dffcb, 0x7daaff]
+      };
+      const MODE_MAP = { steady: 0, breath: 1, chase: 2, twinkle: 3 };
+      const PAL_MAP = { off: 0, festive: 1, warm: 2, frost: 3 };
+
+      const makePointMat = (isHalo) => new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        uniforms: {
+          uTime, uMode, uBright, uPalette, uColors,
+          fogLimit: lightUniforms.fogLimit,
+          skyGlow: lightUniforms.skyGlow
+        },
+        vertexShader: `
+          attribute float aPhase;
+          attribute float aColorIdx;
+          uniform float uTime, uMode, uBright;
+          uniform vec3 uColors[4];
+          uniform float fogLimit, skyGlow;
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vec4 mv = viewMatrix * wp;
+            float d = max(0.5, -mv.z);
+            float pulse = 1.0;
+            if (uMode > 0.5 && uMode < 1.5) pulse = 0.58 + 0.42 * sin(uTime * 1.6 + aPhase * 0.65);
+            else if (uMode >= 1.5 && uMode < 2.5) pulse = 0.25 + 0.75 * (0.5 + 0.5 * sin(uTime * 4.4 - aPhase * 0.55));
+            else if (uMode >= 2.5) {
+              float tw = 0.5 + 0.5 * sin(uTime * (2.4 + mod(aPhase, 5.0) * 0.38) + aPhase * 1.9);
+              pulse = 0.34 + 0.66 * tw * tw;
+            }
+            int ci = int(mod(aColorIdx + 0.5, 4.0));
+            vec3 c = uColors[0];
+            if (ci == 1) c = uColors[1];
+            else if (ci == 2) c = uColors[2];
+            else if (ci == 3) c = uColors[3];
+            float air = exp(-d * (0.015 + 0.005 * skyGlow + 0.000045 * d));
+            float fogFade = 1.0 - smoothstep(0.60 * fogLimit, fogLimit, d);
+            vColor = c * (${isHalo ? "1.35" : "2.6"} * pulse * uBright);
+            vAlpha = (${isHalo ? "0.62" : "1.0"} * air * fogFade);
+            float baseSz = ${isHalo ? "290.0" : "86.0"};
+            gl_PointSize = clamp(baseSz / d, ${isHalo ? "3.5" : "1.5"}, ${isHalo ? "46.0" : "14.0"});
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main() {
+            vec2 p = gl_PointCoord - 0.5;
+            float r = length(p) * 2.0;
+            if (r > 1.0) discard;
+            float fall = ${isHalo ? "exp(-r * r * 4.2) * (1.0 - r)" : "smoothstep(1.0, 0.25, r)"};
+            gl_FragColor = vec4(vColor * fall, vAlpha * fall);
+          }
+        `
+      });
+
+      const wireMat = new T.MeshBasicMaterial({ color: 0x0e2416 });
+      const haloMat = makePointMat(true);
+      const coreMat = makePointMat(false);
+      const entries = [];
+
+      function buildSpiralForFixture(f) {
+        const isLamp = f.kind === "lamp";
+        const H = isLamp ? (f.height || 7.0) : (f.height || 7.6);
+        const y0 = isLamp ? 1.25 : 1.35;
+        const y1 = isLamp ? H - 0.85 : H - 0.95;
+        const turns = isLamp ? 4.2 : 4.5;
+        const rBot = isLamp ? 0.185 : 0.175;
+        const rTop = isLamp ? 0.115 : 0.120;
+        const bulbCount = isLamp ? 36 : 30;
+        const pts = [];
+        for (let i = 0; i <= 56; i++) {
+          const u = i / 56;
+          const a = u * turns * PI * 2;
+          const rr = mix(rBot, rTop, u);
+          pts.push(V(cos(a) * rr, mix(y0, y1, u), sin(a) * rr));
+        }
+        const curve = new T.CatmullRomCurve3(pts);
+        const grp = new T.Group();
+        grp.name = "Pole NY Garland";
+        grp.add(new T.Mesh(new T.TubeGeometry(curve, 56, 0.016, 4, false), wireMat));
+
+        const pos = new Float32Array(bulbCount * 3);
+        const phase = new Float32Array(bulbCount);
+        const cIdx = new Float32Array(bulbCount);
+        for (let i = 0; i < bulbCount; i++) {
+          const u = i / (bulbCount - 1);
+          const p = curve.getPoint(u);
+          const out = Math.hypot(p.x, p.z) || 1;
+          pos[i * 3] = p.x + (p.x / out) * 0.024;
+          pos[i * 3 + 1] = p.y - 0.012;
+          pos[i * 3 + 2] = p.z + (p.z / out) * 0.024;
+          phase[i] = i + (f.s || 0) * 0.17;
+          cIdx[i] = i % 4;
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.BufferAttribute(pos, 3));
+        g.setAttribute("aPhase", new T.BufferAttribute(phase, 1));
+        g.setAttribute("aColorIdx", new T.BufferAttribute(cIdx, 1));
+        const halos = new T.Points(g, haloMat);
+        const cores = new T.Points(g, coreMat);
+        halos.frustumCulled = cores.frustumCulled = false;
+        halos.renderOrder = 6;
+        cores.renderOrder = 7;
+        grp.add(halos, cores);
+        f.root.add(grp);
+        entries.push({ f, grp, isLamp });
+      }
+
+      for (const f of poleFixtures) buildSpiralForFixture(f);
+
+      let curScope = "all";
+      let curPal = "festive";
+      function apply(cfg) {
+        curPal = cfg.poleGarland || "festive";
+        curScope = cfg.poleScope || "all";
+        uPalette.value = PAL_MAP[curPal] ?? 1;
+        uMode.value = MODE_MAP[cfg.poleMode] ?? 3;
+        uBright.value = (cfg.poleBright ?? 115) * 0.01;
+        const hexArr = PAL_HEX[curPal];
+        if (hexArr) for (let i = 0; i < 4; i++) uColors.value[i].setHex(hexArr[i]);
+        const on = curPal !== "off";
+        for (const e of entries) {
+          e.grp.visible = on && (curScope === "all" || e.isLamp);
+        }
+      }
+      window.__updatePoleGarlandsCfg = apply;
+      return {
+        update(t) { uTime.value = t; },
+        apply
+      };
+    })();
+    try {
+      const _pgRaw = localStorage.getItem("sever.decor.v1");
+      const _pgCfg = _pgRaw ? JSON.parse(_pgRaw) : {};
+      poleGarlandCtrl.apply(_pgCfg || {});
+    } catch { poleGarlandCtrl.apply({}); }
+
     const updRoad = buildRoad(T, world, roadX, lightUniforms);
     const roadSurface = updRoad.surface;
     const updForest = buildForest(T, world, roadX, lightUniforms, outerWidening, roadSurface);
@@ -91131,7 +91515,9 @@ vec4 wipeMarks(vec2 p){
       drape: "header",
       brightness: 100,
       pine: true,
-      ambient: "amber",
+      ambient: "custom",
+      ambientColor: "#ff6e24",
+      ambientBright: 100,
       slots: { left: "none", center: "dog", right: "snowman", tray: "tree" },
       bobbleGain: 100,
       musicBounce: true,
@@ -91173,10 +91559,14 @@ vec4 wipeMarks(vec2 p){
           for (const k of ["garland", "mode", "drape", "ambient", "mirrorOrnament", "poleGarland", "poleMode", "poleScope", "wheelWrap", "mittens", "tinsel"]) {
             if (typeof parsed[k] === "string") cfg[k] = parsed[k];
           }
-          for (const k of ["wheelWrapColor1", "wheelWrapColor2", "mittensColor1", "mittensColor2"]) {
+          for (const k of ["wheelWrapColor1", "wheelWrapColor2", "mittensColor1", "mittensColor2", "ambientColor"]) {
             if (typeof parsed[k] === "string" && /^#[0-9a-f]{6}$/i.test(parsed[k])) cfg[k] = parsed[k];
           }
           if (Number.isFinite(parsed.brightness)) cfg.brightness = Math.max(20, Math.min(150, parsed.brightness));
+          if (Number.isFinite(parsed.ambientBright)) cfg.ambientBright = Math.max(20, Math.min(250, parsed.ambientBright));
+          if (cfg.ambient === "amber") { cfg.ambient = "custom"; if (!parsed.ambientColor) cfg.ambientColor = "#ff6e24"; }
+          else if (cfg.ambient === "ice") { cfg.ambient = "custom"; if (!parsed.ambientColor) cfg.ambientColor = "#4ca6ff"; }
+          else if (cfg.ambient === "red") { cfg.ambient = "custom"; if (!parsed.ambientColor) cfg.ambientColor = "#ff2f22"; }
           if (Number.isFinite(parsed.bobbleGain)) cfg.bobbleGain = Math.max(40, Math.min(180, parsed.bobbleGain));
           if (Number.isFinite(parsed.poleBright)) cfg.poleBright = Math.max(30, Math.min(160, parsed.poleBright));
           if (typeof parsed.pine === "boolean") cfg.pine = parsed.pine;
@@ -92838,12 +93228,13 @@ vec4 wipeMarks(vec2 p){
 
       function updateLights(t) {
         // Reset cabin ambient footwell lights
-        if (cfg.ambient === "off" || !AMBIENT_COLORS[cfg.ambient]) {
+        if (cfg.ambient === "off") {
           for (const l of ambLights) l.intensity = 0;
         } else {
-          const ac = AMBIENT_COLORS[cfg.ambient];
-          ambLights[0].color.setHex(ac); ambLights[0].intensity = 0.11;
-          ambLights[1].color.setHex(ac); ambLights[1].intensity = 0.125;
+          const ac = AMBIENT_COLORS[cfg.ambient] ?? (cfg.ambientColor || "#ff6e24");
+          const ab = (cfg.ambientBright ?? 100) * 0.01;
+          ambLights[0].color.set(ac); ambLights[0].intensity = 0.12 * ab;
+          ambLights[1].color.set(ac); ambLights[1].intensity = 0.135 * ab;
         }
         if (cfg.garland === "off" || !PALETTES[cfg.garland]) {
           for (const l of gLights) l.intensity = 0;
@@ -96696,6 +97087,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       lightUniforms.beamUp.value.set(0, 1, 0).applyQuaternion(bodyOrientation);
       lightUniforms.car.value.set(x, 0.85 + st.ht + st.roadY, renderOriginS - s).addScaledVector(aim, 0.53);
       lightUniforms.airTime.value = t;
+      if (typeof poleGarlandCtrl !== "undefined") poleGarlandCtrl.update(performance.now() * 0.001);
       lightUniforms.fogPhase.value.set(
         (0.31 * renderOriginS + 0.55 * t) % (2 * PI),
         (0.63 * renderOriginS + 0.33 * t) % (2 * PI)
@@ -99173,15 +99565,20 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           get("openSeat").focus();
           return;
         }
+        if (mode === "decor") {
+          setMode("pause");
+          get("openDecor")?.focus();
+          return;
+        }
         if (mode === "lens") {
           setMode("pause");
           return;
         }
         if (mode === "pause") {
-          setMode(returnMode);
+          setMode(tuning(returnMode) ? "run" : returnMode);
           return;
         }
-        returnMode = mode;
+        if (!tuning(mode)) returnMode = mode;
         setMode("pause");
       }, paintCrash = function() {
         if (endless) {
@@ -102056,8 +102453,34 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         bindColorInput("decorWheelWrapC2", "wheelWrapColor2");
         bindColorInput("decorMittensC1", "mittensColor1");
         bindColorInput("decorMittensC2", "mittensColor2");
+        {
+          const aCol = get("decorAmbientColor"), aHex = get("decorAmbientHex");
+          if (aCol) aCol.oninput = () => {
+            dc.setConfig({ ambient: "custom", ambientColor: aCol.value });
+            if (aHex) aHex.textContent = aCol.value.toUpperCase();
+            syncDecorUI();
+            dirty = true;
+          };
+          const aBr = get("decorAmbientBright"), aBrV = get("decorAmbientBrightVal");
+          if (aBr) aBr.oninput = () => {
+            const v = Number(aBr.value);
+            dc.setConfig({ ambientBright: v });
+            if (aBrV) aBrV.textContent = v + "%";
+            dirty = true;
+          };
+        }
         for (const row of decorPanel.querySelectorAll(".decorQuickColors[data-target]")) {
           const tgt = row.dataset.target;
+          if (tgt === "ambient") {
+            for (const b of row.querySelectorAll("button[data-c1]")) {
+              b.onclick = () => {
+                dc.setConfig({ ambient: "custom", ambientColor: b.dataset.c1 });
+                syncDecorUI();
+                dirty = true;
+              };
+            }
+            continue;
+          }
           const k1 = tgt === "wheelWrap" ? "wheelWrapColor1" : "mittensColor1";
           const k2 = tgt === "wheelWrap" ? "wheelWrapColor2" : "mittensColor2";
           for (const b of row.querySelectorAll("button[data-c1]")) {
@@ -102220,6 +102643,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             if (i1 && c.mittensColor1) i1.value = c.mittensColor1;
             if (i2 && c.mittensColor2) i2.value = c.mittensColor2;
           }
+          const ambRow = get("decorAmbientColors"), ambInp = get("decorAmbientColor"), ambHex = get("decorAmbientHex"), ambBr = get("decorAmbientBright"), ambBrV = get("decorAmbientBrightVal");
+          if (ambRow) ambRow.hidden = c.ambient === "off";
+          if (ambInp && c.ambientColor) ambInp.value = c.ambientColor;
+          if (ambHex && c.ambientColor) ambHex.textContent = String(c.ambientColor).toUpperCase();
+          if (ambBr) ambBr.value = String(c.ambientBright ?? 100);
+          if (ambBrV) ambBrV.textContent = (c.ambientBright ?? 100) + "%";
           markPills("decorTinsel", c.tinsel);
           markPills("decorPassenger", c.passenger || (c.dog ? "dog" : "none"));
           markPills("decorGfx", c.gfx || "ultra");
