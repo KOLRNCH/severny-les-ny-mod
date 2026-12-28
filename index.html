@@ -66436,6 +66436,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         poseDriver(state);
         swing();
         cabinDecor.update(state);
+        try{if(window.__nyFfbTick)window.__nyFfbTick(state);}catch{}
         instrumentUpdate(t, state.speed * 3.6, state.rpm);
         const phase = bladePhase(t);
         for (let i = 0; i < 2; i++) wipers[i].rotation.z = bladeRest + sweepAngle[i] * phase;
@@ -80965,7 +80966,7 @@ html:lang(ar) :is(#wheelNews,#wheelNotice) .wcArrow{transform:scaleX(-1)}
     if (cold) document.head.append(winterStyle);
     else winterStyle.remove();
     document.body.className = "";
-    for (const el of Array.from(document.body.children)) if (el.localName !== "script" && el.id !== "pioneer-player" && el.id !== "sceneLoader") el.remove();
+    for (const el of Array.from(document.body.children)) if (el.localName !== "script" && el.id !== "pioneer-player" && el.id !== "sceneLoader" && el.id !== "nyFfbPanel" && el.id !== "nyFfbHomeBtn" && el.id !== "nyFfbStyle") el.remove();
     document.body.prepend(...(cold ? winterDOM : initialDOM).map((el) => el.cloneNode(true)));
     if (cold) {
       try {
@@ -94560,6 +94561,7 @@ vec4 wipeMarks(vec2 p){
         poseDriver(state);
         swing();
         cabinDecor.update(state);
+        try{if(window.__nyFfbTick)window.__nyFfbTick(state);}catch{}
         instrumentUpdate(t, state.speed * 3.6, state.rpm);
         const phase = bladePhase(t);
         for (let i = 0; i < 2; i++) wipers[i].rotation.z = bladeRest + sweepAngle[i] * phase;
@@ -103081,4 +103083,928 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
   window.__NYMOD.showLoader("Подготовка трассы…", 20);
   mountDrive({ fragment: "#sprint", hud: false, finishPreview: false, puddlePreview: false, fieldPreview: false, fireMenu: true, selectWinter });
 })();
-</script></body></html>
+</script><style id="nyFfbStyle">
+#nyFfbHomeBtn{
+  position:fixed;left:var(--gutter,32px);top:clamp(16px,4.2vh,46px);z-index:46;
+  display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;
+  border-radius:10px;border:1px solid rgba(255,181,116,.42);
+  background:rgba(14,16,22,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:#ffe3c4;font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.38);transition:background .15s,border-color .15s,transform .12s;
+  pointer-events:auto!important;
+}
+#nyFfbHomeBtn:hover{background:rgba(28,31,42,.92);border-color:rgba(255,181,116,.78);transform:translateY(-1px)}
+#nyFfbHomeBtn .ffbDot{width:8px;height:8px;border-radius:50%;background:#6d727c;flex:none;transition:background .2s,box-shadow .2s}
+#nyFfbHomeBtn.connected .ffbDot{background:#52d18c;box-shadow:0 0 8px #52d18c}
+#nyFfbHomeBtn.armed .ffbDot{background:#ffb574;box-shadow:0 0 10px #ffb574}
+body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen #nyFfbHomeBtn,body.driverPage #nyFfbHomeBtn,body.decor #nyFfbHomeBtn{display:none!important}
+#nyFfbPanel{
+  position:fixed;inset:0;z-index:9990;display:none;align-items:center;justify-content:center;
+  background:rgba(4,6,10,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  padding:16px;pointer-events:auto!important;
+  font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#eef0f4;
+}
+#nyFfbPanel.open{display:flex}
+#nyFfbPanel .ffbCard{
+  width:min(440px,100%);max-height:92vh;overflow:auto;
+  border-radius:16px;border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(180deg,rgba(20,23,30,.96),rgba(12,14,19,.97));
+  box-shadow:0 24px 64px rgba(0,0,0,.65);padding:18px 20px;
+}
+#nyFfbPanel .ffbHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#nyFfbPanel .ffbHead h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em;color:#fff}
+#nyFfbPanel .ffbClose{width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#fff;font-size:17px;cursor:pointer}
+#nyFfbPanel .ffbClose:hover{background:rgba(255,255,255,.14)}
+#nyFfbPanel .ffbStatus{
+  font-size:12px;color:#cfd4de;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:9px 11px;margin-bottom:12px;
+}
+#nyFfbPanel .ffbBtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#nyFfbPanel .ffbBtns button{
+  flex:1 1 auto;min-height:36px;padding:0 12px;border-radius:9px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);
+  color:#f2f4f8;font:600 12.5px/1 inherit;cursor:pointer;transition:background .15s,border-color .15s;
+}
+#nyFfbPanel .ffbBtns button:hover:not(:disabled){background:rgba(255,255,255,.14)}
+#nyFfbPanel .ffbBtns button:disabled{opacity:.42;cursor:not-allowed}
+#nyFfbPanel .ffbBtns .ffbPrimary{background:rgba(255,181,116,.2);border-color:rgba(255,181,116,.62);color:#ffdcb9}
+#nyFfbPanel .ffbBtns .ffbPrimary:hover:not(:disabled){background:rgba(255,181,116,.32)}
+#nyFfbPanel .ffbBtns .ffbDanger{background:rgba(255,96,96,.16);border-color:rgba(255,112,112,.45);color:#ffd0d0}
+#nyFfbPanel .ffbRow{margin:10px 0}
+#nyFfbPanel .ffbRow label{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#d6dae2;margin-bottom:3px}
+#nyFfbPanel .ffbRow label span{color:#ffcb98;font-variant-numeric:tabular-nums;font-weight:600}
+#nyFfbPanel .ffbRow input[type=range]{width:100%;accent-color:#ffb574;cursor:pointer}
+#nyFfbPanel .ffbChk{display:flex;align-items:center;gap:8px;font-size:12px;color:#c9ced8;margin:8px 0;cursor:pointer}
+#nyFfbPanel .ffbChk input{accent-color:#ffb574;width:15px;height:15px}
+#nyFfbPanel .ffbMeter{height:6px;border-radius:99px;background:rgba(255,255,255,.1);position:relative;overflow:hidden;margin:8px 0 4px}
+#nyFfbPanel .ffbMeterFill{position:absolute;top:0;bottom:0;left:50%;width:0;background:linear-gradient(90deg,#ff8048,#ffb574);border-radius:99px;transition:left .04s linear,width .04s linear}
+#nyFfbPanel .ffbFoot{display:flex;flex-direction:column;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+#nyFfbPanel .ffbLink{
+  display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:9px;
+  border:1px solid rgba(143,212,255,.42);background:rgba(143,212,255,.1);
+  color:#cdeaff;text-decoration:none;font:600 12.5px/1 inherit;
+}
+#nyFfbPanel .ffbLink:hover{background:rgba(143,212,255,.2)}
+#nyFfbPanel .ffbNote{font-size:11px;color:#98a0ae;line-height:1.38}
+</style>
+<button id="nyFfbHomeBtn" type="button" title="Настройка руля и Force Feedback">
+  <span class="ffbDot"></span><span>Руль / FFB</span>
+</button>
+<div id="nyFfbPanel" role="dialog" aria-modal="true" aria-label="Настройка руля и Force Feedback">
+  <div class="ffbCard">
+    <div class="ffbHead">
+      <h3>Руль и Force Feedback</h3>
+      <button type="button" class="ffbClose" id="nyFfbClose" aria-label="Закрыть">×</button>
+    </div>
+    <div class="ffbStatus" id="nyFfbStatus">Загрузка драйвера FFB…</div>
+    <div class="ffbBtns">
+      <button type="button" id="nyFfbConnect" class="ffbPrimary">Подключить руль</button>
+      <button type="button" id="nyFfbArm" disabled>Включить FFB</button>
+      <button type="button" id="nyFfbStop" class="ffbDanger" disabled>Стоп</button>
+      <button type="button" id="nyFfbDisconnect" disabled>Отключить</button>
+    </div>
+    <div class="ffbRow">
+      <label for="nyFfbPower">Сила отдачи <span id="nyFfbPowerVal">8%</span></label>
+      <input type="range" id="nyFfbPower" min="1" max="10" step="1" value="8">
+    </div>
+    <label class="ffbChk"><input type="checkbox" id="nyFfbBoost"> Разрешить до 18% (расширенный лимит для всех рулей)</label>
+    <div class="ffbRow">
+      <label for="nyFfbAlign">Самовозврат / усилие в повороте <span id="nyFfbAlignVal">80%</span></label>
+      <input type="range" id="nyFfbAlign" min="0" max="100" step="5" value="80">
+    </div>
+    <div class="ffbRow">
+      <label for="nyFfbRoad">Вибрация дороги и скольжения <span id="nyFfbRoadVal">45%</span></label>
+      <input type="range" id="nyFfbRoad" min="0" max="100" step="5" value="45">
+    </div>
+    <label class="ffbChk"><input type="checkbox" id="nyFfbInvert"> Инвертировать направление отдачи</label>
+    <div class="ffbMeter"><div class="ffbMeterFill" id="nyFfbMeter"></div></div>
+    <div class="ffbNote" id="nyFfbMeta">Оси, педали, сцепление и кнопки настраиваются в меню <b>Настройки → Управление</b>. Здесь — силовая отдача (MOZA R3–R21, Simagic, Simucube, PXN, Cammus, OpenFFBoard, FFBeast, Logitech G25–G923/DFGT, Thrustmaster PID и виброотдача геймпадов).</div>
+    <div class="ffbFoot">
+      <a class="ffbLink" href="./wheel-ffb.html">Расширенная калибровка руля и физики (wheel-ffb.html) →</a>
+      <div class="ffbNote">Для WebHID нужен Chrome или Edge на ПК по HTTPS. При потере фокуса/сворачивании отдача останавливается автоматически. Если какой-то руль не подключится — откройте ссылку выше и скачайте файл диагностики <b>Minus34-Wheel-FFB.json</b>.</div>
+    </div>
+  </div>
+</div>
+<script>
+// Universal Force Feedback driver for «−34°»
+// Supports:
+//   1) MOZA R3 (0x346e:0x0005 Windows capture adapter + 0x0015)
+//   2) ALL USB HID PID 1.01 wheels (MOZA R5/R9/R12/R16/R21, Simagic, Simucube,
+//      Cammus, PXN, Asetek, VRS, OpenFFBoard, FFBeast, Thrustmaster PID, Fanatec PID, etc.)
+//   3) Classic Logitech HID FFB wheels (0x046d: G25, G27, G29, G920, G923, DFGT, DFP, MOMO)
+//   4) Gamepad API dual-rumble fallback (vibrationActuator)
+(() => {
+  'use strict';
+  const KNOWN_VIDS = [
+    0x346e, // MOZA Racing (R3, R5, R9, R12, R16, R21, ...)
+    0x046d, // Logitech (G25, G27, G29, G920, G923, DFGT, G PRO, ...)
+    0x044f, // Thrustmaster (T150, T248, T300, TX, T500, TGT, TS-PC, T818, ...)
+    0x0eb7, // Fanatec (CSW, CSL DD, GT DD Pro, ClubSport DD, ...)
+    0x16d0, // Simucube / Simagic / OpenFFBoard
+    0x0483, // Simagic / VRS / OpenFFBoard (STM32)
+    0x3670, // Simagic Evo / newer bases
+    0x3416, // Cammus (C5, C12, LP8, ...)
+    0x11ff, // PXN (V99, V10, V12, ...)
+    0x2433, // Asetek SimSports
+    0x1209, // OpenFFBoard / DIY PID
+    0xdead, // FFBeast
+  ];
+  const BRAND_NAMES = {
+    0x346e: 'MOZA',
+    0x046d: 'Logitech',
+    0x044f: 'Thrustmaster',
+    0x0eb7: 'Fanatec',
+    0x16d0: 'Simucube/PID',
+    0x0483: 'Simagic/VRS',
+    0x3670: 'Simagic',
+    0x3416: 'Cammus',
+    0x11ff: 'PXN',
+    0x2433: 'Asetek',
+    0x1209: 'OpenFFBoard',
+    0xdead: 'FFBeast',
+  };
+  const LOGITECH_CLASSIC_PIDS = new Set([
+    0xc295, 0xca03, // MOMO
+    0xc298,         // Driving Force Pro
+    0xc299,         // G25
+    0xc29a,         // Driving Force GT
+    0xc29b,         // G27
+    0xc24f,         // G29
+    0xc262,         // G920
+    0xc266,         // G923 PS
+    0xc26e,         // G923 Xbox
+  ]);
+  const DURATION = 150, STALE = 110, IO_TIMEOUT = 75;
+  const pid = n => 0x0f0000 + n;
+  const check = (v, why) => { if (!v) throw new Error(why); };
+  const unsupported = 'Описание HID PID неполное или несовместимое';
+  const integer = Number.isInteger;
+  const brandOf = device => BRAND_NAMES[device?.vendorId] || (device?.productName || 'HID Wheel');
+
+  function report(info) {
+    const fields = [];
+    let bits = 0;
+    for (const i of info.items) {
+      const { reportSize: size, reportCount: count, logicalMinimum: min, logicalMaximum: max } = i;
+      check(integer(size) && integer(count) && size > 0 && count > 0 &&
+        bits + size * count <= 512, unsupported);
+      if (i.isConstant) { bits += size * count; continue; }
+      check(size <= 24 && i.isAbsolute && !i.isBufferedBytes && i.isLinear !== false &&
+        integer(min) && integer(max) && min < max && min >= -(2 ** (size - 1)) &&
+        max < 2 ** (size - (min < 0 ? 1 : 0)), unsupported);
+      let usages = i.usages;
+      if (i.isRange) {
+        const n = i.usageMaximum - i.usageMinimum + 1;
+        check(n > 0 && n <= 64, unsupported);
+        usages = Array.from({ length: n }, (_, k) => i.usageMinimum + k);
+      }
+      check(usages?.length && usages.every(integer), unsupported);
+      if (i.isArray) {
+        check(count === 1 && min === 1 && max === usages.length &&
+          new Set(usages).size === usages.length, unsupported);
+      } else check(usages.length === count, unsupported);
+      for (let k = 0; k < count; ++k) {
+        fields.push({ i, pos: bits, size, min, max, u: i.isArray ? null : usages[k],
+          choices: i.isArray ? usages : null });
+        bits += size;
+      }
+    }
+    check(bits > 0 && bits % 8 === 0 && integer(info.reportId) &&
+      info.reportId >= 0 && info.reportId < 256, unsupported);
+    return { id: info.reportId, length: bits / 8, fields };
+  }
+  function unique(list, message = unsupported) {
+    check(list.length === 1, message);
+    return list[0];
+  }
+  function field(r, n) { return unique(r.fields.filter(f => f.u === pid(n))); }
+  function selector(r, n) { return unique(r.fields.filter(f => f.choices?.includes(pid(n)))); }
+  function choice(f, n) {
+    const k = f.choices.indexOf(pid(n));
+    check(k >= 0, unsupported);
+    return f.min + k;
+  }
+  function bytes(r, pairs) {
+    const out = new Uint8Array(r.length);
+    const used = new Set();
+    for (const [f, value] of pairs) {
+      check(!used.has(f) && integer(value) && value >= f.min && value <= f.max, unsupported);
+      used.add(f);
+      for (let k = 0; k < f.size; k++) {
+        const bit = f.pos + k;
+        out[bit >> 3] |= ((value >>> k) & 1) << (bit % 8);
+      }
+    }
+    check(r.fields.every(f => used.has(f)), unsupported);
+    return out;
+  }
+  function read(r, view) {
+    const prefix = view.byteLength - r.length;
+    check(prefix === 0 || (prefix === 1 && view.getUint8(0) === r.id),
+      'Неверная длина или номер ответа HID');
+    return f => {
+      let n = 0;
+      for (let k = 0; k < f.size; k++) {
+        const bit = f.pos + k;
+        n |= ((view.getUint8(prefix + (bit >> 3)) >>> (bit % 8)) & 1) << k;
+      }
+      check(n >= f.min && n <= f.max, 'Некорректное значение в ответе HID');
+      return n;
+    };
+  }
+
+  // Proven Windows capture adapter for MOZA R3 (346e:0005)
+  function r3WindowsLayout(device, root) {
+    if (device.vendorId !== 0x346e || device.productId !== 5 || root.usage !== 4 ||
+        root.usagePage !== 1 || device.collections.length !== 1) return null;
+    const block = 'f0022~1:10/8', effect = 'af0043,f0042,f0041,f0040,f0034,f0033,f0032,f0031,f0030,f0027,f0026~1:11/8';
+    const signature = {
+      1: block + ' ' + effect + ' f0050~0:32767/16 f0054~0:32767/16 f0051~0:32767/16 f00a7~0:32767/16 f0052~0:255/8 f0053~1:8/8 10030~0:0/1 10031~0:0/1 f0056~0:0/1 pad/5 a0001~0:36000/16 a0002~0:36000/16 a0001~0:32765/16 a0002~0:32765/16 pad/232',
+      5: block + ' f0070~-32768:32767/16 pad/376',
+      10: block + ' af0079,f007b,f007a~1:3/8 f007c~0:255/8 pad/376',
+      11: block + ' pad/392',
+      17: effect + ' 1003b~0:511/10 pad/118',
+      18: block + ' af008c,f008e,f008d~1:3/8 af00ac~0:65535/16 pad/104',
+      19: 'f0080~0:65535/16 f0083~0:255/8 f00a9~0:0/1 f00aa~0:0/1 pad/110'
+    };
+    function sig(i) {
+      if (i.reportCount !== 1) return 'invalid';
+      if (i.isConstant) return 'pad/' + i.reportSize;
+      if (i.isRange || !i.isAbsolute || !i.isLinear || i.isBufferedBytes || !i.usages?.length) return 'invalid';
+      return (i.isArray ? 'a' : '') + i.usages.map(v => v.toString(16)).join(',') +
+        '~' + i.logicalMinimum + ':' + i.logicalMaximum + '/' + i.reportSize;
+    }
+    const selected = {};
+    for (const id of [1, 5, 10, 11, 17, 18, 19]) {
+      const matches = (id < 17 ? root.outputReports : root.featureReports).filter(r => r.reportId === id);
+      if (matches.length !== 1 || matches[0].items.map(sig).join(' ') !== signature[id]) return null;
+      selected[id] = matches[0].items.map(i => ({ ...i, usages: i.usages?.slice() }));
+    }
+    const set = selected[1];
+    if (!set.slice(2, 6).every(i => i.unitSystem === 'english-linear' && i.unitFactorTimeExponent === 1 &&
+        i.unitExponent === -3 && i.physicalMinimum === 0 && i.physicalMaximum === 32767)) return null;
+    if (!set.slice(12, 16).every(i => i.unitSystem === 'none' && i.unitExponent === 0 &&
+        i.physicalMinimum === 0 && i.physicalMaximum === 36000)) return null;
+    if (selected[5][1].physicalMinimum !== -32768 || selected[5][1].physicalMaximum !== 32767) return null;
+    for (const f of [set[1], selected[17][0]]) f.usages = [0x26, 0x27, 0x30, 0x31, 0x32, 0x33, 0x34, 0x40, 0x41, 0x42, 0x43].map(pid);
+    selected[10][1].usages = [0x79, 0x7a, 0x7b].map(pid);
+    selected[18][1].usages = [0x8c, 0x8d, 0x8e].map(pid);
+    selected[18][2].isArray = false;
+    for (const flag of [set[8], set[9], set[10], selected[19][2], selected[19][3]]) flag.logicalMaximum = 1;
+    set[7].logicalMinimum = 0;
+    for (const f of [set[12], set[13]]) Object.assign(f, { unitSystem: 'english-rotation', unitFactorLengthExponent: 1, unitExponent: -2 });
+    set[14].isConstant = set[15].isConstant = true;
+    const normalized = r => selected[r.reportId] ? { reportId: r.reportId, items: selected[r.reportId] } : r;
+    return { ...root, featureReports: root.featureReports.map(normalized), outputReports: root.outputReports.map(normalized) };
+  }
+
+  // Universal USB HID PID 1.01 profile parser (works for ANY PID-compliant wheel!)
+  function pidProfile(device) {
+    // Allow devices with multiple HID collections (e.g. buttons/RGB/telemetry alongside PID)
+    const candidates = (device.collections || []).filter(c =>
+      (c.usagePage === 1 && [4, 5, 8].includes(c.usage) || c.usagePage === 0x0f) &&
+      c.outputReports?.length && c.featureReports?.length);
+    check(candidates.length >= 1, 'Нет интерфейса руля с HID PID');
+    // Pick the collection that actually contains PID constant force usage (0x0f0070)
+    const hasPidUsage = c => (c.outputReports || []).some(r =>
+      r.items?.some(i => !i.isConstant && (i.usages?.includes(pid(0x70)) || (i.isRange && i.usageMinimum <= pid(0x70) && i.usageMaximum >= pid(0x70)))));
+    const rawRoot = candidates.find(hasPidUsage) || candidates[0];
+    const corrected = r3WindowsLayout(device, rawRoot), root = corrected || rawRoot;
+    function parseFeature(r, view) {
+      if (corrected && (r === pool || r === load) && (view.byteLength === 4 || view.byteLength === 5))
+        return read({ ...r, length: 4 }, view);
+      return read(r, view);
+    }
+    function find(group, usage) {
+      const item = unique(root[group].filter(r => r.items.some(i => !i.isConstant &&
+        (i.isRange ? i.usageMinimum <= pid(usage) && i.usageMaximum >= pid(usage) :
+          i.usages?.includes(pid(usage))))), unsupported + ' (' + usage.toString(16) + ')');
+      return report(item);
+    }
+    const feature = n => find('featureReports', n), output = n => find('outputReports', n);
+    const pool = feature(0xa9), create = feature(0x26), load = feature(0x8c);
+    const set = output(0x50), op = output(0x79);
+    const constantInfo = unique(root.outputReports.filter(r => {
+      const items = r.items.filter(i => !i.isConstant);
+      return items.some(i => i.usages?.includes(pid(0x70))) &&
+        items.every(i => !i.isRange && i.usages?.every(u => u === pid(0x22) || u === pid(0x70)));
+    }), 'Нет однозначного отчёта постоянного усилия');
+    const constant = report(constantInfo);
+    const free = report(unique(root.outputReports.filter(r => {
+      const items = r.items.filter(i => !i.isConstant);
+      return items.length === 1 && items[0].usages?.length === 1 &&
+        items[0].usages[0] === pid(0x22);
+    }), 'Нет однозначного отчёта освобождения эффекта'));
+    check(new Set([set.id, op.id, free.id, constant.id]).size === 4 &&
+      new Set([pool.id, create.id, load.id]).size === 3, unsupported);
+
+    const managed = field(pool, 0xa9), loadIndex = field(load, 0x22);
+    const status = selector(load, 0x8c), opType = selector(op, 0x79);
+    check(managed.size === 1 && managed.min === 0 && managed.max === 1 &&
+      status.choices.includes(pid(0x8c)) && opType.choices.includes(pid(0x79)) &&
+      opType.choices.includes(pid(0x7b)), unsupported);
+
+    const forceType = r => {
+      const f = selector(r, 0x26);
+      return [f, choice(f, 0x26)];
+    };
+    const newEffect = [forceType(create)];
+    for (const f of create.fields) {
+      if (f.u === 0x1003b) newEffect.push([f, 0]);
+      else if (f !== newEffect[0][0]) newEffect.push([f, Math.max(f.min, Math.min(f.max, 0))]);
+    }
+    const createPayload = bytes(create, newEffect);
+
+    const duration = field(set, 0x50);
+    check(duration.min === 0 && duration.max > DURATION, 'Нельзя подтвердить таймаут эффекта');
+    const gain = field(set, 0x52), dirEnabled = field(set, 0x56);
+    const config = [forceType(set), [duration, DURATION], [gain, gain.max], [dirEnabled, 1]];
+    check(gain.min === 0 && dirEnabled.size === 1, unsupported);
+    const dirs = [];
+    for (const f of set.fields) {
+      if ([pid(0x51), pid(0x53), pid(0x54), pid(0xa7)].includes(f.u)) config.push([f, 0]);
+      if ([0x10030, 0x10031, 0x10033, 0x10034, 0xa0001, 0xa0002, pid(0x57)].includes(f.u)) {
+        if (f.size === 1 && f.u !== pid(0x57)) config.push([f, 0]);
+        else dirs.push(f);
+      }
+    }
+    check(dirs.length >= 1 && dirs.length <= 2, 'Не определено направление по оси руля');
+    for (const [index, f] of dirs.entries()) {
+      check(f.min === 0 && f.max >= 255, 'Нужна полярная шкала направления');
+      // HID PID polar convention: 270° acts to the right
+      config.push([f, index === 0 ? Math.round(f.max * 0.75) : 0]);
+    }
+    // Fill any remaining optional extra fields (NOT Effect Block Index 0x22, supplied per packet!) cleanly with 0
+    const usedSet = new Set(config.map(p => p[0]));
+    for (const f of set.fields) {
+      if (f.u === pid(0x22)) continue;
+      if (!usedSet.has(f)) config.push([f, Math.max(f.min, Math.min(f.max, 0))]);
+    }
+
+    const mag = field(constant, 0x70);
+    check((mag.size === 16 || mag.size === 8) && mag.min < -100 && Math.abs(mag.max + mag.min) <= 1,
+      'Требуется знаковая шкала постоянного усилия');
+    const scale = Math.min(mag.max, -mag.min);
+    const loop = field(op, 0x7c);
+    check(loop.max >= 1, unsupported);
+    const packet = (r, block, ...values) => [r.id, bytes(r, [[field(r, 0x22), block], ...values])];
+    const commands = block => {
+      check(block >= 1 && block <= 255 && integer(block), 'Недопустимый номер эффекта');
+      return {
+        setup: packet(set, block, ...config),
+        zero: packet(constant, block, [mag, 0]),
+        force: fraction => packet(constant, block, [mag, Math.trunc(scale * fraction)]),
+        start: packet(op, block, [opType, choice(opType, 0x79)], [loop, 1]),
+        stop: packet(op, block, [opType, choice(opType, 0x7b)], [loop, 1]),
+        free: packet(free, block)
+      };
+    };
+    commands(1);
+    const label = corrected ? 'MOZA R3 · Windows · 0005' : (brandOf(device) + ' · HID PID');
+    return {
+      name: label,
+      kind: 'pid',
+      async allocate(device, live) {
+        const memory = parseFeature(pool, await timed(device.receiveFeatureReport(pool.id)));
+        check(memory(managed) === 1, 'База не управляет памятью эффектов');
+        check(live(), 'Отменено');
+        await timed(device.sendFeatureReport(create.id, createPayload));
+        const ack = parseFeature(load, await timed(device.receiveFeatureReport(load.id)));
+        check(ack(status) === choice(status, 0x8c), 'База не выделила эффект');
+        return commands(ack(loadIndex));
+      }
+    };
+  }
+
+  // Native Classic Logitech 7-byte HID FFB adapter (G25, G27, G29, G920, G923, DFGT, DFP, MOMO)
+  function logitechClassicProfile(device) {
+    if (device.vendorId !== 0x046d) return null;
+    const isKnown = LOGITECH_CLASSIC_PIDS.has(device.productId) ||
+      /G25|G27|G29|G920|G923|DFGT|Driving Force|MOMO/i.test(device.productName || '');
+    if (!isKnown) return null;
+    const outCol = (device.collections || []).find(c => c.outputReports?.length);
+    if (!outCol) return null;
+    const rep = outCol.outputReports[0];
+    const totalBits = (rep.items || []).reduce((s, i) => s + (i.reportSize || 0) * (i.reportCount || 0), 0);
+    const repLen = Math.max(7, Math.ceil(totalBits / 8));
+    const repId = integer(rep.reportId) ? rep.reportId : 0;
+    const mk = (...b) => {
+      const a = new Uint8Array(repLen);
+      for (let i = 0; i < Math.min(b.length, repLen); i++) a[i] = b[i] & 0xff;
+      return [repId, a];
+    };
+    return {
+      name: (device.productName || 'Logitech Wheel') + ' · Classic HID',
+      kind: 'logitech',
+      async allocate() {
+        return {
+          setup: mk(0xf5, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00), // disable default auto-center spring
+          zero:  mk(0x11, 0x08, 0x80, 0x80, 0x00, 0x00, 0x00), // constant force = neutral (0x80)
+          force: fraction => {
+            const lvl = Math.max(0, Math.min(255, Math.round(128 - fraction * 127)));
+            return mk(0x11, 0x08, lvl, 0x80, 0x00, 0x00, 0x00);
+          },
+          start: null, // Logitech executes slot-0 constant force immediately on send
+          stop:  mk(0xf3, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00), // stop all forces
+          free:  mk(0xf3, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00),
+        };
+      }
+    };
+  }
+
+  // Universal Gamepad Rumble fallback (Xbox/PlayStation/wheels with vibrationActuator)
+  function findRumblePad() {
+    try {
+      const pads = Array.from(navigator.getGamepads?.() || []).filter(p => p && p.connected);
+      return pads.find(p => p.vibrationActuator && typeof p.vibrationActuator.playEffect === 'function') || null;
+    } catch { return null; }
+  }
+  function makeRumbleLink(pad) {
+    return {
+      device: { opened: true, vendorId: 0, productId: 0, close: async () => {} },
+      protocol: {
+        name: (pad.id?.split('(')[0].trim() || 'Gamepad') + ' · Виброотдача',
+        kind: 'rumble',
+        async allocate() { return { setup: null, zero: null, start: null, stop: null, free: null }; }
+      },
+      pad
+    };
+  }
+
+  function resolveProfile(device) {
+    try { return pidProfile(device); } catch (pidErr) {
+      const lg = logitechClassicProfile(device);
+      if (lg) return lg;
+      throw pidErr;
+    }
+  }
+
+  function timed(promise, interval = IO_TIMEOUT) {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Таймаут связи с рулём')), interval);
+    })]).finally(() => clearTimeout(timer));
+  }
+
+  let pulses = 0, updates = 0, peak = 0, lastStop = '';
+  let link = null, active = null, choosing = false, draining = null, closing = null, connectionEpoch = 0;
+  let message = navigator.hid ? 'Отдача выключена · поддерживаются MOZA, Logitech, Simagic, Simucube, PXN, Thrustmaster, Cammus и др.' : 'WebHID недоступен (доступна виброотдача геймпада). Для рулей нужен Chrome/Edge на ПК';
+  const focused = () => !document.hidden && document.hasFocus();
+  const allowBoost = () => !!link?.device.opened && (link.protocol.kind === 'pid' || link.protocol.kind === 'logitech');
+  const status = () => ({
+    connected: !!link?.device.opened,
+    armed: !!active?.ready,
+    suspended: !!active?.suspended,
+    maxFraction: active?.ready ? active.limit : 0,
+    allowBoost: allowBoost(),
+    message,
+    profile: link?.protocol.name || null,
+    kind: link?.protocol.kind || null,
+    pulses, updates, peak, lastStop
+  });
+
+  let gesture = false;
+  window.addEventListener('click', event => {
+    if (!event.isTrusted) return;
+    const token = gesture = {};
+    setTimeout(() => { if (gesture === token) gesture = false; }, 0);
+  }, true);
+  function consent() {
+    const yes = gesture && navigator.userActivation?.isActive && focused();
+    gesture = false;
+    if (!yes) message = 'Нажмите кнопку в активной вкладке';
+    return yes;
+  }
+
+  async function connect() {
+    if (choosing || draining || closing || link || !consent()) return false;
+    choosing = true;
+    const epoch = connectionEpoch;
+    let device;
+    try {
+      // Fallback to Gamepad rumble immediately if WebHID is unavailable
+      if (!navigator.hid || !window.isSecureContext) {
+        const rp = findRumblePad();
+        if (rp) {
+          link = makeRumbleLink(rp);
+          message = link.protocol.name + ' подключён. Нажмите «Включить FFB и применить».';
+          return true;
+        }
+        message = 'WebHID недоступен. Нужен Chrome/Edge (HTTPS/localhost) или геймпад с вибрацией.';
+        return false;
+      }
+      message = 'Выберите руль (MOZA, Logitech, Simagic, Simucube, PXN, Thrustmaster и др.)';
+      const filters = [
+        ...KNOWN_VIDS.map(vendorId => ({ vendorId })),
+        { usagePage: 0x01, usage: 0x04 }, // Any Joystick / Racing Wheel
+        { usagePage: 0x01, usage: 0x05 }, // Any Gamepad
+      ];
+      const devices = await navigator.hid.requestDevice({ filters });
+      if (epoch !== connectionEpoch) return false;
+      window.wheelInfoHID = devices.map(d => ({
+        vid: '0x' + d.vendorId.toString(16),
+        pid: '0x' + d.productId.toString(16),
+        name: d.productName,
+        reports: d.collections.map(c => ({ usagePage: c.usagePage, usage: c.usage, outputReports: c.outputReports, featureReports: c.featureReports }))
+      }));
+      if (!devices.length) {
+        const rp = findRumblePad();
+        if (rp) {
+          link = makeRumbleLink(rp);
+          message = link.protocol.name + ' подключён (виброотдача).';
+          return true;
+        }
+        message = 'Выбор руля отменён';
+        return false;
+      }
+      // Prefer the HID interface that exposes PID or Logitech output reports
+      const withOut = devices.filter(d => d.collections?.some(c => c.outputReports?.length));
+      check(withOut.length >= 1, 'Выбранное устройство не имеет выходных HID-отчётов FFB');
+      let candidate = null, protocol = null, lastErr = null;
+      for (const d of withOut) {
+        try { protocol = resolveProfile(d); candidate = d; break; }
+        catch (err) { lastErr = err; }
+      }
+      if (!candidate || !protocol) throw lastErr || new Error(unsupported);
+      if (!candidate.opened) await candidate.open();
+      device = candidate;
+      check(epoch === connectionEpoch, 'Подключение отменено');
+      check(device.opened, 'Не удалось открыть устройство');
+      link = { device, protocol };
+      message = protocol.name + ' подключён. Разрешите усилие и нажмите «Включить FFB и применить».';
+      return true;
+    } catch (e) {
+      if (device?.opened) try { await device.close(); } catch {}
+      const rp = findRumblePad();
+      if (rp) {
+        link = makeRumbleLink(rp);
+        message = 'HID FFB не подошёл (' + e.message + '), включена виброотдача: ' + link.protocol.name;
+        return true;
+      }
+      message = 'FFB недоступна. ' + e.message;
+      return false;
+    } finally { choosing = false; }
+  }
+
+  const out = (a, packet) => packet ? timed(a.device.sendReport(...packet)) : Promise.resolve();
+  function silence(a) {
+    if (a.quiet) return a.quiet;
+    a.quiet = (async () => {
+      try { await a.task; } catch { a.fault = true; }
+      if (a.protocol.kind === 'rumble') {
+        try { await a.pad?.vibrationActuator?.reset?.(); } catch {}
+        a.playing = false;
+        return true;
+      }
+      if (!a.cmd || !a.device.opened) return false;
+      for (const packet of [a.cmd.zero, a.cmd.stop]) {
+        if (!packet) continue;
+        try { await out(a, packet); } catch { a.fault = true; }
+      }
+      a.playing = false;
+      return !a.fault;
+    })();
+    return a.quiet;
+  }
+  async function release(a) {
+    await silence(a);
+    if (a.protocol.kind !== 'rumble' && a.cmd?.free && a.device.opened) {
+      try { await out(a, a.cmd.free); } catch { a.fault = true; }
+    }
+  }
+  function disarm(why, fault = false) {
+    const a = active;
+    if (!a) return draining;
+    active = null;
+    clearTimeout(a.watch);
+    a.fault ||= fault;
+    message = why; lastStop = why;
+    draining = release(a).then(async () => {
+      if (a.fault && link?.device === a.device) {
+        link = null;
+        message = why + '. Проверьте подключение перед повтором';
+        try { await timed(a.device.close()); } catch {}
+      }
+    }).finally(() => { draining = null; });
+    return draining;
+  }
+  function stop() { return disarm('Отдача остановлена'); }
+  function close() {
+    if (closing) return closing;
+    connectionEpoch++;
+    const old = link;
+    link = null;
+    closing = (async () => {
+      await stop();
+      if (!old) return;
+      message = 'Устройство отключено';
+      if (old.protocol.kind !== 'rumble' && old.device.opened) {
+        try { await timed(old.device.close()); } catch { message = 'Ошибка закрытия HID'; }
+      }
+    })().finally(() => { closing = null; });
+    return closing;
+  }
+  async function arm(maxFraction = 0.10) {
+    if (!consent() || !link?.device.opened || active || draining || closing ||
+        !Number.isFinite(maxFraction) || maxFraction <= 0) return false;
+    const limit = Math.min(maxFraction, allowBoost() ? 0.18 : 0.10);
+    pulses = 0; updates = 0; peak = 0; lastStop = '';
+    const a = active = { ...link, limit, ready: false, suspended: false, last: null,
+      sent: -Infinity, busy: false, playing: false };
+    const live = () => active === a && a.device.opened && focused();
+    message = 'Проверка эффекта без усилия';
+    a.task = (async () => {
+      a.cmd = await a.protocol.allocate(a.device, live);
+      if (a.protocol.kind !== 'rumble') {
+        for (const packet of [a.cmd.setup, a.cmd.zero, a.cmd.stop]) {
+          if (!packet) continue;
+          check(live(), 'Включение отменено');
+          await out(a, packet);
+        }
+      }
+      check(live(), 'Включение отменено');
+      a.ready = true;
+      message = 'FFB разрешена (' + a.protocol.name + ')';
+    })();
+    try { await a.task; return active === a; }
+    catch (e) {
+      if (active === a) await disarm('FFB выключена. ' + e.message, true);
+      return false;
+    }
+  }
+  const fresh = a => focused() && a.device.opened &&
+    (a.last === null || performance.now() - a.last <= STALE);
+  function suspend() {
+    const a = active;
+    if (!a?.ready || !fresh(a)) return Promise.resolve(disarm('Нет активного сигнала')).then(() => false);
+    if (a.suspended) return a.suspending || Promise.resolve(true);
+    a.suspended = true;
+    clearTimeout(a.watch);
+    a.last = null;
+    a.value = 0;
+    message = 'FFB на паузе · подключение сохранено';
+    a.suspending = silence(a).then(async ok => {
+      if (active !== a) return false;
+      if (!ok || !fresh(a)) {
+        await disarm('Не удалось приостановить FFB', true);
+        return false;
+      }
+      a.suspending = null;
+      return true;
+    });
+    return a.suspending;
+  }
+  function resume() {
+    const a = active;
+    if (!a?.ready) return false;
+    if (!fresh(a)) { disarm('Пропал сигнал управления'); return false; }
+    if (!a.suspended) return true;
+    if (a.suspending || a.fault || a.busy) return false;
+    a.quiet = null;
+    a.sent = -Infinity;
+    a.suspended = false;
+    message = 'FFB разрешена (' + a.protocol.name + ')';
+    return true;
+  }
+  function send(value) {
+    const a = active;
+    if (!a?.ready) return;
+    const now = performance.now();
+    if (!Number.isFinite(value) || !fresh(a)) { disarm('Пропал сигнал управления'); return; }
+    if (a.suspended) return;
+    a.last = now;
+    clearTimeout(a.watch);
+    a.watch = setTimeout(() => { if (active === a && !a.suspended) disarm('Нет свежих данных от игры'); }, STALE);
+    a.value = Math.max(-a.limit, Math.min(a.limit, value));
+    if (a.busy || (!a.playing && a.value === 0)) return;
+    if (a.value && now - a.sent < (a.protocol.kind === 'rumble' ? 40 : 14)) return;
+    a.busy = true;
+    a.task = (async () => {
+      const current = () => active === a && !a.suspended;
+      a.sent = now;
+      if (a.protocol.kind === 'rumble') {
+        const mag = Math.min(1, Math.abs(a.value) / Math.max(0.01, a.limit));
+        if (mag > 0.02) {
+          await a.pad.vibrationActuator.playEffect('dual-rumble', {
+            duration: 90, weakMagnitude: mag * 0.85, strongMagnitude: mag * 0.45
+          });
+          updates++; pulses++; peak = Math.max(peak, Math.abs(a.value)); a.playing = true;
+        } else {
+          await a.pad.vibrationActuator.reset?.();
+          a.playing = false;
+        }
+        return;
+      }
+      if (a.value) {
+        const sample = a.value;
+        await out(a, a.cmd.force(sample));
+        updates++; peak = Math.max(peak, Math.abs(sample));
+        if (!current()) return;
+        if (!fresh(a)) { disarm('Пропал сигнал управления'); return; }
+        if (a.cmd.start && (sample === a.value || sample * a.value > 0)) {
+          if (!a.playing || performance.now() - a.started >= 45) {
+            a.started = performance.now();
+            await out(a, a.cmd.start);
+            a.playing = true; pulses++;
+          }
+        } else if (!a.cmd.start) {
+          a.playing = true;
+        } else {
+          a.value = 0;
+        }
+      }
+      if (current() && !a.value) {
+        if (a.cmd.zero) await out(a, a.cmd.zero);
+        if (current() && a.cmd.stop) await out(a, a.cmd.stop);
+        a.playing = false;
+      }
+    })();
+    a.task.then(() => { a.busy = false; }, () => {
+      if (active === a) disarm('Сбой передачи HID', true);
+    });
+  }
+  window.addEventListener('blur', () => {
+    const el = document.activeElement;
+    if (active?.suspended && focused() && el?.id === 'wheelSetupFrame' &&
+        el.closest('dialog')?.open && el.contentDocument?.hasFocus()) return;
+    stop();
+  });
+  window.addEventListener('pagehide', close);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  document.addEventListener('freeze', stop);
+  navigator.hid?.addEventListener('disconnect', event => {
+    if (event.device !== link?.device) return;
+    disarm('Руль отключён');
+    link = null;
+    message = 'Руль отключён';
+  });
+  const api = Object.freeze({ connect, arm, send, suspend, resume, stop, close, status });
+  window.universalFFB = api;
+  window.mozaFFB = api; // drop-in compatibility with wheel-beta.html
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const STORE = 'nyMod.ffb.v1';
+  const def = { power: 8, boost: false, align: 80, road: 45, invert: false };
+  let cfg = { ...def };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
+    cfg = { ...def, ...saved };
+  } catch {}
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch {} };
+  const $ = id => document.getElementById(id);
+  const ffb = () => window.universalFFB;
+  let lastForce = 0;
+
+  function syncUI() {
+    const api = ffb();
+    const st = api ? api.status() : { connected: false, armed: false, message: 'Драйвер недоступен' };
+    const homeBtn = $('nyFfbHomeBtn');
+    if (homeBtn) {
+      homeBtn.classList.toggle('connected', !!st.connected);
+      homeBtn.classList.toggle('armed', !!st.armed);
+    }
+    const statusEl = $('nyFfbStatus');
+    if (statusEl) {
+      statusEl.textContent = (st.profile ? '[' + st.profile + '] ' : '') + st.message;
+    }
+    if ($('nyFfbConnect')) $('nyFfbConnect').disabled = !!st.connected;
+    if ($('nyFfbArm')) {
+      $('nyFfbArm').disabled = !st.connected || !!st.armed;
+      $('nyFfbArm').classList.toggle('ffbPrimary', !!st.connected && !st.armed);
+    }
+    if ($('nyFfbStop')) $('nyFfbStop').disabled = !st.armed;
+    if ($('nyFfbDisconnect')) $('nyFfbDisconnect').disabled = !st.connected;
+    const pwr = $('nyFfbPower');
+    if (pwr) {
+      pwr.max = cfg.boost ? '18' : '10';
+      if (Number(pwr.value) > Number(pwr.max)) { pwr.value = pwr.max; cfg.power = Number(pwr.max); }
+      $('nyFfbPowerVal').textContent = cfg.power + '%';
+    }
+    if ($('nyFfbAlignVal')) $('nyFfbAlignVal').textContent = cfg.align + '%';
+    if ($('nyFfbRoadVal')) $('nyFfbRoadVal').textContent = cfg.road + '%';
+    const fill = $('nyFfbMeter');
+    if (fill) {
+      const cap = Math.max(0.01, st.maxFraction || cfg.power / 100);
+      const norm = Math.max(-1, Math.min(1, lastForce / cap));
+      const pct = Math.abs(norm) * 50;
+      fill.style.left = (norm >= 0 ? 50 : 50 - pct) + '%';
+      fill.style.width = pct + '%';
+    }
+  }
+
+  function applyCfgToUI() {
+    if ($('nyFfbBoost')) $('nyFfbBoost').checked = !!cfg.boost;
+    if ($('nyFfbPower')) {
+      $('nyFfbPower').max = cfg.boost ? '18' : '10';
+      $('nyFfbPower').value = String(Math.min(cfg.boost ? 18 : 10, Math.max(1, cfg.power)));
+    }
+    if ($('nyFfbAlign')) $('nyFfbAlign').value = String(cfg.align);
+    if ($('nyFfbRoad')) $('nyFfbRoad').value = String(cfg.road);
+    if ($('nyFfbInvert')) $('nyFfbInvert').checked = !!cfg.invert;
+    syncUI();
+  }
+
+  const openPanel = () => { $('nyFfbPanel')?.classList.add('open'); applyCfgToUI(); };
+  const closePanel = () => { $('nyFfbPanel')?.classList.remove('open'); };
+
+  $('nyFfbHomeBtn')?.addEventListener('click', openPanel);
+  $('nyFfbClose')?.addEventListener('click', closePanel);
+  $('nyFfbPanel')?.addEventListener('click', e => { if (e.target === $('nyFfbPanel')) closePanel(); });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('nyFfbPanel')?.classList.contains('open')) closePanel();
+  });
+
+  $('nyFfbConnect')?.addEventListener('click', async () => {
+    await ffb()?.connect();
+    syncUI();
+  });
+  $('nyFfbArm')?.addEventListener('click', async () => {
+    const maxF = Math.min(cfg.boost ? 0.18 : 0.10, Math.max(0.01, cfg.power / 100));
+    await ffb()?.arm(maxF);
+    syncUI();
+  });
+  $('nyFfbStop')?.addEventListener('click', () => { ffb()?.stop(); lastForce = 0; syncUI(); });
+  $('nyFfbDisconnect')?.addEventListener('click', async () => { await ffb()?.close(); lastForce = 0; syncUI(); });
+
+  $('nyFfbPower')?.addEventListener('input', e => {
+    cfg.power = Number(e.target.value); save();
+    const st = ffb()?.status();
+    if (st?.armed && cfg.power / 100 > st.maxFraction) { ffb()?.stop(); }
+    syncUI();
+  });
+  $('nyFfbBoost')?.addEventListener('change', e => {
+    cfg.boost = !!e.target.checked;
+    if (!cfg.boost && cfg.power > 10) cfg.power = 10;
+    save(); applyCfgToUI();
+  });
+  $('nyFfbAlign')?.addEventListener('input', e => { cfg.align = Number(e.target.value); save(); syncUI(); });
+  $('nyFfbRoad')?.addEventListener('input', e => { cfg.road = Number(e.target.value); save(); syncUI(); });
+  $('nyFfbInvert')?.addEventListener('change', e => { cfg.invert = !!e.target.checked; save(); });
+
+  // Also inject a quick "Руль / FFB" button inside Pause -> Настройки whenever rebuilt across maps
+  function injectPauseBtn() {
+    const openDecor = document.getElementById('openDecor');
+    if (openDecor && !document.getElementById('nyFfbPauseBtn')) {
+      const btn = openDecor.cloneNode(false);
+      btn.id = 'nyFfbPauseBtn';
+      btn.type = 'button';
+      btn.innerHTML = '<span>🎛 Руль и Force Feedback</span><span aria-hidden="true">›</span>';
+      btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openPanel(); });
+      openDecor.parentNode?.insertBefore(btn, openDecor.nextSibling);
+    }
+  }
+  const obs = new MutationObserver(() => injectPauseBtn());
+  obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(injectPauseBtn, 1000);
+  setInterval(() => { if ($('nyFfbPanel')?.classList.contains('open')) syncUI(); }, 180);
+
+  // Live per-frame Force Feedback mixer called from BOTH Winter & Fire engines
+  window.__nyFfbTick = (state) => {
+    const api = ffb();
+    if (!api) return;
+    const st = api.status();
+    if (!st.armed) { lastForce = 0; return; }
+    const b = document.body.classList;
+    const driving = b.contains('drive') && !b.contains('pause') && !b.contains('impact') && !b.contains('decor') && !$('nyFfbPanel')?.classList.contains('open');
+    if (!driving) {
+      lastForce = 0;
+      if (!st.suspended) api.suspend();
+      return;
+    }
+    const speed = Math.abs(state?.speed || 0);
+    if (speed < 0.8) {
+      lastForce = 0;
+      if (!st.suspended) api.suspend();
+      return;
+    }
+    if (st.suspended && !api.resume()) return;
+    const speedK = Math.min(1, speed / 22);
+    const angle = Number(state?.angle) || 0;
+    const ax = Number(state?.ax) || 0;
+    const t = Number(state?.t) || (performance.now() * 0.001);
+    const alignScale = cfg.align / 100;
+    const roadScale = cfg.road / 100;
+    // Self-aligning torque from steering angle + lateral G (snow feel: softer on heavy slip!)
+    const slip = Math.min(1, Math.abs(ax) / 9.0);
+    const grip = 1.0 - 0.35 * slip;
+    const alignTorque = Math.tanh(angle * 0.95 + ax * 0.06) * speedK * grip * alignScale;
+    // Subtle road rumble / winter washboard + snow chatter
+    const bump = (Math.sin(t * 27.3) * 0.55 + Math.sin(t * 43.7 + 1.1) * 0.3 + Math.sin(t * 11.2) * 0.15) * (0.28 + 0.72 * slip) * speedK * roadScale * 0.42;
+    const cap = Math.min(st.maxFraction || 0.10, cfg.power / 100);
+    let force = (alignTorque + bump) * cap;
+    if (cfg.invert) force = -force;
+    force = Math.max(-cap, Math.min(cap, force));
+    lastForce = force;
+    api.send(force);
+  };
+
+  window.__openFfbPanel = openPanel;
+  applyCfgToUI();
+})();
+</script>
+
+</body></html>
