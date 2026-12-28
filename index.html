@@ -103085,13 +103085,16 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
 })();
 </script><style id="nyFfbStyle">
 #nyFfbHomeBtn{
-  position:fixed;left:var(--gutter,32px);top:clamp(16px,4.2vh,46px);z-index:46;
-  display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;
+  position:static;
+  display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;
   border-radius:10px;border:1px solid rgba(255,181,116,.42);
   background:rgba(14,16,22,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   color:#ffe3c4;font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.38);transition:background .15s,border-color .15s,transform .12s;
-  pointer-events:auto!important;
+  pointer-events:auto!important;white-space:nowrap;flex:none;
+}
+body > #nyFfbHomeBtn{
+  position:fixed;left:var(--gutter,32px);top:calc(clamp(16px,4.2vh,46px) + 54px);z-index:46;
 }
 #nyFfbHomeBtn:hover{background:rgba(28,31,42,.92);border-color:rgba(255,181,116,.78);transform:translateY(-1px)}
 #nyFfbHomeBtn .ffbDot{width:8px;height:8px;border-radius:50%;background:#6d727c;flex:none;transition:background .2s,box-shadow .2s}
@@ -103945,8 +103948,15 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
   $('nyFfbRoad')?.addEventListener('input', e => { cfg.road = Number(e.target.value); save(); syncUI(); });
   $('nyFfbInvert')?.addEventListener('change', e => { cfg.invert = !!e.target.checked; save(); });
 
-  // Also inject a quick "Руль / FFB" button inside Pause -> Настройки whenever rebuilt across maps
-  function injectPauseBtn() {
+  const _homeBtnEl = $('nyFfbHomeBtn');
+  // Mount #nyFfbHomeBtn neatly INSIDE #nyTopLeftTools (right next to Молнии: Вкл, zero overlap!)
+  // Keep _homeBtnEl reference so click listener survives Winter <-> Fire scene swaps.
+  function mountButtons() {
+    const tools = document.getElementById('nyTopLeftTools');
+    if (tools && _homeBtnEl) {
+      tools.querySelectorAll('#nyFfbHomeBtn').forEach(el => { if (el !== _homeBtnEl) el.remove(); });
+      if (_homeBtnEl.parentNode !== tools) tools.appendChild(_homeBtnEl);
+    }
     const openDecor = document.getElementById('openDecor');
     if (openDecor && !document.getElementById('nyFfbPauseBtn')) {
       const btn = openDecor.cloneNode(false);
@@ -103957,9 +103967,11 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
       openDecor.parentNode?.insertBefore(btn, openDecor.nextSibling);
     }
   }
-  const obs = new MutationObserver(() => injectPauseBtn());
+  const obs = new MutationObserver(() => mountButtons());
   obs.observe(document.body, { childList: true, subtree: true });
-  setTimeout(injectPauseBtn, 1000);
+  mountButtons();
+  setTimeout(mountButtons, 400);
+  setTimeout(mountButtons, 1200);
   setInterval(() => { if ($('nyFfbPanel')?.classList.contains('open')) syncUI(); }, 180);
 
   // Live per-frame Force Feedback mixer called from BOTH Winter & Fire engines
