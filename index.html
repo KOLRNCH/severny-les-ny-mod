@@ -2575,7 +2575,7 @@ body:not(.home) #nyTopLeftTools,body.pickingTrack #nyTopLeftTools,body.driverPag
  position:fixed;right:var(--gutter,32px);top:calc(clamp(16px,4.2vh,46px) + 124px);z-index:45;
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
  padding:6px 8px;border:1px solid #fff3;border-radius:11px;
- background:linear-gradient(112deg,#121517d4,#08090bb8);backdrop-filter:blur(14px);
+ background:linear-gradient(112deg,#121517d4,#08090bb8);backdrop-filter:none;
  pointer-events:auto!important
 }
 body:not(.home) #homeCarBar,body.pickingTrack #homeCarBar,body.driverPage #homeCarBar,body.recordsOpen #homeCarBar{display:none!important}
@@ -2637,6 +2637,7 @@ body:not(.drive) #carHudTag,.handheld #carHudTag{display:none!important}
 #decorPanel .decorHead strong::before{content:"✦ ";color:#f0bd6e;font-size:.9em}
 
 </style>
+<script>window.__nyLiteGlass=()=>{try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&typeof g.liteGlass==="boolean")return g.liteGlass;}catch{}return document.documentElement.classList.contains("handheld")||!!window.__ANDROID_APP__;};</script>
 </head>
 <body>
 <dialog class="menu" id="screenHelp" aria-labelledby="screenHeading">
@@ -62420,7 +62421,7 @@ float rubberWet(float side,float radius,float contact,float cycle,vec2 span) {
 }
 `;
     function makeSlushFilm(snow) {
-      const atlas = new T.WebGLRenderTarget(2304, 512, { depthBuffer: false, stencilBuffer: false });
+      const atlas = new T.WebGLRenderTarget(window.__nyLiteGlass() ? 1152 : 2304, window.__nyLiteGlass() ? 256 : 512, { depthBuffer: false, stencilBuffer: false });
       atlas.texture.name = "Glass \u2022 fresh spray and slipstream rivulets";
       u.slushMap = { value: atlas.texture };
       u.slushOn = { value: 0 };
@@ -62561,7 +62562,7 @@ float rubberWet(float side,float radius,float contact,float cycle,vec2 span) {
       u.wipeState = { value: new T.Vector3(-1, 2.41, 1) };
       u.ashHistory = { value: 0 };
       u.sideWet = { value: new T.Vector2(0.18, 0.18) };
-      const field = new T.WebGLRenderTarget(2304, 864, { depthBuffer: false, stencilBuffer: false });
+      const field = new T.WebGLRenderTarget(window.__nyLiteGlass() ? 1152 : 2304, window.__nyLiteGlass() ? 432 : 864, { depthBuffer: false, stencilBuffer: false });
       field.texture.name = "Windscreen \u2022 height, liquid, fresh splash, trail";
       const room2 = new T.Scene(), g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1));
       const MAX = glassDropLimit + glassTrailLimit, A = new Float32Array(4 * MAX), B = new Float32Array(4 * MAX);
@@ -64709,7 +64710,8 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       // Warm cozy orange-gold bounce light illuminating the burlap sack & glossy tangerines evenly (zero hotspot!)
       const mandarinFill = new T2.PointLight(0xffbe78, 0.24, 1.65, 1.4);
       mandarinFill.position.set(0.32, 1.00, -0.20);
-      mandarinGroup.add(mandarinFill);
+      mandarinFill.intensity = 0;
+      decorRoot.add(mandarinFill);
       };
 
       // --- Shared Eye Material Helper (glossy dark eye with crisp catchlight) ---
@@ -65237,6 +65239,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         }
         if (passMode === "mandarins") ensureMandarins();
         mandarinGroup.visible = passMode === "mandarins" && mandarinBuilt;
+        if (typeof mandarinFill !== "undefined") mandarinFill.intensity = mandarinGroup.visible ? 0.24 : 0;
         if (mandarinGroup.visible && sackPivot) {
           sackPivot.rotation.z = 0.06 + Math.min(0.028, Math.max(-0.028, (st?.ax || 0) * -0.006));
           sackPivot.rotation.x = 0.08 + Math.min(0.022, Math.max(-0.022, (st?.az || 0) * -0.005));
@@ -65289,10 +65292,18 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       }
 
       applyConfig();
-      const _warmLater = (delayMs, fn) => setTimeout(() => {
-        if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 2500 });
-        else fn();
-      }, delayMs);
+      const _warmLater = (delayMs, fn) => {
+        const run = () => {
+          const b = document.body.classList;
+          if (b.contains("drive") && !b.contains("pause") && !b.contains("decor")) {
+            setTimeout(run, 3000);
+            return;
+          }
+          if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 2500 });
+          else fn();
+        };
+        setTimeout(run, delayMs);
+      };
       _warmLater(1800, ensureAltushka);
       _warmLater(2400, ensureMandarins);
       _warmLater(3100, ensureFishing);
@@ -69645,8 +69656,18 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         try {
           if (typeof renderer !== "undefined" && renderer?.shadowMap) {
             renderer.shadowMap.enabled = !g.shadowsOff;
-            if (g.shadowsOff) renderer.shadowMap.autoUpdate = false;
-            else renderer.shadowMap.autoUpdate = true;
+            if (window.__nyShadowTimer) { clearInterval(window.__nyShadowTimer); window.__nyShadowTimer = 0; }
+            if (g.shadowsOff) {
+              renderer.shadowMap.autoUpdate = false;
+            } else if (g.simpleShadows) {
+              renderer.shadowMap.autoUpdate = false;
+              renderer.shadowMap.needsUpdate = true;
+              window.__nyShadowTimer = setInterval(() => {
+                if (renderer?.shadowMap?.enabled && !document.hidden) renderer.shadowMap.needsUpdate = true;
+              }, 80);
+            } else {
+              renderer.shadowMap.autoUpdate = true;
+            }
           }
         } catch {}
         if (cvs) {
@@ -77513,6 +77534,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       if (location.hash === "#storm-edit") lookPanel.previewStorm();
       if (location.hash === "#halos") lookPanel.open(7);
       window.isReady = true;
+      try { if (typeof renderer === 'object' && typeof scene === 'object' && typeof camera === 'object') renderer.compile(scene, camera); } catch {}
       requestAnimationFrame(() => requestAnimationFrame(() => window.__NYMOD.hideLoader()));
       requestAnimationFrame(animate);
     }
@@ -90604,7 +90626,7 @@ float rubberWet(float side,float radius,float contact,float cycle,vec2 span) {
 }
 `;
     function makeSlushFilm(snow) {
-      const atlas = new T.WebGLRenderTarget(2304, 1376, { depthBuffer: false, stencilBuffer: false });
+      const atlas = new T.WebGLRenderTarget(window.__nyLiteGlass() ? 1152 : 2304, window.__nyLiteGlass() ? 688 : 1376, { depthBuffer: false, stencilBuffer: false });
       atlas.texture.name = "Glass \u2022 slush, melting beads and slipstream rivulets";
       u.slushMap = { value: atlas.texture };
       u.slushOn = { value: 0 };
@@ -90759,7 +90781,7 @@ float rubberWet(float side,float radius,float contact,float cycle,vec2 span) {
       u.bladeWater = { value: rubber.texture };
       u.wipeState = { value: new T.Vector3(-1, 2.41, 1) };
       u.sideWet = { value: new T.Vector2(0.18, 0.18) };
-      const field = new T.WebGLRenderTarget(2304, 864, { depthBuffer: false, stencilBuffer: false });
+      const field = new T.WebGLRenderTarget(window.__nyLiteGlass() ? 1152 : 2304, window.__nyLiteGlass() ? 432 : 864, { depthBuffer: false, stencilBuffer: false });
       field.texture.name = "Windscreen \u2022 height, liquid, ice, trail";
       const room2 = new T.Scene(), g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1));
       const MAX = glassDropLimit + glassTrailLimit, A = new Float32Array(4 * MAX), B = new Float32Array(4 * MAX);
@@ -92883,7 +92905,8 @@ vec4 wipeMarks(vec2 p){
       // Warm cozy orange-gold bounce light illuminating the burlap sack & glossy tangerines evenly (zero hotspot!)
       const mandarinFill = new T2.PointLight(0xffbe78, 0.24, 1.65, 1.4);
       mandarinFill.position.set(0.32, 1.00, -0.20);
-      mandarinGroup.add(mandarinFill);
+      mandarinFill.intensity = 0;
+      decorRoot.add(mandarinFill);
       };
 
       // --- Shared Eye Material Helper (glossy dark eye with crisp catchlight) ---
@@ -93411,6 +93434,7 @@ vec4 wipeMarks(vec2 p){
         }
         if (passMode === "mandarins") ensureMandarins();
         mandarinGroup.visible = passMode === "mandarins" && mandarinBuilt;
+        if (typeof mandarinFill !== "undefined") mandarinFill.intensity = mandarinGroup.visible ? 0.24 : 0;
         if (mandarinGroup.visible && sackPivot) {
           sackPivot.rotation.z = 0.06 + Math.min(0.028, Math.max(-0.028, (st?.ax || 0) * -0.006));
           sackPivot.rotation.x = 0.08 + Math.min(0.022, Math.max(-0.022, (st?.az || 0) * -0.005));
@@ -93463,10 +93487,18 @@ vec4 wipeMarks(vec2 p){
       }
 
       applyConfig();
-      const _warmLater = (delayMs, fn) => setTimeout(() => {
-        if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 2500 });
-        else fn();
-      }, delayMs);
+      const _warmLater = (delayMs, fn) => {
+        const run = () => {
+          const b = document.body.classList;
+          if (b.contains("drive") && !b.contains("pause") && !b.contains("decor")) {
+            setTimeout(run, 3000);
+            return;
+          }
+          if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 2500 });
+          else fn();
+        };
+        setTimeout(run, delayMs);
+      };
       _warmLater(1800, ensureAltushka);
       _warmLater(2400, ensureMandarins);
       _warmLater(3100, ensureFishing);
@@ -96668,8 +96700,18 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         try {
           if (typeof renderer !== "undefined" && renderer?.shadowMap) {
             renderer.shadowMap.enabled = !g.shadowsOff;
-            if (g.shadowsOff) renderer.shadowMap.autoUpdate = false;
-            else renderer.shadowMap.autoUpdate = true;
+            if (window.__nyShadowTimer) { clearInterval(window.__nyShadowTimer); window.__nyShadowTimer = 0; }
+            if (g.shadowsOff) {
+              renderer.shadowMap.autoUpdate = false;
+            } else if (g.simpleShadows) {
+              renderer.shadowMap.autoUpdate = false;
+              renderer.shadowMap.needsUpdate = true;
+              window.__nyShadowTimer = setInterval(() => {
+                if (renderer?.shadowMap?.enabled && !document.hidden) renderer.shadowMap.needsUpdate = true;
+              }, 80);
+            } else {
+              renderer.shadowMap.autoUpdate = true;
+            }
           }
         } catch {}
         if (cvs) {
@@ -103137,6 +103179,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         _wt.textContent = c.name;
       };
       window.isReady = true;
+      try { if (typeof renderer === 'object' && typeof scene === 'object' && typeof camera === 'object') renderer.compile(scene, camera); } catch {}
       requestAnimationFrame(() => requestAnimationFrame(() => window.__NYMOD.hideLoader()));
       requestAnimationFrame(animate);
     }
@@ -103149,7 +103192,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
   position:static;
   display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;
   border-radius:10px;border:1px solid rgba(255,181,116,.42);
-  background:rgba(14,16,22,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  background:rgba(14,16,22,.82);backdrop-filter:none;-webkit-backdrop-filter:none;
   color:#ffe3c4;font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.38);transition:background .15s,border-color .15s,transform .12s;
   pointer-events:auto!important;white-space:nowrap;flex:none;
@@ -104057,7 +104100,9 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
     }
   }
   const obs = new MutationObserver(() => mountButtons());
-  obs.observe(document.body, { childList: true, subtree: true });
+  obs.observe(document.body, { childList: true, subtree: false });
+  window.addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') setTimeout(() => { try { mountButtons(); } catch {} try { mountGfxRow(); } catch {} }, 40); }, { passive: true });
+  document.addEventListener('click', () => setTimeout(() => { try { mountButtons(); } catch {} try { mountGfxRow(); } catch {} }, 60), { passive: true });
   mountButtons();
   setTimeout(mountButtons, 400);
   setTimeout(mountButtons, 1200);
@@ -104175,12 +104220,13 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
   position:fixed;left:14px;top:72px;z-index:9995;display:none;
   align-items:center;gap:6px;padding:5px 10px;border-radius:8px;
   border:1px solid rgba(255,255,255,.16);background:rgba(10,12,18,.78);
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
   font:700 12.5px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
   color:#7ef0a6;letter-spacing:.01em;pointer-events:none;
   box-shadow:0 4px 14px rgba(0,0,0,.4);font-variant-numeric:tabular-nums;
 }
 #nyFpsHud.show{display:inline-flex}
+body.drive #nyFpsHud{top:104px;left:18px}
 #nyFpsHud.mid{color:#ffcb7d}
 #nyFpsHud.low{color:#ff847c}
 body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointer-events:none!important}
@@ -104210,6 +104256,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     <div class="gfxSec">Производительность (для слабых ПК и телефонов)</div>
     <label class="gfxTog"><div><b>Облегчённые шейдеры и отражения</b><small>Сильный прирост FPS на встроенных GPU и телефонах</small></div><input type="checkbox" id="nyGfxLite"></label>
     <label class="gfxTog"><div><b>Упрощённый туман</b><small>Снимает тяжёлый объёмный расчёт в лесу</small></div><input type="checkbox" id="nyGfxFog"></label>
+    <label class="gfxTog"><div><b>Экономные эффекты стекла и дождя</b><small>В 4× меньше пикселей в буферах дождя/льда (применяется после перезапуска)</small></div><input type="checkbox" id="nyGfxGlass"></label>
     <label class="gfxTog"><div><b>Упрощённые тени</b><small>Компактные мягкие тени вместо полных</small></div><input type="checkbox" id="nyGfxSimpleSh"></label>
     <label class="gfxTog"><div><b>Отключить тени полностью</b><small>Максимум FPS на очень слабых устройствах</small></div><input type="checkbox" id="nyGfxShOff"></label>
     <label class="gfxTog"><div><b>Упрощённый лес и ёлки</b><small>Меньше нагрузка на вершинный шейдер и память</small></div><input type="checkbox" id="nyGfxTrees"></label>
@@ -104256,6 +104303,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     saturate: 100,
     brightness: 100,
     showFps: false,
+    liteGlass: isMob,
   };
   let cfg = { ...DEF };
   try {
@@ -104265,22 +104313,29 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch {} };
   const $ = id => document.getElementById(id);
 
-  let fpsRaf = 0, fpsLast = 0, fpsFrames = 0, fpsWin = 0;
+  let fpsRaf = 0, fpsLast = 0, fpsFrames = 0, fpsWin = 0, fpsMax = 0, fpsMaxHold = 0, fpsHoldT = 0;
   function fpsLoop(now) {
     if (!cfg.showFps) { fpsRaf = 0; return; }
     if (fpsLast) {
       const dt = now - fpsLast;
-      if (dt > 0 && dt < 1000) { fpsWin += dt; fpsFrames++; }
-      if (fpsWin >= 350 && fpsFrames > 0) {
+      if (dt > 0 && dt < 5000) {
+        fpsWin += dt; fpsFrames++;
+        if (dt > fpsMax) fpsMax = dt;
+        if (dt > fpsMaxHold) fpsMaxHold = dt;
+        fpsHoldT += dt;
+      }
+      if (fpsWin >= 400 && fpsFrames > 0) {
         const avgMs = fpsWin / fpsFrames;
         const fps = Math.round(1000 / avgMs);
+        const pk = Math.round(fpsMaxHold);
         const el = $('nyFpsHud');
         if (el) {
-          el.textContent = `${fps} FPS · ${avgMs.toFixed(1)} ms`;
-          el.classList.toggle('mid', fps >= 30 && fps < 55);
-          el.classList.toggle('low', fps < 30);
+          el.textContent = `${fps} FPS · ${avgMs.toFixed(1)} ms · пик ${pk} ms`;
+          el.classList.toggle('mid', (fps >= 30 && fps < 55) || (pk >= 26 && pk < 38));
+          el.classList.toggle('low', fps < 30 || pk >= 38);
         }
-        fpsWin = 0; fpsFrames = 0;
+        fpsWin = 0; fpsFrames = 0; fpsMax = 0;
+        if (fpsHoldT >= 1500) { fpsMaxHold = 0; fpsHoldT = 0; }
       }
     }
     fpsLast = now;
@@ -104318,6 +104373,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     if ($('nyGfxFps')) $('nyGfxFps').checked = !!cfg.showFps;
     if ($('nyGfxLite')) $('nyGfxLite').checked = !!cfg.liteShaders;
     if ($('nyGfxFog')) $('nyGfxFog').checked = !!cfg.simpleFog;
+    if ($('nyGfxGlass')) $('nyGfxGlass').checked = !!cfg.liteGlass;
     if ($('nyGfxSimpleSh')) $('nyGfxSimpleSh').checked = !!cfg.simpleShadows;
     if ($('nyGfxShOff')) $('nyGfxShOff').checked = !!cfg.shadowsOff;
     if ($('nyGfxTrees')) $('nyGfxTrees').checked = !!cfg.simpleTrees;
@@ -104350,6 +104406,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
   bindChk('nyGfxFps', 'showFps');
   bindChk('nyGfxLite', 'liteShaders');
   bindChk('nyGfxFog', 'simpleFog');
+  bindChk('nyGfxGlass', 'liteGlass');
   bindChk('nyGfxSimpleSh', 'simpleShadows');
   bindChk('nyGfxShOff', 'shadowsOff');
   bindChk('nyGfxTrees', 'simpleTrees');
@@ -104386,7 +104443,9 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     }
   }
   const obs = new MutationObserver(() => mountGfxRow());
-  obs.observe(document.body, { childList: true, subtree: true });
+  obs.observe(document.body, { childList: true, subtree: false });
+  window.addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') setTimeout(() => { try { mountButtons(); } catch {} try { mountGfxRow(); } catch {} }, 40); }, { passive: true });
+  document.addEventListener('click', () => setTimeout(() => { try { mountButtons(); } catch {} try { mountGfxRow(); } catch {} }, 60), { passive: true });
   mountGfxRow();
   setTimeout(mountGfxRow, 500);
   setTimeout(mountGfxRow, 1500);
