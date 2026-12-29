@@ -2640,9 +2640,1019 @@ body:not(.drive) #carHudTag,.handheld #carHudTag{display:none!important}
 
 </style>
 <script>window.__nyGfxCache=(()=>{const dm=document.documentElement.classList.contains("handheld")||!!window.__ANDROID_APP__;const c={liteGlass:dm,dpr:"auto",rcas:0,grain:0};try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&typeof g==="object"){if(typeof g.liteGlass==="boolean")c.liteGlass=g.liteGlass;if(typeof g.dpr==="string")c.dpr=g.dpr;if(Number.isFinite(Number(g.rcas)))c.rcas=Math.max(0,Math.min(1,Number(g.rcas)));if(Number.isFinite(Number(g.grain)))c.grain=Math.max(0,Math.min(100,Number(g.grain)));}}catch{}return c;})();window.__nyLiteGlass=()=>!!window.__nyGfxCache.liteGlass;window.__nyEffectiveDpr=()=>{const d=window.__nyGfxCache.dpr;if(d&&d!=="auto"){const n=Number(d);if(n>=0.65&&n<=2)return n;}return Math.min(window.devicePixelRatio||1,1.5);};window.__nyRcasLevel=()=>window.__nyGfxCache.rcas||0;window.__nyGrainLevel=()=>(window.__nyGfxCache.grain||0)*0.01;</script>
-<link rel="preload" as="script" href="shared-samples.js?v=ny5">
-<link rel="preload" as="script" href="shared-core.js?v=ny5">
-<link rel="preload" as="script" href="map-fire.js?v=ny5">
+<link rel="preload" as="script" href="shared-samples.js?v=ui1">
+<link rel="preload" as="script" href="shared-core.js?v=ui1">
+<link rel="preload" as="script" href="map-fire.js?v=ui1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Oswald:wght@500;600;700&display=swap">
+<style id="nyProTheme">
+/* ============================================================================
+   −34° PRO TACTICAL RALLY UI — Sharp, Minimalist, Bold, Zero Bubble Pills
+   ============================================================================ */
+:root{
+  --ny-display:"Oswald","Bahnschrift","DIN Condensed","Arial Narrow",sans-serif;
+  --ny-ui:"IBM Plex Sans","Segoe UI","Bahnschrift",system-ui,sans-serif;
+  --ny-mono:"JetBrains Mono","Cascadia Mono",ui-monospace,Consolas,monospace;
+  --ny-bg:#06080c;
+  --ny-panel:rgba(9,12,17,.88);
+  --ny-panel-hi:rgba(16,20,28,.92);
+  --ny-line:rgba(255,255,255,.14);
+  --ny-line-hi:rgba(255,255,255,.32);
+  --ny-ink:#f4f6f9;
+  --ny-dim:#959eae;
+  --ny-amber:#ff9c42;
+  --ny-amber-ink:#0b0d12;
+  --ny-frost:#72cbff;
+  --ny-r:2px;
+}
+
+html,body{
+  font-family:var(--ny-ui)!important;
+  background:var(--ny-bg)!important;
+  color:var(--ny-ink)!important;
+}
+
+/* Remove requested useless home buttons ("Звук искр" & "Молнии") safely without breaking JS refs */
+html body #titleSound,
+html body #homeLightning{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+/* Subtle top holiday edge glow (keeps cozy vibe while respecting sharp game look) */
+html body #nyTopLights{
+  height:16px!important;
+  opacity:0!important;
+  padding:0 24px!important;
+  background:linear-gradient(180deg,rgba(255,156,66,.08),transparent)!important;
+}
+html body.home #nyTopLights{opacity:.38!important}
+html body #nyTopLights b{width:4px!important;height:5px!important;border-radius:1px!important;margin-top:3px!important}
+
+/* Ultra-clean top-center wordmark replacing bulky brown pill */
+html body .nyBadge{
+  top:14px!important;
+  padding:4px 14px!important;
+  border-radius:0!important;
+  border:0!important;
+  border-top:1px solid rgba(255,156,66,.55)!important;
+  border-bottom:1px solid rgba(255,255,255,.12)!important;
+  background:rgba(6,8,12,.58)!important;
+  font:600 10.5px/1 var(--ny-display)!important;
+  letter-spacing:.26em!important;
+  text-transform:uppercase!important;
+  color:rgba(244,246,249,.82)!important;
+  box-shadow:none!important;
+}
+
+/* ============================================================================
+   1. 3D ROTATING CHROME −34° LOADING SCREEN
+   ============================================================================ */
+html body #sceneLoader{
+  gap:28px!important;
+  background:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px) 0 0/48px 48px,
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px) 0 0/48px 48px,
+    radial-gradient(ellipse 68% 55% at 50% 44%,rgba(34,44,60,.94),rgba(5,7,11,.99) 72%)!important;
+  font-family:var(--ny-ui)!important;
+}
+.slStage{
+  position:relative;
+  width:min(380px,86vw);
+  height:146px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  perspective:950px;
+  perspective-origin:50% 48%;
+}
+.slChromeRig{
+  position:relative;
+  width:100%;
+  height:124px;
+  transform-style:preserve-3d;
+  animation:nyChromeSpin 4.4s linear infinite;
+}
+@keyframes nyChromeSpin{
+  0%  {transform:rotateX(7deg) rotateY(0deg)}
+  50% {transform:rotateX(-5deg) rotateY(180deg)}
+  100%{transform:rotateX(7deg) rotateY(360deg)}
+}
+.chSlice{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font:700 clamp(78px,14vw,118px)/1 var(--ny-display);
+  letter-spacing:.01em;
+  user-select:none;
+  pointer-events:none;
+  white-space:nowrap;
+  backface-visibility:visible;
+}
+/* Solid extruded steel/chrome side thickness */
+.chSlice.sl-mid{
+  color:#2b323d;
+  -webkit-text-stroke:1.5px rgba(150,168,190,.36);
+  text-shadow:0 0 2px rgba(0,0,0,.6);
+}
+/* Front & back mirror-polished chrome faces */
+.chSlice.sl-front,
+.chSlice.sl-back{
+  background:linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #e8eff8 18%,
+    #9aa6b8 40%,
+    #252c36 50%,
+    #7f8ea3 56%,
+    #e7eef8 76%,
+    #ffffff 90%,
+    #99a9bd 100%
+  );
+  background-size:100% 180%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 18px rgba(145,204,255,.32)) drop-shadow(0 8px 20px rgba(0,0,0,.65));
+  animation:nyChromeSheen 2.4s ease-in-out infinite alternate;
+}
+.chSlice.sl-back{
+  transform-origin:center;
+}
+@keyframes nyChromeSheen{
+  from{background-position:50% 0%}
+  to  {background-position:50% 100%}
+}
+.slReflect{
+  position:absolute;
+  bottom:-10px;
+  left:50%;
+  transform:translateX(-50%);
+  width:210px;
+  height:14px;
+  background:radial-gradient(ellipse at center,rgba(140,205,255,.36),rgba(255,156,66,.12) 45%,transparent 75%);
+  filter:blur(6px);
+  pointer-events:none;
+}
+.slMeta{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:11px;
+  width:min(320px,78vw);
+}
+html body #sceneLoaderText{
+  font:600 12.5px/1.2 var(--ny-display)!important;
+  letter-spacing:.22em!important;
+  text-transform:uppercase!important;
+  color:#d7dde6!important;
+  min-height:16px!important;
+}
+html body .slTrack{
+  width:100%!important;
+  height:2px!important;
+  border-radius:0!important;
+  background:rgba(255,255,255,.14)!important;
+}
+html body #sceneLoaderBar{
+  border-radius:0!important;
+  background:linear-gradient(90deg,var(--ny-frost),#ffffff,var(--ny-amber))!important;
+  box-shadow:0 0 12px rgba(255,156,66,.55)!important;
+}
+
+/* ============================================================================
+   2. GLOBAL SHARP GEOMETRY (Buttons, Inputs, Switches, Panels)
+   ============================================================================ */
+html body button,
+html body .menu,
+html body dialog.menu{
+  border-radius:var(--ny-r)!important;
+}
+html body button{
+  font-family:var(--ny-ui)!important;
+  letter-spacing:.02em;
+  transition:background .14s ease,border-color .14s ease,color .14s ease,transform .12s ease!important;
+}
+html body button:focus-visible,
+html body input:focus-visible,
+html body select:focus-visible{
+  outline:1px solid var(--ny-amber)!important;
+  outline-offset:2px!important;
+}
+
+/* Sharp range sliders globally */
+html body input[type=range]{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  height:3px!important;
+  border-radius:0!important;
+  background:rgba(255,255,255,.2)!important;
+  outline:none!important;
+}
+html body input[type=range]::-webkit-slider-runnable-track{
+  height:3px!important;
+  border-radius:0!important;
+  background:rgba(255,255,255,.22)!important;
+}
+html body input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  width:10px!important;
+  height:16px!important;
+  border-radius:1px!important;
+  background:var(--ny-amber)!important;
+  border:1px solid #101318!important;
+  margin-top:-6.5px!important;
+  box-shadow:0 0 0 1px rgba(255,156,66,.35)!important;
+}
+html body input[type=range]::-moz-range-track{
+  height:3px!important;
+  border-radius:0!important;
+  background:rgba(255,255,255,.22)!important;
+}
+html body input[type=range]::-moz-range-thumb{
+  width:10px!important;
+  height:16px!important;
+  border-radius:1px!important;
+  background:var(--ny-amber)!important;
+  border:1px solid #101318!important;
+}
+
+/* ============================================================================
+   3. HOME SCREEN (Minimalist, Sharp, Balanced, Zero Clutter)
+   ============================================================================ */
+/* Top-left tool bar (only crisp РУЛЬ / FFB remains!) */
+html body.home #nyTopLeftTools{
+  top:14px!important;
+  left:18px!important;
+  gap:8px!important;
+}
+html body #nyFfbHomeBtn{
+  height:38px!important;
+  padding:0 14px!important;
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  border-left:2px solid var(--ny-amber)!important;
+  background:rgba(8,10,15,.78)!important;
+  font:600 12.5px/1 var(--ny-display)!important;
+  letter-spacing:.14em!important;
+  text-transform:uppercase!important;
+  color:var(--ny-ink)!important;
+  box-shadow:none!important;
+}
+html body #nyFfbHomeBtn:hover{
+  background:rgba(255,156,66,.16)!important;
+  border-color:var(--ny-amber)!important;
+}
+html body #nyFfbHomeBtn .dot{
+  width:6px!important;
+  height:6px!important;
+  border-radius:0!important;
+}
+
+/* FPS Counter cleanly positioned below top bar */
+html body #nyFpsHud{
+  top:60px!important;
+  left:18px!important;
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  border-left:2px solid #7ef0a6!important;
+  background:rgba(6,8,12,.82)!important;
+  font:600 11.5px/1 var(--ny-mono)!important;
+  padding:5px 9px!important;
+}
+html body #nyFpsHud.mid{border-left-color:#ffcb7d!important}
+html body #nyFpsHud.low{border-left-color:#ff6e66!important}
+html body.drive #nyFpsHud{top:104px!important;left:18px!important}
+
+/* Bottom edge home bar (#options left, #movie + #authorProfile right), #full pinned top-right! */
+html body.north.home #actions{
+  position:fixed!important;
+  inset:auto 18px 16px 18px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  pointer-events:none!important;
+}
+html body.north.home #actions #full{
+  position:fixed!important;
+  top:14px!important;
+  right:18px!important;
+  bottom:auto!important;
+  left:auto!important;
+  pointer-events:auto!important;
+}
+html body.north.home #actions #options{
+  position:static!important;
+  width:40px!important;
+  height:40px!important;
+  pointer-events:auto!important;
+}
+html body.north.home #actions #movie,
+html body.north.home #actions #authorProfile{
+  position:static!important;
+  height:36px!important;
+  pointer-events:auto!important;
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  background:rgba(8,10,15,.8)!important;
+  padding:0 12px!important;
+  font:600 11.5px/1 var(--ny-display)!important;
+  letter-spacing:.1em!important;
+  text-transform:uppercase!important;
+}
+html body #actions button{
+  height:38px!important;
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  background:rgba(8,10,15,.78)!important;
+  font:600 12px/1 var(--ny-display)!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase!important;
+  backdrop-filter:none!important;
+}
+html body #actions button:hover{
+  background:rgba(255,255,255,.12)!important;
+  border-color:var(--ny-line-hi)!important;
+}
+
+html body.north #homeGearbox{
+  top:60px!important;
+  right:18px!important;
+  width:214px!important;
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  background:rgba(8,10,15,.78)!important;
+  padding:7px 10px!important;
+  backdrop-filter:none!important;
+}
+html body.north #homeGearbox strong{
+  font:600 12px/1.1 var(--ny-display)!important;
+  letter-spacing:.11em!important;
+  text-transform:uppercase!important;
+}
+html body.north #homeGearbox .gbSwitch{border-radius:1px!important}
+
+html body.north #homeCarBar{
+  top:120px!important;
+  width:214px!important;
+  right:18px!important;
+  padding:3px!important;
+  gap:2px!important;
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  background:rgba(8,10,15,.82)!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+html body.north #homeCarBar button{
+  height:28px!important;
+  padding:0 12px!important;
+  border-radius:1px!important;
+  font:700 11.5px/1 var(--ny-mono)!important;
+  letter-spacing:.08em!important;
+  color:#b6bfce!important;
+  border:0!important;
+  background:transparent!important;
+}
+html body.north #homeCarBar button[aria-pressed="true"]{
+  background:var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+  box-shadow:none!important;
+}
+
+/* Center Hero: Massive Sharp −34° & Razor Mode Titles */
+html body.north.home:not(.driverPage) #intro h1[dir]{
+  font-family:var(--ny-display)!important;
+  font-weight:700!important;
+  font-size:clamp(46px,4.8vw,86px)!important;
+  letter-spacing:.02em!important;
+  background:linear-gradient(180deg,#ffffff 0%,#dce4ee 58%,#93a1b5 100%)!important;
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  filter:drop-shadow(0 4px 18px rgba(0,0,0,.7))!important;
+}
+html body.north #intro #chooseMode button span{
+  font-family:var(--ny-display)!important;
+  font-weight:700!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase!important;
+  text-shadow:0 3px 16px rgba(0,0,0,.75)!important;
+}
+html body.north #intro #chooseMode button span:after{
+  height:2px!important;
+  border-radius:0!important;
+}
+html body.north.fireMenu.home #intro #chooseMode #chooseRally span:after{
+  background:var(--ny-frost)!important;
+  box-shadow:0 0 12px rgba(114,203,255,.55)!important;
+}
+html body.north.fireMenu.home #intro #chooseMode #chooseSprint span:after{
+  background:var(--ny-amber)!important;
+  box-shadow:0 0 12px rgba(255,156,66,.55)!important;
+}
+html body.north #intro #chooseMode small{
+  font-family:var(--ny-mono)!important;
+  font-weight:600!important;
+  letter-spacing:.12em!important;
+}
+html body.north #backTracks{
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line-hi)!important;
+  background:rgba(8,10,15,.85)!important;
+  font:600 12px/1 var(--ny-display)!important;
+  letter-spacing:.16em!important;
+  text-transform:uppercase!important;
+}
+
+/* Bottom Credits Cards — Sharp Minimalist Corner Modules */
+html body #modCreditsLeft,
+html body #devCreditsRight{
+  bottom:66px!important;
+  padding:9px 11px!important;
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  background:rgba(8,10,15,.82)!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+  width:214px!important;
+}
+html body #modCreditsLeft{
+  left:18px!important;
+  border-left:2px solid var(--ny-amber)!important;
+}
+html body #devCreditsRight{
+  right:18px!important;
+  border-right:2px solid #ff6a42!important;
+}
+html body #modCreditsLeft .credHead,
+html body #devCreditsRight .credHead{
+  font:600 10px/1 var(--ny-display)!important;
+  letter-spacing:.18em!important;
+  text-transform:uppercase!important;
+  color:var(--ny-dim)!important;
+  margin-bottom:7px!important;
+}
+html body #modCreditsLeft .credPrimary,
+html body #devCreditsRight .credPrimary{
+  border-radius:var(--ny-r)!important;
+  padding:7px 10px!important;
+  font:700 11.5px/1 var(--ny-display)!important;
+  letter-spacing:.1em!important;
+  text-transform:uppercase!important;
+  box-shadow:none!important;
+}
+html body #modCreditsLeft .credPrimary{
+  background:var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+}
+html body #devCreditsRight .credPrimary{
+  background:#e85d38!important;
+  color:#fff!important;
+}
+html body #modCreditsLeft .credLink,
+html body #devCreditsRight .credLink{
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  background:rgba(255,255,255,.04)!important;
+  font:600 10.5px/1 var(--ny-mono)!important;
+  padding:5px 6px!important;
+}
+/* Place Home menu hamburger neatly bottom-left flush, zero overlap with KOLRN card! */
+
+html body.north.home #intro #driverLinks,
+html body.north.home #driverSlot button{
+  font-family:var(--ny-display)!important;
+  letter-spacing:.1em!important;
+  text-transform:uppercase!important;
+  font-weight:600!important;
+}
+html body #pioneer-toggle,
+html body #pioneer-player{
+  border-radius:var(--ny-r)!important;
+}
+
+/* ============================================================================
+   4. PAUSE / SETTINGS HUB (Unified Sharp Tactical Control Panel)
+   ============================================================================ */
+html body #pause{
+  background:rgba(4,6,10,.72)!important;
+  backdrop-filter:blur(8px)!important;
+}
+html body #pause .menu{
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line-hi)!important;
+  border-top:2px solid var(--ny-amber)!important;
+  background:var(--ny-panel)!important;
+  box-shadow:0 28px 80px rgba(0,0,0,.78)!important;
+  padding:22px 24px 20px!important;
+  width:min(440px,94vw)!important;
+}
+html body #pause #menuTitle{
+  font:700 32px/1 var(--ny-display)!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase!important;
+  color:var(--ny-ink)!important;
+  margin:4px 0 18px!important;
+}
+html body #pause #pauseMode{
+  font:600 10.5px/1 var(--ny-mono)!important;
+  letter-spacing:.16em!important;
+  text-transform:uppercase!important;
+  color:var(--ny-amber)!important;
+}
+html body #pause #preferences button{
+  border-radius:var(--ny-r)!important;
+  border:0!important;
+  border-bottom:1px solid var(--ny-line)!important;
+  border-left:2px solid transparent!important;
+  background:transparent!important;
+  padding:11px 10px 11px 12px!important;
+  min-height:44px!important;
+  font:600 14px/1.1 var(--ny-display)!important;
+  letter-spacing:.09em!important;
+  text-transform:uppercase!important;
+  color:#e8ecf2!important;
+}
+html body #pause #preferences button:hover{
+  background:rgba(255,156,66,.08)!important;
+  border-left-color:var(--ny-amber)!important;
+  color:#fff!important;
+}
+html body #pause #preferences button small{
+  font:500 11px/1 var(--ny-mono)!important;
+  letter-spacing:.04em!important;
+  text-transform:none!important;
+  color:var(--ny-dim)!important;
+}
+html body #pause #moviePause{
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  background:rgba(255,255,255,.03)!important;
+  font:600 12.5px/1 var(--ny-display)!important;
+  letter-spacing:.1em!important;
+  text-transform:uppercase!important;
+}
+html body #pause .row button,
+html body #pause #resume,
+html body #pause #repeat{
+  border-radius:var(--ny-r)!important;
+  font:700 14px/1 var(--ny-display)!important;
+  letter-spacing:.14em!important;
+  text-transform:uppercase!important;
+  min-height:44px!important;
+}
+html body #pause #resume,
+html body #pause .primary{
+  background:var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+  border-color:var(--ny-amber)!important;
+}
+html body #pause #repeat{
+  background:rgba(255,255,255,.05)!important;
+  color:var(--ny-ink)!important;
+  border:1px solid var(--ny-line-hi)!important;
+}
+
+/* ============================================================================
+   5. GRAPHICS PANEL (#nyGfxPanel) — Sharp Switches, Crisp Headers & Pills
+   ============================================================================ */
+html body #nyGfxPanel{
+  background:rgba(4,6,10,.76)!important;
+  backdrop-filter:blur(8px)!important;
+}
+html body #nyGfxPanel .gfxCard{
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line-hi)!important;
+  border-top:2px solid var(--ny-frost)!important;
+  background:var(--ny-panel)!important;
+  box-shadow:0 28px 80px rgba(0,0,0,.8)!important;
+}
+html body #nyGfxPanel .gfxHead h3{
+  font:700 24px/1 var(--ny-display)!important;
+  letter-spacing:.14em!important;
+  text-transform:uppercase!important;
+}
+html body #nyGfxPanel .gfxSec{
+  font:700 10.5px/1 var(--ny-display)!important;
+  letter-spacing:.2em!important;
+  color:var(--ny-amber)!important;
+  border-left:2px solid var(--ny-amber)!important;
+  padding-left:8px!important;
+  margin-top:16px!important;
+}
+html body #nyGfxPanel .gfxPills button,
+html body #nyGfxNativeSlot button{
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  background:rgba(255,255,255,.035)!important;
+  font:600 12px/1 var(--ny-mono)!important;
+  letter-spacing:.04em!important;
+}
+html body #nyGfxPanel .gfxPills button[aria-pressed="true"],
+html body #nyGfxNativeSlot button[aria-pressed="true"]{
+  background:var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+  border-color:var(--ny-amber)!important;
+}
+/* Tactical square toggle switches */
+html body #nyGfxPanel .gfxTog input[type="checkbox"]{
+  border-radius:1px!important;
+  border:1px solid var(--ny-line-hi)!important;
+  background:rgba(255,255,255,.08)!important;
+}
+html body #nyGfxPanel .gfxTog input[type="checkbox"]::before{
+  border-radius:0!important;
+  background:#cfd6e2!important;
+}
+html body #nyGfxPanel .gfxTog input[type="checkbox"]:checked{
+  background:var(--ny-amber)!important;
+  border-color:var(--ny-amber)!important;
+}
+html body #nyGfxPanel .gfxTog input[type="checkbox"]:checked::before{
+  background:#0a0c10!important;
+}
+html body #nyGfxPanel .gfxFoot button{
+  border-radius:var(--ny-r)!important;
+  font:700 13px/1 var(--ny-display)!important;
+  letter-spacing:.14em!important;
+  text-transform:uppercase!important;
+}
+html body #nyGfxPanel .gfxFoot .gfxDone{
+  background:var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+  border-color:var(--ny-amber)!important;
+}
+
+/* ============================================================================
+   6. WHEEL / FFB PANEL (#nyFfbPanel) & DECOR PANEL (#decorPanel) & HUD
+   ============================================================================ */
+html body #nyFfbPanel .ffbCard{
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line-hi)!important;
+  border-top:2px solid var(--ny-amber)!important;
+  background:var(--ny-panel)!important;
+}
+html body #nyFfbPanel h3{
+  font:700 22px/1 var(--ny-display)!important;
+  letter-spacing:.14em!important;
+  text-transform:uppercase!important;
+}
+html body #nyFfbPanel button{
+  border-radius:var(--ny-r)!important;
+  font:600 12px/1 var(--ny-display)!important;
+  letter-spacing:.1em!important;
+  text-transform:uppercase!important;
+}
+
+html body #decorPanel{
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line-hi)!important;
+  border-top:2px solid var(--ny-amber)!important;
+  background:var(--ny-panel)!important;
+  backdrop-filter:blur(8px)!important;
+}
+html body #decorPanel #decorTitle{
+  font:700 22px/1 var(--ny-display)!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase!important;
+}
+html body #decorPanel .decorViews,
+html body #decorPanel .decorTabs{
+  border-radius:var(--ny-r)!important;
+  border:1px solid var(--ny-line)!important;
+  background:rgba(255,255,255,.03)!important;
+}
+html body #decorPanel button{
+  border-radius:var(--ny-r)!important;
+  font-family:var(--ny-display)!important;
+  font-weight:600!important;
+  letter-spacing:.07em!important;
+  text-transform:uppercase!important;
+}
+html body #decorPanel .decorPills button[aria-pressed="true"],
+html body #decorPanel .decorTabs button[aria-pressed="true"],
+html body #decorPanel .decorViews button[aria-pressed="true"]{
+  background:var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+  border-color:var(--ny-amber)!important;
+}
+html body #decorPanel .decorLabel span{
+  font:600 11px/1 var(--ny-display)!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase!important;
+  color:#cfd6e2!important;
+}
+html body #decorPanel #decorClose{
+  background:var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+  border-color:var(--ny-amber)!important;
+}
+
+/* Crisp Driving HUD telemetry typography */
+html body.drive #hud #meters,
+html body.drive #hud #speed,
+html body.drive #hud #gear,
+html body.drive #hud #elapsed,
+html body.drive #hud #noteDistance{
+  font-family:var(--ny-mono)!important;
+  font-variant-numeric:tabular-nums!important;
+}
+html body.drive #carHudTag{
+  font:700 10.5px/1 var(--ny-mono)!important;
+  letter-spacing:.16em!important;
+  text-transform:uppercase!important;
+  color:var(--ny-amber)!important;
+}
+
+html body #pause #pauseTop button,
+html body #pause #closePause,
+html body #pause #gearboxMode,
+html body #pause #hidehud,
+html body #pause #full,
+html body #pause #moviePause,
+html body #pause #language{
+  border-radius:var(--ny-r)!important;
+}
+html body #pause .menu button.primary{
+  background:var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+  border-color:var(--ny-amber)!important;
+}
+html body #pause .menu #menuTitle,
+html body #pause .menu h2{
+  font:700 30px/1 var(--ny-display)!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase!important;
+}
+html body #pause #gearboxRow .gbSwitch,
+html body #pause #hidehud::before{
+  border-radius:1px!important;
+}
+html body #pause .menu .row button{
+  border-radius:var(--ny-r)!important;
+  font:700 13.5px/1 var(--ny-display)!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase!important;
+}
+html body #pause #preferences svg{width:17px!important;height:17px!important;flex:none!important}
+html body #decorPanel .decorNote,
+html body #nyGfxPanel .gfxNote{
+  border-radius:var(--ny-r)!important;
+  border-left:2px solid var(--ny-line-hi)!important;
+  padding-left:8px!important;
+}
+/* Also ensure inline styles on #pauseMenu rows & #nyGfxPanel match sharp corners */
+html body #nyGfxPanel input[type="range"]{
+  height:3px!important;
+  border-radius:0!important;
+}
+html body #nyGfxPanel .gfxHead button,
+html body #nyFfbPanel .ffbHead button{
+  border-radius:var(--ny-r)!important;
+}
+html body #nyGfxNativeSlot{
+  border-bottom:1px solid var(--ny-line)!important;
+  padding-bottom:12px!important;
+  margin-bottom:12px!important;
+}
+html body #nyGfxNativeSlot label,
+html body #nyGfxNativeSlot span{
+  font-family:var(--ny-ui)!important;
+}
+
+/* === Micro-polish pass === */
+/* 1. Home top-right: generous spacing between #homeGearbox and #homeCarBar */
+html body.north #homeGearbox{
+  top:60px!important;
+  right:18px!important;
+  width:236px!important;
+  min-width:236px!important;
+  padding:8px 11px!important;
+}
+html body.north #homeCarBar{
+  top:138px!important;
+  right:18px!important;
+  width:236px!important;
+}
+/* 2. Center −34° hero spacing */
+html body.north.home:not(.driverPage) #intro h1[dir]{
+  letter-spacing:.05em!important;
+  padding:0 10px!important;
+}
+/* 3. Decor tabs: active tab crisp solid amber + legible inactive tabs! */
+html body #decorPanel .decorViews button,
+html body #decorPanel .decorTabs button{
+  color:#c7cfdd!important;
+  background:transparent!important;
+  border:1px solid transparent!important;
+}
+html body #decorPanel .decorViews button[aria-pressed="true"],
+html body #decorPanel .decorTabs button[aria-pressed="true"]{
+  background:var(--ny-amber)!important;
+  color:#0a0c10!important;
+  border-color:var(--ny-amber)!important;
+}
+/* 4. Square tactical switch knobs everywhere (both ::before and ::after) */
+html body #nyGfxPanel .gfxTog input[type="checkbox"]{
+  border-radius:1px!important;
+}
+html body #nyGfxPanel .gfxTog input[type="checkbox"]::after,
+html body #nyGfxPanel .gfxTog input[type="checkbox"]::before{
+  border-radius:0!important;
+}
+html body #pause #gearboxMode,
+html body #pause #gearboxMode::after,
+html body #pause #gearboxMode::before,
+html body #pause #hidehud::after,
+html body #pause #hidehud::before{
+  border-radius:1px!important;
+}
+/* 5. Slight spacing polish on Pause menu #hidehud switch label */
+html body #pause #hidehud{
+  padding-right:10px!important;
+}
+/* 6. Crisp flat thin Chrome look on home −34° */
+html body.north.home:not(.driverPage) #intro h1[dir]{
+  background:linear-gradient(180deg,#ffffff 0%,#dfe7f2 48%,#8fa0b5 100%)!important;
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+}
+
+/* === User Feedback Pass (strictly local preview) === */
+/* 1. Kill ALL weird glows/shadows on Pause & Settings buttons + fix "В окне" right padding */
+html body #pause button,
+html body #pause .menu,
+html body #pause #resume,
+html body #pause .primary,
+html body #pause #repeat,
+html body #pause #hidehud,
+html body #pause #full,
+html body #pause #moviePause,
+html body #pause #preferences button,
+html body #pause #fireGear,
+html body #pause #lightningToggle{
+  box-shadow:none!important;
+  text-shadow:none!important;
+}
+html body #pause #resume,
+html body #pause .primary{
+  background:var(--ny-amber)!important;
+  background-image:none!important;
+  border:1px solid var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+}
+html body #pause #hidehud,
+html body #pause #full{
+  padding:8px 14px!important;
+  min-width:fit-content!important;
+  white-space:nowrap!important;
+}
+
+/* 2. Home screen top layout:
+      LEFT: РУЛЬ / FFB (top:14px) + РУЧНАЯ КОРОБКА (top:60px) + FPS HUD (top:126px)
+      CENTER: −34° // MOD BY K0LRN (top:12px) + E34 | 2107 | W124 (top:40px)
+      RIGHT: НА ВЕСЬ ЭКРАН / В ОКНО (top:14px) */
+html body.north #nyTopLeftTools{
+  top:14px!important;
+  left:18px!important;
+}
+html body.north #homeGearbox{
+  top:60px!important;
+  left:18px!important;
+  right:auto!important;
+  width:244px!important;
+  min-width:244px!important;
+  padding:8px 11px!important;
+}
+html body.home #nyFpsHud{
+  top:126px!important;
+  left:18px!important;
+}
+html body.north #homeCarBar{
+  top:42px!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  width:240px!important;
+}
+
+/* 3. Remove duplicate thin outlined −34° pseudo-element inside hero h1[dir] */
+html body.north.home #intro h1[dir]::before,
+html body.north.home #intro h1[dir]::after{
+  display:none!important;
+  content:none!important;
+}
+
+/* 4. Generous visual separation above СБРОСИТЬ / ГОТОВО in Салон и декор */
+html body #decorPanel > .row{
+  margin-top:16px!important;
+  padding-top:14px!important;
+  border-top:1px solid rgba(255,255,255,.14)!important;
+  gap:10px!important;
+}
+html body #decorPanel #closeDecor{
+  background:var(--ny-amber)!important;
+  color:var(--ny-amber-ink)!important;
+  border-color:var(--ny-amber)!important;
+  box-shadow:none!important;
+}
+html body #decorPanel #resetDecor{
+  box-shadow:none!important;
+}
+
+/* 5. Remove ugly geometric spiderweb crack SVG during jumpscare! */
+html body #wraithCrack{
+  display:none!important;
+  opacity:0!important;
+  visibility:hidden!important;
+}
+
+/* Move #winterTools / #homeShift cleanly to LEFT below #nyFfbHomeBtn + hide Pioneer during Pause */
+html body.north #winterTools,html body.north #homeShift{position:fixed!important;top:60px!important;left:18px!important;right:auto!important;bottom:auto!important;transform:none!important;z-index:44!important}
+html body.north #homeShift{border-radius:var(--ny-r)!important;border:1px solid var(--ny-line)!important;background:rgba(8,10,15,.82)!important;box-shadow:none!important;backdrop-filter:none!important;font-family:var(--ny-ui)!important}
+html body.north #homeShift:hover{border-color:var(--ny-amber)!important;background:rgba(255,156,66,.12)!important}
+html body.north #homeShift i,html body.north #homeShift .switch{border-radius:1px!important}
+html body.home #nyFpsHud{top:126px!important;left:18px!important}
+html body.pause #pioneer-toggle,html body.pause #pioneer-player{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+
+/* === Subtle modern corner rounding pass (clean 6–12px, NOT boxy & NOT bubbly!) === */
+:root{
+  --ny-r:8px!important;
+  --ny-r-panel:12px!important;
+  --ny-r-sm:6px!important;
+}
+html body #pause .menu,
+html body #nyGfxPanel .gfxCard,
+html body #nyFfbPanel .ffbCard,
+html body #decorPanel,
+html body #audioPanel .menu,
+html body dialog.menu{
+  border-radius:var(--ny-r-panel)!important;
+}
+html body #modCreditsLeft,
+html body #devCreditsRight{
+  border-radius:10px!important;
+}
+html body.north #homeCarBar,
+html body.north #homeShift,
+html body.north #winterTools,
+html body #nyFfbHomeBtn,
+html body #nyFpsHud,
+html body .nyBadge{
+  border-radius:var(--ny-r)!important;
+}
+html body.north #homeCarBar button,
+html body #modCreditsLeft .credLink,
+html body #devCreditsRight .credLink,
+html body #modCreditsLeft .credPrimary,
+html body #devCreditsRight .credPrimary,
+html body #decorPanel .decorViews,
+html body #decorPanel .decorTabs,
+html body #decorPanel button,
+html body #nyGfxPanel .gfxPills button,
+html body #nyGfxNativeSlot button{
+  border-radius:var(--ny-r-sm)!important;
+}
+html body #nyGfxPanel .gfxTog input[type="checkbox"],
+html body #pause #gearboxMode,
+html body #pause #hidehud::before,
+html body #pause #hidehud::after,
+html body.north #homeShift i,
+html body.north #homeShift .switch{
+  border-radius:5px!important;
+}
+html body #nyGfxPanel .gfxTog input[type="checkbox"]::before,
+html body #nyGfxPanel .gfxTog input[type="checkbox"]::after{
+  border-radius:3px!important;
+}
+html body input[type=range],
+html body input[type=range]::-webkit-slider-runnable-track,
+html body input[type=range]::-moz-range-track{
+  border-radius:3px!important;
+}
+html body input[type=range]::-webkit-slider-thumb,
+html body input[type=range]::-moz-range-thumb{
+  border-radius:4px!important;
+}
+html body .slTrack,
+html body #sceneLoaderBar{
+  border-radius:2px!important;
+}
+html body #nyFfbHomeBtn .dot{
+  border-radius:2px!important;
+}
+html body #pause #preferences button{
+  border-radius:var(--ny-r-sm)!important;
+}
+</style>
 </head>
 <body>
 <dialog class="menu" id="screenHelp" aria-labelledby="screenHeading">
@@ -2653,12 +3663,30 @@ body:not(.drive) #carHudTag,.handheld #carHudTag{display:none!important}
  <form method="dialog"><button class="primary">Понятно</button></form>
 </dialog>
 <div id="sceneLoader" hidden aria-live="polite">
- <strong>−34°</strong>
- <div id="sceneLoaderText">Загрузка трассы…</div>
- <div class="slTrack"><div id="sceneLoaderBar"></div></div>
+ <div class="slStage">
+  <div class="slChromeRig" aria-hidden="true">
+   <span class="chSlice sl-back" style="transform:translateZ(-10px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-mid" style="transform:translateZ(-8px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-mid" style="transform:translateZ(-6px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-mid" style="transform:translateZ(-4px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-mid" style="transform:translateZ(-2px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-mid" style="transform:translateZ(0px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-mid" style="transform:translateZ(2px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-mid" style="transform:translateZ(4px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-mid" style="transform:translateZ(6px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-mid" style="transform:translateZ(8px)" aria-hidden="true">−34°</span>
+  <span class="chSlice sl-front" style="transform:translateZ(10px)" aria-hidden="true">−34°</span>
+  </div>
+  <div class="slReflect" aria-hidden="true"></div>
+ </div>
+ <div class="slMeta">
+  <div id="sceneLoaderText">ЗАГРУЗКА ТРАССЫ</div>
+  <div class="slTrack"><div id="sceneLoaderBar"></div></div>
+ </div>
+</div>
 </div>
 <div id="nyTopLights" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
-<div class="nyBadge" aria-hidden="true">С Новым годом · Мод от k0lrn</div>
+<div class="nyBadge" aria-hidden="true">−34° &nbsp;//&nbsp; MOD BY K0LRN</div>
 <div id="modCreditsLeft" aria-label="Ссылки автора мода">
  <div class="credHead">✦ Автор мода · k0lrn</div>
  <a class="credPrimary" href="https://www.donationalerts.com/r/k0lrn" target="_blank" rel="noopener noreferrer">
@@ -3918,9 +4946,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
  -->
-<script src="shared-samples.js?v=ny5"></script>
-<script src="shared-core.js?v=ny5"></script>
-<script src="map-fire.js?v=ny5"></script>
+<script src="shared-samples.js?v=ui1"></script>
+<script src="shared-core.js?v=ui1"></script>
+<script src="map-fire.js?v=ui1"></script>
 <script>window.__NY_BOOT?.();</script><style id="nyFfbStyle">
 #nyFfbHomeBtn{
   position:static;
