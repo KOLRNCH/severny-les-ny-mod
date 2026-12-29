@@ -20118,13 +20118,14 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       const material = new T2.ShaderMaterial({
         depthTest: false,
         depthWrite: false,
-        uniforms: { lookOptics: u2.lookOptics, capture: { value: target.texture }, fringe: u2.fringe, softEdge: u2.softEdge, tick: u2.tick, sensorCrop: u2.sensorCrop },
+        uniforms: { lookOptics: u2.lookOptics, capture: { value: target.texture }, fringe: u2.fringe, softEdge: u2.softEdge, tick: u2.tick, sensorCrop: u2.sensorCrop, rcas: { value: 0 }, rcasPx: { value: new T2.Vector2(1 / Math.max(1, w2), 1 / Math.max(1, h2)) } },
         vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
         fragmentShader: `
   uniform sampler2D capture;
   uniform vec4 lookOptics;
   uniform vec2 sensorCrop;
-  uniform float fringe,softEdge,tick;
+  uniform float fringe,softEdge,tick,rcas;
+  uniform vec2 rcasPx;
   varying vec2 v;
   float noise(vec2 a){vec3 p=fract(a.xyx*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
   vec3 splitSample(vec2 uv,vec2 offset){
@@ -20153,6 +20154,24 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
           rgb+=splitSample(v+b,shift)*.0975;
         }
       }
+    }
+    if(rcas>0.01){
+      vec3 cN=max(vec3(0.),texture2D(capture,v+vec2(0.,rcasPx.y)).rgb);
+      vec3 cS=max(vec3(0.),texture2D(capture,v-vec2(0.,rcasPx.y)).rgb);
+      vec3 cE=max(vec3(0.),texture2D(capture,v+vec2(rcasPx.x,0.)).rgb);
+      vec3 cW=max(vec3(0.),texture2D(capture,v-vec2(rcasPx.x,0.)).rgb);
+      vec3 cC=max(vec3(0.),rgb);
+      vec3 pN=sqrt(cN),pS=sqrt(cS),pE=sqrt(cE),pW=sqrt(cW),pC=sqrt(cC);
+      vec3 mnP=min(min(min(pN,pS),min(pE,pW)),pC);
+      vec3 mxP=max(max(max(pN,pS),max(pE,pW)),pC);
+      float mnL=dot(mnP,vec3(0.2126,0.7152,0.0722));
+      float mxL=dot(mxP,vec3(0.2126,0.7152,0.0722));
+      float hitMin=mnL/max(1e-4,4.0*mxL);
+      float hitMax=(1.0-min(1.0,mxL))/max(1e-4,4.0*mnL-4.0);
+      float lobe=clamp(max(-hitMin,hitMax),-0.1875,0.0)*rcas;
+      float rcp=1.0/(4.0*lobe+1.0);
+      vec3 sharpP=clamp((lobe*(pN+pS+pE+pW)+pC)*rcp,mnP,mxP);
+      rgb=sharpP*sharpP;
     }
     gl_FragColor=vec4(rgb,1.);
     #include <colorspace_fragment>
@@ -20187,7 +20206,10 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         }
       }
       return (fx2, width, height, crop) => {
-        const direct = Math.max(u2.fringe.value, u2.softEdge.value) < 1e-3;
+        const rcasLvl = window.__nyRcasLevel ? window.__nyRcasLevel() : 0;
+        material.uniforms.rcas.value = rcasLvl;
+        material.uniforms.rcasPx.value.set(1 / Math.max(1, width), 1 / Math.max(1, height));
+        const direct = Math.max(u2.fringe.value, u2.softEdge.value, rcasLvl) < 1e-3;
         u2.directFinish.value = direct ? 1 : 0;
         if (direct) {
           present(fx2, width, height, crop);
@@ -20700,7 +20722,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       const cssWidth = Math.max(1, window.innerWidth), cssHeight = Math.max(1, window.innerHeight);
       const scale = Math.min(100, Math.max(50, Number(percent) || 50)) / 100;
       const longest = Math.max(cssWidth, cssHeight);
-      const pixels = Math.max(1, Math.floor(Math.min(1920, longest * (window.devicePixelRatio || 1)) * scale));
+      const pixels = Math.max(1, Math.floor(Math.min(1920, longest * (window.__nyEffectiveDpr ? window.__nyEffectiveDpr() : (window.devicePixelRatio || 1))) * scale));
       return {
         width: Math.max(1, Math.round(pixels * cssWidth / longest)),
         height: Math.max(1, Math.round(pixels * cssHeight / longest))
@@ -20730,6 +20752,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         try {
           const dprVal = g.dpr === "auto" ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.max(0.65, Math.min(2.0, Number(g.dpr) || 1));
           renderer.setPixelRatio(dprVal);
+          if (window.__nySyncDesktopSize) window.__nySyncDesktopSize();
         } catch {}
         if (typeof detail === "object" && detail) {
           detail.fog = !!g.simpleFog;
@@ -27861,6 +27884,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       click("freeDrive", continueDrive);
       click("assist", toggleAssist);
       click("hidehud", selectHUD);
+      window.__nySyncDesktopSize = () => desktopSize(true);
       click("wipe", driverWipe);
       click("chooseRally", () => startRoute(true));
       click("chooseSprint", () => startRoute(false));
@@ -28000,7 +28024,6 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         bindPills("decorGarlandDrape", "drape");
         bindPills("decorPolePalette", "poleGarland");
         bindPills("decorPoleMode", "poleMode");
-        bindPills("decorTod", "tod");
         bindPills("decorPoleScope", "poleScope");
         bindPills("decorWheelWrap", "wheelWrap");
         bindPills("decorMittens", "mittens");
@@ -28186,7 +28209,6 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           markPills("decorGarlandDrape", c.drape);
           markPills("decorPolePalette", c.poleGarland);
           markPills("decorPoleMode", c.poleMode);
-          markPills("decorTod", c.tod || "night");
           markPills("decorPoleScope", c.poleScope);
           markPills("decorWheelWrap", c.wheelWrap);
           markPills("decorMittens", c.mittens);

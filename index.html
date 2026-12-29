@@ -2637,10 +2637,10 @@ body:not(.drive) #carHudTag,.handheld #carHudTag{display:none!important}
 #decorPanel .decorHead strong::before{content:"✦ ";color:#f0bd6e;font-size:.9em}
 
 </style>
-<script>window.__nyLiteGlass=()=>{try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&typeof g.liteGlass==="boolean")return g.liteGlass;}catch{}return document.documentElement.classList.contains("handheld")||!!window.__ANDROID_APP__;};</script>
-<link rel="preload" as="script" href="shared-samples.js?v=ny2">
-<link rel="preload" as="script" href="shared-core.js?v=ny2">
-<link rel="preload" as="script" href="map-fire.js?v=ny2">
+<script>window.__nyLiteGlass=()=>{try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&typeof g.liteGlass==="boolean")return g.liteGlass;}catch{}return document.documentElement.classList.contains("handheld")||!!window.__ANDROID_APP__;};window.__nyEffectiveDpr=()=>{const raw=window.devicePixelRatio||1;try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&g.dpr&&g.dpr!=="auto"){const n=Number(g.dpr);if(n>=0.65&&n<=2)return n;}}catch{}return Math.min(raw,1.5);};window.__nyRcasLevel=()=>{try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");const r=Number(g?.rcas);if(Number.isFinite(r)&&r>=0)return Math.min(1,r);}catch{}return 0;};</script>
+<link rel="preload" as="script" href="shared-samples.js?v=ny3">
+<link rel="preload" as="script" href="shared-core.js?v=ny3">
+<link rel="preload" as="script" href="map-fire.js?v=ny3">
 </head>
 <body>
 <dialog class="menu" id="screenHelp" aria-labelledby="screenHeading">
@@ -3624,14 +3624,6 @@ const phoneText={
    <input id="decorPoleBright" type="range" min="30" max="160" step="5" value="115">
   </div>
   <span class="decorHint">Спиральные гирлянды наматываются на все фонарные и дорожные столбы (в ралли и спринте) и падают вместе со столбом при ударе.</span>
-  <div class="decorGroup" style="margin-top:8px">
-   <div class="decorLabel"><span>Время суток</span></div>
-   <div class="decorPills" id="decorTod">
-    <button data-val="night">Ночь</button>
-    <button data-val="dawn">Рассвет</button>
-    <button data-val="sunset">Закат</button>
-   </div>
-  </div>
   <div class="decorGroup" style="margin-top:4px;margin-bottom:8px">
    <div class="decorLabel"><span>Автомобиль</span></div>
    <div class="decorPills" id="decorCarSelect">
@@ -3924,9 +3916,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
  -->
-<script src="shared-samples.js?v=ny2"></script>
-<script src="shared-core.js?v=ny2"></script>
-<script src="map-fire.js?v=ny2"></script>
+<script src="shared-samples.js?v=ny3"></script>
+<script src="shared-core.js?v=ny3"></script>
+<script src="map-fire.js?v=ny3"></script>
 <script>window.__NY_BOOT?.();</script><style id="nyFfbStyle">
 #nyFfbHomeBtn{
   position:static;
@@ -4989,6 +4981,16 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
         <button type="button" data-dpr="auto">Авто</button>
       </div>
     </div>
+    <div class="gfxRow">
+      <label>Резкость (RCAS / FSR) <span id="nyGfxRcasVal">Выкл.</span></label>
+      <div class="gfxPills" id="nyGfxRcas">
+        <button type="button" data-rcas="0">Выкл.</button>
+        <button type="button" data-rcas="0.55">Средняя</button>
+        <button type="button" data-rcas="0.85">Сильная</button>
+        <button type="button" data-rcas="1">Макс.</button>
+      </div>
+      <small style="display:block;color:#8f96a6;font-size:11px;margin-top:4px">Убирает мыло на масштабе рендера 50–85% без просадки CPU</small>
+    </div>
 
     <div class="gfxSec">Отображение</div>
     <label class="gfxTog"><div><b>Счётчик FPS</b><small>Показывает кадры/с и время кадра в углу экрана</small></div><input type="checkbox" id="nyGfxFps"></label>
@@ -5044,6 +5046,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     brightness: 100,
     showFps: false,
     liteGlass: isMob,
+    rcas: 0,
   };
   let cfg = { ...DEF };
   try {
@@ -5110,6 +5113,10 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     }
     if ($('nyGfxDprVal')) $('nyGfxDprVal').textContent = cfg.dpr === 'auto' ? 'Авто' : cfg.dpr + 'x';
     document.querySelectorAll('#nyGfxDpr button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dpr === String(cfg.dpr))));
+    const rcasLabels = { '0': 'Выкл.', '0.55': 'Средняя', '0.85': 'Сильная', '1': 'Макс.' };
+    const rcasStr = String(cfg.rcas ?? 0);
+    if ($('nyGfxRcasVal')) $('nyGfxRcasVal').textContent = rcasLabels[rcasStr] || (Math.round(Number(rcasStr) * 100) + '%');
+    document.querySelectorAll('#nyGfxRcas button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.rcas) === Number(rcasStr))));
     if ($('nyGfxFps')) $('nyGfxFps').checked = !!cfg.showFps;
     if ($('nyGfxLite')) $('nyGfxLite').checked = !!cfg.liteShaders;
     if ($('nyGfxFog')) $('nyGfxFog').checked = !!cfg.simpleFog;
@@ -5155,6 +5162,9 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
 
   document.querySelectorAll('#nyGfxDpr button').forEach(b => {
     b.addEventListener('click', () => { cfg.dpr = b.dataset.dpr; save(); apply(); syncUI(); });
+  });
+  document.querySelectorAll('#nyGfxRcas button').forEach(b => {
+    b.addEventListener('click', () => { cfg.rcas = Number(b.dataset.rcas) || 0; save(); apply(); syncUI(); });
   });
 
   $('nyGfxReset')?.addEventListener('click', () => {
