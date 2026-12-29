@@ -80995,7 +80995,7 @@ html:lang(ar) :is(#wheelNews,#wheelNotice) .wcArrow{transform:scaleX(-1)}
     if (cold) document.head.append(winterStyle);
     else winterStyle.remove();
     document.body.className = "";
-    for (const el of Array.from(document.body.children)) if (el.localName !== "script" && el.id !== "pioneer-player" && el.id !== "sceneLoader" && el.id !== "nyFfbPanel" && el.id !== "nyFfbHomeBtn" && el.id !== "nyFfbStyle" && el.id !== "nyGfxPanel" && el.id !== "nyGfxStyle") el.remove();
+    for (const el of Array.from(document.body.children)) if (el.localName !== "script" && el.id !== "pioneer-player" && el.id !== "sceneLoader" && el.id !== "nyFfbPanel" && el.id !== "nyFfbHomeBtn" && el.id !== "nyFfbStyle" && el.id !== "nyGfxPanel" && el.id !== "nyGfxStyle" && el.id !== "nyFpsHud") el.remove();
     document.body.prepend(...(cold ? winterDOM : initialDOM).map((el) => el.cloneNode(true)));
     if (cold) {
       try {
@@ -103244,7 +103244,7 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
     </div>
     <label class="ffbChk"><input type="checkbox" id="nyFfbInvert"> Инвертировать направление отдачи</label>
     <div class="ffbMeter"><div class="ffbMeterFill" id="nyFfbMeter"></div></div>
-    <div class="ffbNote" id="nyFfbMeta">Оси, педали, сцепление и кнопки настраиваются в меню <b>Настройки → Управление</b>. Здесь — силовая отдача (MOZA R3–R21, Simagic, Simucube, PXN, Cammus, OpenFFBoard, FFBeast, Logitech G25–G923/DFGT, Thrustmaster PID и виброотдача геймпадов).</div>
+    <div class="ffbNote" id="nyFfbMeta">Оси, педали (в т.ч. отдельные USB-педали PXN V10 Ultra), сцепление и кнопки настраиваются в меню <b>Настройки → Управление</b>. Здесь — силовая отдача (MOZA R3–R21, PXN V10 Ultra / V10 Pro / V12 / V10, Simagic, Simucube, Cammus, OpenFFBoard, FFBeast, Logitech G25–G923/DFGT, Thrustmaster PID и виброотдача геймпадов).</div>
     <div class="ffbFoot">
       <a class="ffbLink" href="./wheel-ffb.html">Расширенная калибровка руля и физики (wheel-ffb.html) →</a>
       <div class="ffbNote">Для WebHID нужен Chrome или Edge на ПК по HTTPS. При потере фокуса/сворачивании отдача останавливается автоматически. Если какой-то руль не подключится — откройте ссылку выше и скачайте файл диагностики <b>Minus34-Wheel-FFB.json</b>.</div>
@@ -103270,7 +103270,8 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
     0x0483, // Simagic / VRS / OpenFFBoard (STM32)
     0x3670, // Simagic Evo / newer bases
     0x3416, // Cammus (C5, C12, LP8, ...)
-    0x11ff, // PXN (V99, V10, V12, ...)
+    0x11ff, // PXN / Lite Star (V10 3245, V12 1212, V12 Lite 1112)
+    0x36e6, // PXN Direct Drive (V10 Pro, V10 Ultra, VD4, VD6, VD10, ...)
     0x2433, // Asetek SimSports
     0x1209, // OpenFFBoard / DIY PID
     0xdead, // FFBeast
@@ -103285,6 +103286,7 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
     0x3670: 'Simagic',
     0x3416: 'Cammus',
     0x11ff: 'PXN',
+    0x36e6: 'PXN',
     0x2433: 'Asetek',
     0x1209: 'OpenFFBoard',
     0xdead: 'FFBeast',
@@ -103526,18 +103528,44 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
       };
     };
     commands(1);
-    const label = corrected ? 'MOZA R3 · Windows · 0005' : (brandOf(device) + ' · HID PID');
+    const _br = brandOf(device), _pn = (device.productName || '').trim();
+    const _full = _pn && !_pn.toLowerCase().startsWith(_br.toLowerCase()) ? (_br + ' ' + _pn) : (_pn || _br);
+    const label = corrected ? 'MOZA R3 · Windows · 0005' : (_full + ' · HID PID');
+    // Optional PID Device Control (0x96 -> Enable Actuators 0x97): required by some PXN / DD bases
+    let enableActuators = null;
+    try {
+      const dcInfo = root.outputReports.find(r => r.items.some(i => !i.isConstant &&
+        (i.usages?.includes(pid(0x97)) || (i.isRange && i.usageMinimum <= pid(0x97) && i.usageMaximum >= pid(0x97)))));
+      if (dcInfo) {
+        const dcRep = report(dcInfo);
+        const dcSel = selector(dcRep, 0x97);
+        const dcExtra = dcRep.fields.filter(f => f !== dcSel).map(f => [f, Math.max(f.min, Math.min(f.max, 0))]);
+        enableActuators = [dcRep.id, bytes(dcRep, [[dcSel, choice(dcSel, 0x97)], ...dcExtra])];
+      }
+    } catch {}
     return {
       name: label,
       kind: 'pid',
       async allocate(device, live) {
-        const memory = parseFeature(pool, await timed(device.receiveFeatureReport(pool.id)));
-        check(memory(managed) === 1, 'База не управляет памятью эффектов');
-        check(live(), 'Отменено');
-        await timed(device.sendFeatureReport(create.id, createPayload));
-        const ack = parseFeature(load, await timed(device.receiveFeatureReport(load.id)));
-        check(ack(status) === choice(status, 0x8c), 'База не выделила эффект');
-        return commands(ack(loadIndex));
+        let blockIdx = 1;
+        try {
+          const memory = parseFeature(pool, await timed(device.receiveFeatureReport(pool.id)));
+          check(live(), 'Отменено');
+          if (memory(managed) === 1) {
+            await timed(device.sendFeatureReport(create.id, createPayload));
+            const ack = parseFeature(load, await timed(device.receiveFeatureReport(load.id)));
+            check(ack(status) === choice(status, 0x8c), 'База не выделила эффект');
+            blockIdx = ack(loadIndex);
+          }
+        } catch (err) {
+          // Some PXN / DIY PID firmware omits pool readback on Windows; fall back cleanly to block 1
+          if (![0x11ff, 0x36e6, 0x1209, 0xdead].includes(device.vendorId)) throw err;
+        }
+        const cmds = commands(blockIdx);
+        if (enableActuators) {
+          cmds.enable = enableActuators;
+        }
+        return cmds;
       }
     };
   }
@@ -103659,7 +103687,7 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
         message = 'WebHID недоступен. Нужен Chrome/Edge (HTTPS/localhost) или геймпад с вибрацией.';
         return false;
       }
-      message = 'Выберите руль (MOZA, Logitech, Simagic, Simucube, PXN, Thrustmaster и др.)';
+      message = 'Выберите руль (MOZA, PXN V10 Ultra/Pro/V12, Logitech, Simagic, Simucube, Thrustmaster и др.)';
       const filters = [
         ...KNOWN_VIDS.map(vendorId => ({ vendorId })),
         { usagePage: 0x01, usage: 0x04 }, // Any Joystick / Racing Wheel
@@ -103782,7 +103810,7 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
     a.task = (async () => {
       a.cmd = await a.protocol.allocate(a.device, live);
       if (a.protocol.kind !== 'rumble') {
-        for (const packet of [a.cmd.setup, a.cmd.zero, a.cmd.stop]) {
+        for (const packet of [a.cmd.enable, a.cmd.setup, a.cmd.zero, a.cmd.stop]) {
           if (!packet) continue;
           check(live(), 'Включение отменено');
           await out(a, packet);
@@ -104130,8 +104158,21 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
 }
 #nyGfxPanel .gfxFoot .gfxDone{background:#ffb574;border-color:#ffb574;color:#1a120a}
 #nyGfxPanel .gfxNote{font-size:11px;color:#939ba9;margin-top:8px;line-height:1.35}
+#nyFpsHud{
+  position:fixed;left:14px;top:72px;z-index:9995;display:none;
+  align-items:center;gap:6px;padding:5px 10px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(10,12,18,.78);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  font:700 12.5px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:#7ef0a6;letter-spacing:.01em;pointer-events:none;
+  box-shadow:0 4px 14px rgba(0,0,0,.4);font-variant-numeric:tabular-nums;
+}
+#nyFpsHud.show{display:inline-flex}
+#nyFpsHud.mid{color:#ffcb7d}
+#nyFpsHud.low{color:#ff847c}
 body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointer-events:none!important}
 </style>
+<div id="nyFpsHud" aria-hidden="true">-- FPS</div>
 <div id="nyGfxPanel" role="dialog" aria-modal="true" aria-label="Графика">
   <div class="gfxCard">
     <div class="gfxHead">
@@ -104152,6 +104193,9 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
         <button type="button" data-dpr="auto">Авто</button>
       </div>
     </div>
+
+    <div class="gfxSec">Отображение</div>
+    <label class="gfxTog"><div><b>Счётчик FPS</b><small>Показывает кадры/с и время кадра в углу экрана</small></div><input type="checkbox" id="nyGfxFps"></label>
 
     <div class="gfxSec">Производительность (для слабых ПК и телефонов)</div>
     <label class="gfxTog"><div><b>Облегчённые шейдеры и отражения</b><small>Сильный прирост FPS на встроенных GPU и телефонах</small></div><input type="checkbox" id="nyGfxLite"></label>
@@ -104201,6 +104245,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     contrast: 100,
     saturate: 100,
     brightness: 100,
+    showFps: false,
   };
   let cfg = { ...DEF };
   try {
@@ -104210,7 +104255,34 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch {} };
   const $ = id => document.getElementById(id);
 
-  const apply = () => { try { if (window.__applyCustomGfx) window.__applyCustomGfx(cfg); } catch {} };
+  let fpsRaf = 0, fpsLast = 0, fpsFrames = 0, fpsWin = 0;
+  function fpsLoop(now) {
+    if (!cfg.showFps) { fpsRaf = 0; return; }
+    if (fpsLast) {
+      const dt = now - fpsLast;
+      if (dt > 0 && dt < 1000) { fpsWin += dt; fpsFrames++; }
+      if (fpsWin >= 350 && fpsFrames > 0) {
+        const avgMs = fpsWin / fpsFrames;
+        const fps = Math.round(1000 / avgMs);
+        const el = $('nyFpsHud');
+        if (el) {
+          el.textContent = `${fps} FPS · ${avgMs.toFixed(1)} ms`;
+          el.classList.toggle('mid', fps >= 30 && fps < 55);
+          el.classList.toggle('low', fps < 30);
+        }
+        fpsWin = 0; fpsFrames = 0;
+      }
+    }
+    fpsLast = now;
+    fpsRaf = requestAnimationFrame(fpsLoop);
+  }
+  function syncFpsHud() {
+    const el = $('nyFpsHud');
+    if (el) el.classList.toggle('show', !!cfg.showFps);
+    if (cfg.showFps && !fpsRaf) { fpsLast = 0; fpsWin = 0; fpsFrames = 0; fpsRaf = requestAnimationFrame(fpsLoop); }
+    if (!cfg.showFps && fpsRaf) { cancelAnimationFrame(fpsRaf); fpsRaf = 0; }
+  }
+  const apply = () => { try { if (window.__applyCustomGfx) window.__applyCustomGfx(cfg); } catch {} syncFpsHud(); };
   window.__applySavedCustomGfx = apply;
 
   function syncUI() {
@@ -104222,6 +104294,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     }
     if ($('nyGfxDprVal')) $('nyGfxDprVal').textContent = cfg.dpr === 'auto' ? 'Авто' : cfg.dpr + 'x';
     document.querySelectorAll('#nyGfxDpr button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dpr === String(cfg.dpr))));
+    if ($('nyGfxFps')) $('nyGfxFps').checked = !!cfg.showFps;
     if ($('nyGfxLite')) $('nyGfxLite').checked = !!cfg.liteShaders;
     if ($('nyGfxFog')) $('nyGfxFog').checked = !!cfg.simpleFog;
     if ($('nyGfxSimpleSh')) $('nyGfxSimpleSh').checked = !!cfg.simpleShadows;
@@ -104253,6 +104326,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
   const bindChk = (id, key) => {
     $(id)?.addEventListener('change', e => { cfg[key] = !!e.target.checked; save(); apply(); syncUI(); });
   };
+  bindChk('nyGfxFps', 'showFps');
   bindChk('nyGfxLite', 'liteShaders');
   bindChk('nyGfxFog', 'simpleFog');
   bindChk('nyGfxSimpleSh', 'simpleShadows');

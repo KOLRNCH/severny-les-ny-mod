@@ -1964,7 +1964,8 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
     0x0483, // Simagic / VRS / OpenFFBoard (STM32)
     0x3670, // Simagic Evo / newer bases
     0x3416, // Cammus (C5, C12, LP8, ...)
-    0x11ff, // PXN (V99, V10, V12, ...)
+    0x11ff, // PXN / Lite Star (V10 3245, V12 1212, V12 Lite 1112)
+    0x36e6, // PXN Direct Drive (V10 Pro, V10 Ultra, VD4, VD6, VD10, ...)
     0x2433, // Asetek SimSports
     0x1209, // OpenFFBoard / DIY PID
     0xdead, // FFBeast
@@ -1979,6 +1980,7 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
     0x3670: 'Simagic',
     0x3416: 'Cammus',
     0x11ff: 'PXN',
+    0x36e6: 'PXN',
     0x2433: 'Asetek',
     0x1209: 'OpenFFBoard',
     0xdead: 'FFBeast',
@@ -2220,18 +2222,44 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
       };
     };
     commands(1);
-    const label = corrected ? 'MOZA R3 · Windows · 0005' : (brandOf(device) + ' · HID PID');
+    const _br = brandOf(device), _pn = (device.productName || '').trim();
+    const _full = _pn && !_pn.toLowerCase().startsWith(_br.toLowerCase()) ? (_br + ' ' + _pn) : (_pn || _br);
+    const label = corrected ? 'MOZA R3 · Windows · 0005' : (_full + ' · HID PID');
+    // Optional PID Device Control (0x96 -> Enable Actuators 0x97): required by some PXN / DD bases
+    let enableActuators = null;
+    try {
+      const dcInfo = root.outputReports.find(r => r.items.some(i => !i.isConstant &&
+        (i.usages?.includes(pid(0x97)) || (i.isRange && i.usageMinimum <= pid(0x97) && i.usageMaximum >= pid(0x97)))));
+      if (dcInfo) {
+        const dcRep = report(dcInfo);
+        const dcSel = selector(dcRep, 0x97);
+        const dcExtra = dcRep.fields.filter(f => f !== dcSel).map(f => [f, Math.max(f.min, Math.min(f.max, 0))]);
+        enableActuators = [dcRep.id, bytes(dcRep, [[dcSel, choice(dcSel, 0x97)], ...dcExtra])];
+      }
+    } catch {}
     return {
       name: label,
       kind: 'pid',
       async allocate(device, live) {
-        const memory = parseFeature(pool, await timed(device.receiveFeatureReport(pool.id)));
-        check(memory(managed) === 1, 'База не управляет памятью эффектов');
-        check(live(), 'Отменено');
-        await timed(device.sendFeatureReport(create.id, createPayload));
-        const ack = parseFeature(load, await timed(device.receiveFeatureReport(load.id)));
-        check(ack(status) === choice(status, 0x8c), 'База не выделила эффект');
-        return commands(ack(loadIndex));
+        let blockIdx = 1;
+        try {
+          const memory = parseFeature(pool, await timed(device.receiveFeatureReport(pool.id)));
+          check(live(), 'Отменено');
+          if (memory(managed) === 1) {
+            await timed(device.sendFeatureReport(create.id, createPayload));
+            const ack = parseFeature(load, await timed(device.receiveFeatureReport(load.id)));
+            check(ack(status) === choice(status, 0x8c), 'База не выделила эффект');
+            blockIdx = ack(loadIndex);
+          }
+        } catch (err) {
+          // Some PXN / DIY PID firmware omits pool readback on Windows; fall back cleanly to block 1
+          if (![0x11ff, 0x36e6, 0x1209, 0xdead].includes(device.vendorId)) throw err;
+        }
+        const cmds = commands(blockIdx);
+        if (enableActuators) {
+          cmds.enable = enableActuators;
+        }
+        return cmds;
       }
     };
   }
@@ -2353,7 +2381,7 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
         message = 'WebHID недоступен. Нужен Chrome/Edge (HTTPS/localhost) или геймпад с вибрацией.';
         return false;
       }
-      message = 'Выберите руль (MOZA, Logitech, Simagic, Simucube, PXN, Thrustmaster и др.)';
+      message = 'Выберите руль (MOZA, PXN V10 Ultra/Pro/V12, Logitech, Simagic, Simucube, Thrustmaster и др.)';
       const filters = [
         ...KNOWN_VIDS.map(vendorId => ({ vendorId })),
         { usagePage: 0x01, usage: 0x04 }, // Any Joystick / Racing Wheel
@@ -2476,7 +2504,7 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
     a.task = (async () => {
       a.cmd = await a.protocol.allocate(a.device, live);
       if (a.protocol.kind !== 'rumble') {
-        for (const packet of [a.cmd.setup, a.cmd.zero, a.cmd.stop]) {
+        for (const packet of [a.cmd.enable, a.cmd.setup, a.cmd.zero, a.cmd.stop]) {
           if (!packet) continue;
           check(live(), 'Включение отменено');
           await out(a, packet);
