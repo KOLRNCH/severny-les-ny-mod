@@ -14650,24 +14650,18 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       decorRoot.add(garlandLightGroup);
 
       // 3 subtle non-shadow PointLights positioned slightly below header so they bathe wheel/dash/hands smoothly without a harsh ceiling hotspot
-      const gLights = [
-        new T2.PointLight(0xffb454, 0, 1.55, 2.0),
-        new T2.PointLight(0xffb454, 0, 1.65, 2.0),
-        new T2.PointLight(0xffb454, 0, 1.55, 2.0)
-      ];
-      gLights[0].position.set(-0.14, 1.13, -0.58);
-      gLights[1].position.set(0.326, 1.14, -0.56);
-      gLights[2].position.set(0.79, 1.13, -0.58);
-      for (const l of gLights) { l.castShadow = false; decorRoot.add(l); }
+      const gLight = new T2.PointLight(0xffb454, 0, 2.55, 1.85);
+      gLight.position.set(0.33, 1.12, -0.58);
+      gLight.castShadow = false;
+      decorRoot.add(gLight);
+      const gLights = [gLight];
 
       // 2 subtle ambient footwell/console lights
-      const ambLights = [
-        new T2.PointLight(0xff6e24, 0, 1.15, 2.0),
-        new T2.PointLight(0xff6e24, 0, 1.25, 2.0)
-      ];
-      ambLights[0].position.set(-0.05, 0.62, -0.68);
-      ambLights[1].position.set(0.55, 0.64, -0.72);
-      for (const l of ambLights) { l.castShadow = false; decorRoot.add(l); }
+      const cabinFill = new T2.PointLight(0xff6e24, 0, 2.45, 1.65);
+      cabinFill.position.set(0.32, 0.68, -0.52);
+      cabinFill.castShadow = false;
+      decorRoot.add(cabinFill);
+      const ambLights = [cabinFill];
 
       function makeDrapeCurve(kind) {
         const pts = [];
@@ -14708,10 +14702,10 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       function buildDrape(kind, bulbCount) {
         const grp = new T2.Group();
         const curve = makeDrapeCurve(kind);
-        const wireGeo = new T2.TubeGeometry(curve, 84, 0.0022, 6, false);
+        const wireGeo = new T2.TubeGeometry(curve, 48, 0.0022, 5, false);
         const wireMesh = new T2.Mesh(wireGeo, wireMat);
         wireMesh.castShadow = false;
-        wireMesh.receiveShadow = true;
+        wireMesh.receiveShadow = false;
         grp.add(wireMesh);
         // Second subtle twisted wire strand
         const bulbs = [];
@@ -14833,22 +14827,23 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         }
         const tCurve = new T2.CatmullRomCurve3(tPts);
         const coreMat = new T2.MeshStandardMaterial({ color: 0x3b2c1a, roughness: 0.48, metalness: 0.65 });
-        const coreMesh = new T2.Mesh(new T2.TubeGeometry(tCurve, 96, 0.0085, 6, false), coreMat);
-        coreMesh.castShadow = false; coreMesh.receiveShadow = true;
+        const coreMesh = new T2.Mesh(new T2.TubeGeometry(tCurve, 44, 0.0085, 5, false), coreMat);
+        coreMesh.castShadow = false; coreMesh.receiveShadow = false;
         tinselGroup.add(coreMesh);
 
         // Lush, dense, fluffy sparkling metallic foil ribbons!
-        const strandGeo = new T2.BoxGeometry(0.0052, 0.058, 0.0016);
-        const strandCount = 2200;
+        const strandGeo = new T2.PlaneGeometry(0.0062, 0.056);
+        const strandCount = (document.documentElement.classList.contains("handheld") || window.__nyLiteGlass?.()) ? 420 : 720;
         const strandMat = new T2.MeshStandardMaterial({
           color: 0xffffff,
-          roughness: 0.14,
-          metalness: 0.94,
+          roughness: 0.18,
+          metalness: 0.90,
           emissive: new T2.Color(0x32220a),
-          emissiveIntensity: 0.58
+          emissiveIntensity: 0.62,
+          side: T2.DoubleSide
         });
         const strands = new T2.InstancedMesh(strandGeo, strandMat, strandCount);
-        strands.castShadow = false; strands.receiveShadow = true;
+        strands.castShadow = false; strands.receiveShadow = false;
         const dummy = new T2.Object3D();
         let ts = 551177;
         const trnd = () => (ts = (Math.imul(ts, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -15006,10 +15001,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         dogGroup.add(dHead);
 
         // Subtle soft warm light helper on dog so his face & tongue read crisply in the −34° night cabin
-        const dogFill = new T2.PointLight(0xffcf9a, 0.14, 0.95, 2.0);
-        dogFill.position.set(0.08, 0.56, 0.42);
-        dogFill.castShadow = false;
-        dogGroup.add(dogFill);
+        // dogFill folded into shared cabinFill (saves 1 global PointLight loop per pixel!)
 
         // Frost breath steam texture (soft wispy cloud puff!)
         const steamCanvas = document.createElement("canvas");
@@ -15296,9 +15288,9 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
             }
           }
         }, false);
-        return new T2.MeshPhysicalMaterial({
+        return new T2.MeshStandardMaterial({
           map, bumpMap: bump, bumpScale: 0.0022,
-          roughness: 0.20, metalness: 0.30, clearcoat: 1.0, clearcoatRoughness: 0.07, envMapIntensity: 1.1
+          roughness: 0.16, metalness: 0.38, envMapIntensity: 1.1
         });
       };
 
@@ -15351,12 +15343,12 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         geo.setIndex(idx);
         geo.computeVertexNormals();
         const body = new T2.Mesh(geo, skinMat);
-        body.castShadow = true; body.receiveShadow = true;
+        body.castShadow = false; body.receiveShadow = true;
         fg.add(body);
 
-        const finMat = new T2.MeshPhysicalMaterial({
-          color: finHex, roughness: 0.28, metalness: 0.12,
-          transparent: true, opacity: 0.86, clearcoat: 0.85, side: T2.DoubleSide
+        const finMat = new T2.MeshStandardMaterial({
+          color: finHex, roughness: 0.22, metalness: 0.18,
+          transparent: true, opacity: 0.86, side: T2.DoubleSide
         });
         const tailBend = curveAmp * Math.sin(PI * 1.45);
         // Forked caudal tail fin!
@@ -15395,7 +15387,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
           eyeRim.position.set(-len * 0.345, height * 0.11, sd * width * 0.31);
           eyeRim.scale.set(0.7, 1.0, 0.52);
           fg.add(eyeRim);
-          const pupil = new T2.Mesh(new T2.SphereGeometry(height * 0.068, 10, 8), new T2.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.04, clearcoat: 1.0 }));
+          const pupil = new T2.Mesh(new T2.SphereGeometry(height * 0.068, 10, 8), new T2.MeshStandardMaterial({ color: 0x050608, roughness: 0.06, metalness: 0.2 }));
           pupil.position.set(-len * 0.346, height * 0.11, sd * (width * 0.31 + height * 0.022));
           pupil.scale.set(0.7, 1.0, 0.52);
           fg.add(pupil);
@@ -15414,7 +15406,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         new T2.Vector2(0.128, 0.212)
       ];
       const bucketMesh = new T2.Mesh(new T2.LatheGeometry(bPts, 40), zincMat);
-      bucketMesh.castShadow = true; bucketMesh.receiveShadow = true;
+      bucketMesh.castShadow = false; bucketMesh.receiveShadow = true;
       bucketGroup.add(bucketMesh);
 
       // Wire bail handle draped casually forward-sideways + turned dark-wood grip sleeve
@@ -15432,10 +15424,10 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       bucketGroup.add(handlePivot);
 
       // Cold icy water disc + floating translucent crushed ice chunks inside bucket
-      const waterMesh = new T2.Mesh(new T2.CircleGeometry(0.121, 32), new T2.MeshPhysicalMaterial({ color: 0x1a3442, roughness: 0.06, metalness: 0.18, clearcoat: 1.0 }));
+      const waterMesh = new T2.Mesh(new T2.CircleGeometry(0.121, 32), new T2.MeshStandardMaterial({ color: 0x1a3442, roughness: 0.08, metalness: 0.32 }));
       waterMesh.rotation.x = -PI * 0.5; waterMesh.position.y = 0.165;
       bucketGroup.add(waterMesh);
-      const iceMat = new T2.MeshPhysicalMaterial({ color: 0xd8eef8, roughness: 0.14, transparent: true, opacity: 0.72, clearcoat: 1.0 });
+      const iceMat = new T2.MeshStandardMaterial({ color: 0xd8eef8, roughness: 0.14, transparent: true, opacity: 0.72, metalness: 0.15 });
       for (let i = 0; i < 6; i++) {
         const ic = new T2.Mesh(new T2.DodecahedronGeometry(0.015 + _pr() * 0.012, 0), iceMat);
         const a = i * 1.1; ic.position.set(Math.cos(a) * 0.065, 0.168, Math.sin(a) * 0.055);
@@ -15477,7 +15469,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       tarpGeo.computeVertexNormals();
       const tarp = new T2.Mesh(tarpGeo, new T2.MeshStandardMaterial({ map: tarpTex, bumpMap: tarpTex, bumpScale: 0.003, roughness: 0.88, side: T2.DoubleSide }));
       tarp.position.set(0.686, 0.504, -0.02);
-      tarp.castShadow = true; tarp.receiveShadow = true;
+      tarp.castShadow = false; tarp.receiveShadow = true;
       fishingGroup.add(tarp);
 
       // C) 4 BIG plump glossy winter fish laid FLAT on their sides across the canvas tarp on the passenger seat!
@@ -15503,8 +15495,8 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       // Classic red-and-white cork winter bobber float beside the catch
       const bobber = new T2.Group();
       bobber.position.set(0.57, 0.525, -0.16); bobber.rotation.set(0.2, 0.6, PI * 0.5);
-      bobber.add(new T2.Mesh(new T2.SphereGeometry(0.014, 14, 10, 0, PI * 2, 0, PI * 0.5), new T2.MeshPhysicalMaterial({ color: 0xe22c20, roughness: 0.25, clearcoat: 0.9 })));
-      bobber.add(new T2.Mesh(new T2.SphereGeometry(0.014, 14, 10, 0, PI * 2, PI * 0.5, PI * 0.5), new T2.MeshPhysicalMaterial({ color: 0xf4f2ec, roughness: 0.30, clearcoat: 0.8 })));
+      bobber.add(new T2.Mesh(new T2.SphereGeometry(0.014, 14, 10, 0, PI * 2, 0, PI * 0.5), new T2.MeshStandardMaterial({ color: 0xe22c20, roughness: 0.22, metalness: 0.08 })));
+      bobber.add(new T2.Mesh(new T2.SphereGeometry(0.014, 14, 10, 0, PI * 2, PI * 0.5, PI * 0.5), new T2.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.26, metalness: 0.05 })));
       const bStem = new T2.Mesh(new T2.CylinderGeometry(0.0014, 0.0014, 0.065, 6), new T2.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 }));
       bStem.position.y = 0.015; bobber.add(bStem);
       fishingGroup.add(bobber);
@@ -15570,9 +15562,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       fishingGroup.add(rod2);
 
       // Gentle cool-amber interior fill light so wet fish scales & galvanized bucket gleam nicely at night!
-      const fishFill = new T2.PointLight(0xdce8f4, 0.40, 1.55, 1.5);
-      fishFill.position.set(0.46, 0.88, -0.26);
-      fishingGroup.add(fishFill);
+      // fishFill folded into shared cabinFill (saves 1 global PointLight loop per pixel!)
       };
 
       // =========================================================================
@@ -15675,7 +15665,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       sGeo.setIndex(sIdx);
       sGeo.computeVertexNormals();
       const sackMesh = new T2.Mesh(sGeo, burlapMat);
-      sackMesh.castShadow = true; sackMesh.receiveShadow = true;
+      sackMesh.castShadow = false; sackMesh.receiveShadow = true;
       sackPivot.add(sackMesh);
       // Dark interior floor inside sack mouth so zero gap peeks between tangerines
       const innerShadow = new T2.Mesh(new T2.CircleGeometry(0.155, 24), new T2.MeshStandardMaterial({ color: 0x261408, roughness: 0.98 }));
@@ -15708,12 +15698,12 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         }
       }, false);
       const mandHues = [0xff6b10, 0xff8218, 0xf25208, 0xff9422];
-      const mandMats = mandHues.map((hex) => new T2.MeshPhysicalMaterial({
+      const mandMats = mandHues.map((hex) => new T2.MeshStandardMaterial({
         color: hex, bumpMap: peelBump, bumpScale: 0.0018,
-        roughness: 0.32, metalness: 0.02, clearcoat: 0.90, clearcoatRoughness: 0.16
+        roughness: 0.24, metalness: 0.06
       }));
       const stemMat = new T2.MeshStandardMaterial({ color: 0x3b4e20, roughness: 0.8 });
-      const leafMat = new T2.MeshPhysicalMaterial({ color: 0x1d4d1f, roughness: 0.30, clearcoat: 0.72, side: T2.DoubleSide });
+      const leafMat = new T2.MeshStandardMaterial({ color: 0x1d4d1f, roughness: 0.28, metalness: 0.06, side: T2.DoubleSide });
       const leafS = new T2.Shape();
       leafS.moveTo(0, 0); leafS.quadraticCurveTo(0.020, 0.022, 0, 0.056); leafS.quadraticCurveTo(-0.020, 0.022, 0, 0);
       const leafGeo = new T2.ShapeGeometry(leafS, 8);
@@ -15734,7 +15724,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         mg.rotation.set((_pr() - 0.5) * 0.8, _pr() * PI * 2, (_pr() - 0.5) * 0.8);
         const orb = new T2.Mesh(mBaseGeo, mandMats[matIdx % mandMats.length]);
         orb.scale.setScalar(r);
-        orb.castShadow = true; orb.receiveShadow = true;
+        orb.castShadow = false; orb.receiveShadow = true;
         mg.add(orb);
         const st = new T2.Mesh(new T2.CylinderGeometry(0.0022, 0.0042, 0.005, 5), stemMat);
         st.position.y = r * 0.72; mg.add(st);
@@ -15779,10 +15769,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       spilled.forEach(([x, y, z, r, lf], i) => addMandarin(mandarinGroup, x, y, z, r, i + 1, lf));
 
       // Warm cozy orange-gold bounce light illuminating the burlap sack & glossy tangerines evenly (zero hotspot!)
-      const mandarinFill = new T2.PointLight(0xffbe78, 0.24, 1.65, 1.4);
-      mandarinFill.position.set(0.32, 1.00, -0.20);
-      mandarinFill.intensity = 0;
-      decorRoot.add(mandarinFill);
+      // mandarinFill folded into shared cabinFill (saves 1 global PointLight loop per pixel!)
       };
 
       // --- Shared Eye Material Helper (glossy dark eye with crisp catchlight) ---
@@ -16016,6 +16003,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         // Keep toys almost perfectly upright on levelled adhesive pads (stops lean on curved cowl humps)
         tiltQ.slerp(new T2.Quaternion(), 0.92);
         anchor.quaternion.copy(tiltQ);
+        anchor.visible = false;
         const yawHolder = new T2.Group();
         yawHolder.rotation.y = spec.yaw;
         yawHolder.scale.setScalar(spec.scale);
@@ -16056,14 +16044,17 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
       }
 
       function setSlotToy(slot, kind) {
+        if (!kind || kind === "none") {
+          slot.toyKind = "none";
+          slot.bodySocket.clear();
+          slot.headPivot.clear();
+          slot.anchor.visible = false;
+          return;
+        }
         if (slot.toyKind === kind) return;
         slot.toyKind = kind;
         slot.bodySocket.clear();
         slot.headPivot.clear();
-        if (!kind || kind === "none") {
-          slot.anchor.visible = false;
-          return;
-        }
         slot.anchor.visible = true;
         const model = buildToyModel(kind);
         slot.neckY = model.neckY;
@@ -16218,59 +16209,83 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         }
       }
 
+      let _lastFillKey = "", _lastGarlandKey = "";
       function updateLights(t) {
-        // Reset cabin ambient footwell lights
-        if (cfg.ambient === "off") {
-          for (const l of ambLights) l.intensity = 0;
-        } else {
-          const ac = AMBIENT_COLORS[cfg.ambient] ?? (cfg.ambientColor || "#ff6e24");
-          const ab = (cfg.ambientBright ?? 100) * 0.01;
-          ambLights[0].color.set(ac); ambLights[0].intensity = 0.12 * ab;
-          ambLights[1].color.set(ac); ambLights[1].intensity = 0.135 * ab;
+        // 1) Shared cabinFill = ambient footwell + active passenger fill (1 global PointLight instead of 5!)
+        const passMode = cfg.passenger || (cfg.dog ? "dog" : "none");
+        const ambOn = cfg.ambient !== "off";
+        const ac = ambOn ? (AMBIENT_COLORS[cfg.ambient] ?? (cfg.ambientColor || "#ff6e24")) : "";
+        const ab = ambOn ? (cfg.ambientBright ?? 100) * 0.01 : 0;
+        const pKey = (passMode === "dog" && dogGroup.visible) ? "d" : (passMode === "fishing" && fishingGroup.visible) ? "f" : (passMode === "mandarins" && mandarinGroup.visible) ? "m" : "n";
+        const fillKey = `${ac}|${ab.toFixed(2)}|${pKey}`;
+        if (fillKey !== _lastFillKey) {
+          _lastFillKey = fillKey;
+          let r = 0, g = 0, b = 0, tot = 0;
+          if (ambOn && ab > 0.001) {
+            tmpColor.set(ac);
+            const aw = 0.22 * ab;
+            r += tmpColor.r * aw; g += tmpColor.g * aw; b += tmpColor.b * aw; tot += aw;
+          }
+          if (pKey === "d") {
+            tmpColor.setHex(0xffcf9a); r += tmpColor.r * 0.14; g += tmpColor.g * 0.14; b += tmpColor.b * 0.14; tot += 0.14;
+            cabinFill.position.set(0.42, 0.68, -0.36);
+          } else if (pKey === "f") {
+            tmpColor.setHex(0xdce8f4); r += tmpColor.r * 0.34; g += tmpColor.g * 0.34; b += tmpColor.b * 0.34; tot += 0.34;
+            cabinFill.position.set(0.46, 0.84, -0.30);
+          } else if (pKey === "m") {
+            tmpColor.setHex(0xffbe78); r += tmpColor.r * 0.22; g += tmpColor.g * 0.22; b += tmpColor.b * 0.22; tot += 0.22;
+            cabinFill.position.set(0.36, 0.94, -0.26);
+          } else {
+            cabinFill.position.set(0.28, 0.64, -0.66);
+          }
+          if (tot > 0.001) {
+            cabinFill.color.setRGB(r / tot, g / tot, b / tot);
+            cabinFill.intensity = Math.min(0.68, tot);
+          } else {
+            cabinFill.intensity = 0;
+          }
         }
+        // 2) Single centered gLight + skip bulb loop entirely in steady/off modes!
         if (cfg.garland === "off" || !PALETTES[cfg.garland]) {
-          for (const l of gLights) l.intensity = 0;
+          if (_lastGarlandKey !== "off") { _lastGarlandKey = "off"; gLight.intensity = 0; }
           return;
         }
+        const bright = cfg.brightness * 0.01;
+        const gKey = `${cfg.garland}|${cfg.drape}|${cfg.mode}|${bright.toFixed(2)}`;
+        if (cfg.mode === "steady" && gKey === _lastGarlandKey) return;
+        _lastGarlandKey = gKey;
+
         const pal = PALETTES[cfg.garland];
         const dSet = drapeSets[cfg.drape] || drapeSets.header;
-        const bright = cfg.brightness * 0.01;
         const musicActive = cfg.mode === "music" && window.pioneer?.playing;
         const mLevel = musicActive ? Math.min(1, ((window.pioneer.state?.()?.level || 0) / 22)) : 0;
 
-        for (let j = 0; j < 3; j++) { lightSum[j].setRGB(0, 0, 0); lightW[j] = 0; }
-        for (const b of dSet.bulbs) {
+        let sr = 0, sg = 0, sb = 0, sw = 0;
+        const bulbs = dSet.bulbs;
+        for (let i = 0; i < bulbs.length; i++) {
+          const b = bulbs[i];
           let lvl = 1.0;
           if (cfg.mode === "breath") lvl = 0.58 + 0.42 * Math.sin(t * 1.45 + b.t * 2.1);
           else if (cfg.mode === "chase") lvl = 0.24 + 0.76 * (0.5 + 0.5 * Math.sin(t * 4.2 - b.idx * 0.72));
-          else if (cfg.mode === "twinkle") lvl = 0.34 + 0.66 * (0.5 + 0.5 * Math.sin(t * (2.6 + (b.idx % 5) * 0.45) + b.phase)) ** 2;
+          else if (cfg.mode === "twinkle") { const s0 = 0.5 + 0.5 * Math.sin(t * (2.6 + (b.idx % 5) * 0.45) + b.phase); lvl = 0.34 + 0.66 * s0 * s0; }
           else if (cfg.mode === "music") {
             lvl = musicActive ? (0.28 + 0.95 * mLevel * (0.7 + 0.3 * Math.sin(t * 6.0 + b.idx))) : (0.55 + 0.45 * Math.sin(t * 1.5 + b.t * 2.0));
           }
           const intensity = Math.max(0.05, lvl * bright);
-          const hex = pal[b.idx % pal.length];
-          tmpColor.setHex(hex);
-          // HDR bulb core glow (crisp warm filament hue without blowing out)
+          tmpColor.setHex(pal[b.idx % pal.length]);
           b.mat.color.copy(tmpColor).multiplyScalar(0.95 + 1.55 * intensity);
           b.haloMat.color.copy(tmpColor);
           b.haloMat.opacity = Math.min(0.75, 0.36 * intensity);
           const hs = 0.030 + 0.013 * Math.min(1.5, intensity);
           b.halo.scale.set(hs, hs, 1);
-
-          // Accumulate weighted average for the 3 interior PointLights
-          const zone = b.x < 0.05 ? 0 : b.x < 0.60 ? 1 : 2;
-          lightSum[zone].r += tmpColor.r * intensity;
-          lightSum[zone].g += tmpColor.g * intensity;
-          lightSum[zone].b += tmpColor.b * intensity;
-          lightW[zone] += 1;
+          sr += tmpColor.r * intensity;
+          sg += tmpColor.g * intensity;
+          sb += tmpColor.b * intensity;
+          sw += 1;
         }
-        for (let j = 0; j < 3; j++) {
-          const w = lightW[j] || 1;
-          const avg = lightSum[j];
-          gLights[j].color.setRGB(avg.r / w, avg.g / w, avg.b / w);
-          const mag = (avg.r + avg.g + avg.b) / (3 * w);
-          gLights[j].intensity = 0.145 * mag;
-        }
+        const w = sw || 1;
+        gLight.color.setRGB(sr / w, sg / w, sb / w);
+        gLight.intensity = 0.28 * ((sr + sg + sb) / (3 * w));
       }
 
       let lastUpdateNow = performance.now() * 0.001;
@@ -16283,9 +16298,11 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         updateLights(now);
         const passMode = cfg.passenger || (cfg.dog ? "dog" : "none");
         if (dogAnim) dogAnim.update(now, dt, passMode === "dog", cfg.dogSteam, st?.ax, st?.az);
-        const _rhd = !!window.__getActiveCar?.().rhd;
-        dogGroup.position.set(_rhd ? -0.018 : 0.67, 0.495, -0.14);
-        dogGroup.rotation.y = _rhd ? 1.06 : -1.06;
+        const _rhd = !!activeCar?.rhd;
+        if (dogGroup.visible) {
+          dogGroup.position.set(_rhd ? -0.018 : 0.67, 0.495, -0.14);
+          dogGroup.rotation.y = _rhd ? 1.06 : -1.06;
+        }
         if (passMode === "altushka") ensureAltushka();
         if (altGroup) {
           altGroup.visible = passMode === "altushka" && altReady;
@@ -16310,7 +16327,7 @@ vec4 wipeMarks(vec2 p,out float traceAsh,out float gap){
         }
         if (passMode === "mandarins") ensureMandarins();
         mandarinGroup.visible = passMode === "mandarins" && mandarinBuilt;
-        if (typeof mandarinFill !== "undefined") mandarinFill.intensity = mandarinGroup.visible ? 0.24 : 0;
+        // mandarinFill handled via shared cabinFill inside updateLights()
         if (mandarinGroup.visible && sackPivot) {
           sackPivot.rotation.z = 0.06 + Math.min(0.028, Math.max(-0.028, (st?.ax || 0) * -0.006));
           sackPivot.rotation.x = 0.08 + Math.min(0.022, Math.max(-0.022, (st?.az || 0) * -0.005));
@@ -25395,8 +25412,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           }
           atGrid = true;
           enteringRace = true;
+          if (get("hidehud")) get("hidehud").setAttribute("aria-pressed", String(showHUD));
           setMode("run");
           requestAnimationFrame(() => requestAnimationFrame(() => window.__NYMOD.hideLoader()));
+          setTimeout(() => { if (mode === "run") window.__NYMOD.hideLoader(); }, 500);
           if (atGrid) {
             refresh();
             if (showHUD) {
@@ -27032,7 +27051,8 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         pickingTrack = show;
         document.body.classList.toggle("pickingTrack", show);
         get("chooseRally").hidden = get("chooseSprint").hidden = show;
-        get("chooseRally").setAttribute("aria-expanded", String(show));
+        get("chooseRally").setAttribute("aria-expanded", String(show && trackWantEndless));
+        get("chooseSprint").setAttribute("aria-expanded", String(show && !trackWantEndless));
         for (const id of ["winterSprint", "fireSprint", "backTracks"]) get(id).hidden = !show;
         if (show) {
           const setTrackText = (el, title, sub) => {
@@ -27040,22 +27060,24 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             const sm = el.querySelector("small"); if (sm) sm.textContent = sub;
             const sp = el.querySelector("span,strong,b"); if (sp) sp.textContent = title;
           };
-          setTrackText(get("winterSprint"), "Зимний лес", "∞ · Снег и ночь");
-          setTrackText(get("fireSprint"), "Горящий лес", "∞ · Огонь и молнии");
+          if (trackWantEndless) {
+            setTrackText(get("winterSprint"), "Зимний лес", "∞ · Снег и ночь");
+            setTrackText(get("fireSprint"), "Горящий лес", "∞ · Огонь и молнии");
+          } else {
+            setTrackText(get("winterSprint"), "Зимняя ночь", unitText(2.5, "\u043A\u043C"));
+            setTrackText(get("fireSprint"), "Лесной пожар", unitText(2.28, "\u043A\u043C"));
+          }
         }
-        get("chooseMode").setAttribute("aria-label", tr(show ? "Бесконечное ралли" : "Режим заезда"));
-        get(show ? "winterSprint" : "chooseRally").focus({ preventScroll: true });
+        get("chooseMode").setAttribute("aria-label", tr(show ? (trackWantEndless ? "Бесконечное ралли" : "Спринт") : "Режим заезда"));
+        get(show ? "winterSprint" : (trackWantEndless ? "chooseRally" : "chooseSprint")).focus({ preventScroll: true });
       }, startRoute = function(wantEndless) {
         if (mode !== "ready" || movie.blocked) return;
         if (!fireMenu) {
           introGo();
           return;
         }
-        if (wantEndless) showTracks(true);
-        else {
-          window.__NYMOD.showLoader("Загрузка спринта (зимний лес)…", 32);
-          setTimeout(() => openWinter(false), 35);
-        }
+        trackWantEndless = !!wantEndless;
+        showTracks(true);
       }, openWinter = function(rally2, startKey = null) {
         if (mode !== "ready" || !fireMenu || movie.blocked) return;
         const arm = get("movie").getAttribute("aria-pressed") === "true";
@@ -27065,6 +27087,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         clearTimeout(toastTimer);
         audioDrive.dispose();
         movie.dispose();
+        if (window.__nyShadowTimer) { clearInterval(window.__nyShadowTimer); window.__nyShadowTimer = 0; }
         renderer.dispose();
         renderer.forceContextLoss();
         launch.selectWinter(rally2, arm, startKey);
@@ -27274,17 +27297,18 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           get("intro").append(back);
           get("chooseSprint").setAttribute("aria-expanded", "false");
           get("chooseSprint").setAttribute("aria-controls", "winterSprint fireSprint");
-          click("winterSprint", () => { window.__NYMOD.showLoader("Загрузка зимнего леса…", 35); setTimeout(() => openWinter(true), 35); });
-          click("fireSprint", () => {
-            fireEndlessMode = true;
-            window.__NYMOD.showLoader("Запуск горящего леса с молниями…", 65);
+          click("winterSprint", () => {
             if (mode !== "ready" || movie.blocked) return;
-            if (location.hash === "#sprint" || /^#rally=[0-9a-f]{8}$/i.test(location.hash)) {
-              try {
-                history.replaceState(null, "", "#fire");
-              } catch {
-                location.hash = "#fire";
-              }
+            window.__NYMOD.showLoader(trackWantEndless ? "Загрузка зимнего леса…" : "Загрузка спринта (зимний лес)…", 35);
+            setTimeout(() => openWinter(trackWantEndless), 30);
+          });
+          click("fireSprint", () => {
+            if (mode !== "ready" || movie.blocked) return;
+            fireEndlessMode = !!trackWantEndless;
+            window.__NYMOD.showLoader(fireEndlessMode ? "Запуск горящего леса с молниями…" : "Запуск спринта (лесной пожар)…", 65);
+            const targetHash = fireEndlessMode ? "#fire" : "#fire-sprint";
+            if (location.hash === "#sprint" || /^#rally=[0-9a-f]{8}$/i.test(location.hash) || location.hash !== targetHash) {
+              try { history.replaceState(null, "", targetHash); } catch { location.hash = targetHash; }
             }
             showTracks(false);
             introGo();
@@ -27674,6 +27698,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       let atGrid = false, waitForTriggers = false;
       const fireMenu = !!launch?.fireMenu;
       let pickingTrack = false;
+      let trackWantEndless = true;
       document.body.classList.toggle("fireMenu", fireMenu);
       let trialStep = -1, gridDrawAt = 0;
       const gearPrefix = handheld ? "sever.mobile." : "sever.desktop.";
@@ -28607,6 +28632,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       window.isReady = true;
       try { if (typeof renderer === 'object' && typeof scene === 'object' && typeof camera === 'object') renderer.compile(scene, camera); } catch {}
       requestAnimationFrame(() => requestAnimationFrame(() => window.__NYMOD.hideLoader()));
+      setTimeout(() => { if (window.isReady) window.__NYMOD.hideLoader(); }, 900);
       requestAnimationFrame(animate);
     }
   }

@@ -44893,7 +44893,8 @@ void main() {
       failed: (mode) => failed.has(mode + ":" + driverBook.name)
     };
   })();
-  var initialDOM = Array.from(document.body.children).filter((el) => el.localName !== "script").map((el) => el.cloneNode(true));
+  const __NY_KEEP_IDS = new Set(["pioneer-player", "sceneLoader", "nyFfbPanel", "nyFfbHomeBtn", "nyFfbStyle", "nyGfxPanel", "nyGfxStyle", "nyFpsHud"]);
+  var initialDOM = Array.from(document.body.children).filter((el) => el.localName !== "script" && !__NY_KEEP_IDS.has(el.id)).map((el) => el.cloneNode(true));
 
   const CAR_STORE_KEY = "sever.car.v1";
   const STORM_STORE_KEY = "sever.storm.v1";
@@ -44978,8 +44979,12 @@ void main() {
       return stormEnabled;
     },
     showLoader: (title, pct = 28) => {
-      const el = document.getElementById("sceneLoader");
+      const all = document.querySelectorAll("#sceneLoader");
+      for (let i = 1; i < all.length; i++) all[i].remove();
+      const el = all[0];
       if (!el) return;
+      const rb = el.querySelector(".nyRetryBtn");
+      if (rb) rb.remove();
       const t = document.getElementById("sceneLoaderText");
       const b = document.getElementById("sceneLoaderBar");
       if (t && title) t.textContent = title;
@@ -44988,12 +44993,15 @@ void main() {
       el.classList.add("show");
     },
     hideLoader: () => {
-      const el = document.getElementById("sceneLoader");
-      if (!el) return;
-      const b = document.getElementById("sceneLoaderBar");
-      if (b) b.style.width = "100%";
-      el.classList.remove("show");
-      setTimeout(() => { if (!el.classList.contains("show")) el.hidden = true; }, 320);
+      const all = document.querySelectorAll("#sceneLoader");
+      for (const el of all) {
+        const b = el.querySelector("#sceneLoaderBar");
+        if (b) b.style.width = "100%";
+        const rb = el.querySelector(".nyRetryBtn");
+        if (rb) rb.remove();
+        el.classList.remove("show");
+        setTimeout(() => { if (!el.classList.contains("show")) el.hidden = true; }, 260);
+      }
     },
   };
   window.__CAR_PROFILES = CAR_PROFILES;
@@ -46326,7 +46334,7 @@ dialog.wide{width:min(948px,96vw)}
     if (!el) return;
     el.hidden = false;
     el.classList.add("show");
-    const sub = el.querySelector(".sl-sub") || el.querySelector("span") || el;
+    const sub = el.querySelector("#sceneLoaderText") || el.querySelector(".sl-sub") || el.querySelector("span") || el;
     sub.textContent = msg;
     if (!el.querySelector(".nyRetryBtn")) {
       const b = document.createElement("button");
@@ -46354,15 +46362,20 @@ dialog.wide{width:min(948px,96vw)}
     else winterStyle.remove();
     document.body.className = "";
     for (const el of Array.from(document.body.children)) {
-      if (el.localName !== "script" && el.id !== "pioneer-player" && el.id !== "sceneLoader" && el.id !== "nyFfbPanel" && el.id !== "nyFfbHomeBtn" && el.id !== "nyFfbStyle" && el.id !== "nyGfxPanel" && el.id !== "nyGfxStyle" && el.id !== "nyFpsHud") el.remove();
+      if (el.localName !== "script" && !__NY_KEEP_IDS.has(el.id)) el.remove();
     }
     document.body.prepend(...(cold ? winterDOM : initialDOM).map((el) => el.cloneNode(true)));
-    if (cold) {
-      try { history.replaceState(null, "", next.fragment); } catch {}
-      __nyMaps.winter.mount(next);
-    } else {
-      try { history.replaceState(null, "", location.pathname + location.search); } catch {}
-      __nyMaps.fire.mount({ fragment: "#sprint", hud: false, fireMenu: true, selectWinter });
+    try {
+      if (cold) {
+        try { history.replaceState(null, "", next.fragment); } catch {}
+        __nyMaps.winter.mount(next);
+      } else {
+        try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+        __nyMaps.fire.mount({ fragment: "#sprint", hud: true, fireMenu: true, selectWinter });
+      }
+    } catch (err) {
+      console.error("[NYMOD] mount error:", err);
+      __showLoadErr("Ошибка запуска сцены: " + (err?.message || err), () => replaceScene(next));
     }
   }
   function replaceScene(next = null) {
@@ -46372,13 +46385,13 @@ dialog.wide{width:min(948px,96vw)}
       window.__NYMOD.showLoader(cold ? "Загрузка зимнего леса…" : "Подготовка трассы…", 18);
     } catch {}
     if (cold && !__nyMaps.winter) {
-      __loadChunk("map-winter.js?v=ny1", "Загрузка зимнего леса…")
+      __loadChunk("map-winter.js?v=ny2", "Загрузка зимнего леса…")
         .then(() => __applySceneSwap(true, next))
         .catch(() => __showLoadErr("Ошибка загрузки зимнего леса. Проверьте интернет.", () => replaceScene(next)));
       return;
     }
     if (!cold && !__nyMaps.fire) {
-      __loadChunk("map-fire.js?v=ny1", "Подготовка трассы…")
+      __loadChunk("map-fire.js?v=ny2", "Подготовка трассы…")
         .then(() => __applySceneSwap(false, null))
         .catch(() => __showLoadErr("Ошибка загрузки трассы. Проверьте интернет.", () => replaceScene(null)));
       return;
@@ -46405,8 +46418,8 @@ dialog.wide{width:min(948px,96vw)}
   };
   window.__NY_BOOT = () => {
     try { window.__NYMOD.showLoader("Подготовка трассы…", 20); } catch {}
-    const run = () => __nyMaps.fire.mount({ fragment: "#sprint", hud: false, finishPreview: false, puddlePreview: false, fieldPreview: false, fireMenu: true, selectWinter });
+    const run = () => { try { __nyMaps.fire.mount({ fragment: "#sprint", hud: true, finishPreview: false, puddlePreview: false, fieldPreview: false, fireMenu: true, selectWinter }); } catch (err) { console.error("[NYMOD] boot error:", err); __showLoadErr("Ошибка запуска: " + (err?.message || err), () => window.__NY_BOOT()); } };
     if (__nyMaps.fire) run();
-    else __loadChunk("map-fire.js?v=ny1", "Подготовка трассы…").then(run).catch(() => __showLoadErr("Ошибка загрузки трассы.", () => window.__NY_BOOT()));
+    else __loadChunk("map-fire.js?v=ny2", "Подготовка трассы…").then(run).catch(() => __showLoadErr("Ошибка загрузки трассы.", () => window.__NY_BOOT()));
   };
 })();
