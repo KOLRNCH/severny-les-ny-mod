@@ -2639,10 +2639,10 @@ body:not(.drive) #carHudTag,.handheld #carHudTag{display:none!important}
 #decorPanel .decorHead strong::before{content:"✦ ";color:#f0bd6e;font-size:.9em}
 
 </style>
-<script>window.__nyLiteGlass=()=>{try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&typeof g.liteGlass==="boolean")return g.liteGlass;}catch{}return document.documentElement.classList.contains("handheld")||!!window.__ANDROID_APP__;};window.__nyEffectiveDpr=()=>{const raw=window.devicePixelRatio||1;try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&g.dpr&&g.dpr!=="auto"){const n=Number(g.dpr);if(n>=0.65&&n<=2)return n;}}catch{}return Math.min(raw,1.5);};window.__nyRcasLevel=()=>{try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");const r=Number(g?.rcas);if(Number.isFinite(r)&&r>=0)return Math.min(1,r);}catch{}return 0;};</script>
-<link rel="preload" as="script" href="shared-samples.js?v=ny4">
-<link rel="preload" as="script" href="shared-core.js?v=ny4">
-<link rel="preload" as="script" href="map-fire.js?v=ny4">
+<script>window.__nyGfxCache=(()=>{const dm=document.documentElement.classList.contains("handheld")||!!window.__ANDROID_APP__;const c={liteGlass:dm,dpr:"auto",rcas:0,grain:0};try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&typeof g==="object"){if(typeof g.liteGlass==="boolean")c.liteGlass=g.liteGlass;if(typeof g.dpr==="string")c.dpr=g.dpr;if(Number.isFinite(Number(g.rcas)))c.rcas=Math.max(0,Math.min(1,Number(g.rcas)));if(Number.isFinite(Number(g.grain)))c.grain=Math.max(0,Math.min(100,Number(g.grain)));}}catch{}return c;})();window.__nyLiteGlass=()=>!!window.__nyGfxCache.liteGlass;window.__nyEffectiveDpr=()=>{const d=window.__nyGfxCache.dpr;if(d&&d!=="auto"){const n=Number(d);if(n>=0.65&&n<=2)return n;}return Math.min(window.devicePixelRatio||1,1.5);};window.__nyRcasLevel=()=>window.__nyGfxCache.rcas||0;window.__nyGrainLevel=()=>(window.__nyGfxCache.grain||0)*0.01;</script>
+<link rel="preload" as="script" href="shared-samples.js?v=ny5">
+<link rel="preload" as="script" href="shared-core.js?v=ny5">
+<link rel="preload" as="script" href="map-fire.js?v=ny5">
 </head>
 <body>
 <dialog class="menu" id="screenHelp" aria-labelledby="screenHeading">
@@ -3918,9 +3918,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
  -->
-<script src="shared-samples.js?v=ny4"></script>
-<script src="shared-core.js?v=ny4"></script>
-<script src="map-fire.js?v=ny4"></script>
+<script src="shared-samples.js?v=ny5"></script>
+<script src="shared-core.js?v=ny5"></script>
+<script src="map-fire.js?v=ny5"></script>
 <script>window.__NY_BOOT?.();</script><style id="nyFfbStyle">
 #nyFfbHomeBtn{
   position:static;
@@ -4993,6 +4993,11 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
       </div>
       <small style="display:block;color:#8f96a6;font-size:11px;margin-top:4px">Убирает мыло на масштабе рендера 50–85% без просадки CPU</small>
     </div>
+    <div class="gfxRow">
+      <label for="nyGfxGrain">Зернистость (кинозерно) <span id="nyGfxGrainVal">0%</span></label>
+      <input type="range" id="nyGfxGrain" min="0" max="100" step="5" value="0">
+      <small style="display:block;color:#8f96a6;font-size:11px;margin-top:4px">Убирает полосы в тумане и добавляет фактуру / визуальную чёткость</small>
+    </div>
 
     <div class="gfxSec">Отображение</div>
     <label class="gfxTog"><div><b>Счётчик FPS</b><small>Показывает кадры/с и время кадра в углу экрана</small></div><input type="checkbox" id="nyGfxFps"></label>
@@ -5049,13 +5054,22 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     showFps: false,
     liteGlass: isMob,
     rcas: 0,
+    grain: 0,
   };
   let cfg = { ...DEF };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (saved && typeof saved === 'object') cfg = { ...DEF, ...saved };
   } catch {}
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch {} };
+  const save = () => {
+    if (window.__nyGfxCache) {
+      window.__nyGfxCache.liteGlass = !!cfg.liteGlass;
+      window.__nyGfxCache.dpr = String(cfg.dpr || 'auto');
+      window.__nyGfxCache.rcas = Math.max(0, Math.min(1, Number(cfg.rcas) || 0));
+      window.__nyGfxCache.grain = Math.max(0, Math.min(100, Number(cfg.grain) || 0));
+    }
+    try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch {}
+  };
   const $ = id => document.getElementById(id);
 
   let fpsRaf = 0, fpsLast = 0, fpsFrames = 0, fpsWin = 0, fpsMax = 0, fpsMaxHold = 0, fpsHoldT = 0;
@@ -5119,6 +5133,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     const rcasStr = String(cfg.rcas ?? 0);
     if ($('nyGfxRcasVal')) $('nyGfxRcasVal').textContent = rcasLabels[rcasStr] || (Math.round(Number(rcasStr) * 100) + '%');
     document.querySelectorAll('#nyGfxRcas button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.rcas) === Number(rcasStr))));
+    if ($('nyGfxGrain')) { $('nyGfxGrain').value = String(cfg.grain || 0); $('nyGfxGrainVal').textContent = (cfg.grain || 0) + '%'; }
     if ($('nyGfxFps')) $('nyGfxFps').checked = !!cfg.showFps;
     if ($('nyGfxLite')) $('nyGfxLite').checked = !!cfg.liteShaders;
     if ($('nyGfxFog')) $('nyGfxFog').checked = !!cfg.simpleFog;
@@ -5167,6 +5182,12 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
   });
   document.querySelectorAll('#nyGfxRcas button').forEach(b => {
     b.addEventListener('click', () => { cfg.rcas = Number(b.dataset.rcas) || 0; save(); apply(); syncUI(); });
+  });
+  $('nyGfxGrain')?.addEventListener('input', e => {
+    cfg.grain = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+    save();
+    if ($('nyGfxGrainVal')) $('nyGfxGrainVal').textContent = cfg.grain + '%';
+    apply();
   });
 
   $('nyGfxReset')?.addEventListener('click', () => {

@@ -17680,12 +17680,12 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       const material = new T2.ShaderMaterial({
         depthTest: false,
         depthWrite: false,
-        uniforms: { capture: { value: target.texture }, fringe: u2.fringe, softEdge: u2.softEdge, tick: u2.tick, sensorCrop: u2.sensorCrop, rcas: { value: 0 }, rcasPx: { value: new T2.Vector2(1 / Math.max(1, w2), 1 / Math.max(1, h2)) } },
+        uniforms: { capture: { value: target.texture }, fringe: u2.fringe, softEdge: u2.softEdge, tick: u2.tick, sensorCrop: u2.sensorCrop, rcas: { value: 0 }, grain: { value: 0 }, rcasPx: { value: new T2.Vector2(1 / Math.max(1, w2), 1 / Math.max(1, h2)) } },
         vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
         fragmentShader: `
   uniform sampler2D capture;
   uniform vec2 sensorCrop;
-  uniform float fringe,softEdge,tick,rcas;
+  uniform float fringe,softEdge,tick,rcas,grain;
   uniform vec2 rcasPx;
   varying vec2 v;
   float noise(vec2 a){vec3 p=fract(a.xyx*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -17729,16 +17729,19 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       float mxL=dot(mxP,vec3(0.2126,0.7152,0.0722));
       float hitMin=mnL/max(1e-4,4.0*mxL);
       float hitMax=(1.0-min(1.0,mxL))/min(-1e-4,4.0*mnL-4.0);
-      float lobe=clamp(max(-hitMin,hitMax),-0.1875,0.0)*(rcas*0.85);
+      float boost=step(0.95,rcas);
+      float lobe=clamp(max(-hitMin,hitMax)*(rcas*(0.92+0.08*boost)),-0.192,0.0);
       float rcp=1.0/(4.0*lobe+1.0);
       vec3 sharpP=(lobe*(pN+pS+pE+pW)+pC)*rcp;
-      float rim=0.06*rcas*(1.0-smoothstep(0.75,1.25,mxL));
+      float midMask=smoothstep(0.03,0.16,mxL)*(1.0-smoothstep(0.78,1.28,mxL));
+      if(boost>0.5){vec3 hp=pC-(pN+pS+pE+pW)*0.25;sharpP+=hp*0.36*midMask;}
+      float rim=(0.06+0.08*boost)*rcas*(1.0-smoothstep(0.78,1.28,mxL));
       sharpP=clamp(sharpP,max(vec3(0.),mnP-vec3(rim)),mxP+vec3(rim));
       rgb=sharpP*sharpP;
     }
     gl_FragColor=vec4(rgb,1.);
     #include <colorspace_fragment>
-    gl_FragColor.rgb+=(noise(gl_FragCoord.xy+floor(tick*24.)*71.)-.5)*.028;
+    gl_FragColor.rgb+=(noise(gl_FragCoord.xy+floor(tick*24.)*71.)-.5)*(.028+.095*grain);
   }`
       });
       stage.add(new T2.Mesh(new T2.PlaneGeometry(2, 2), material));
@@ -17770,9 +17773,11 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       }
       return (fx2, width, height, crop) => {
         const rcasLvl = window.__nyRcasLevel ? window.__nyRcasLevel() : 0;
+        const grainLvl = window.__nyGrainLevel ? window.__nyGrainLevel() : 0;
         material.uniforms.rcas.value = rcasLvl;
+        material.uniforms.grain.value = grainLvl;
         material.uniforms.rcasPx.value.set(1 / Math.max(1, width), 1 / Math.max(1, height));
-        const direct = Math.max(u2.fringe.value, u2.softEdge.value, rcasLvl) < 1e-3;
+        const direct = Math.max(u2.fringe.value, u2.softEdge.value, rcasLvl, grainLvl) < 1e-3;
         u2.directFinish.value = direct ? 1 : 0;
         if (direct) {
           present(fx2, width, height, crop);
