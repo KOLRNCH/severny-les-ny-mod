@@ -17728,10 +17728,12 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       float mnL=dot(mnP,vec3(0.2126,0.7152,0.0722));
       float mxL=dot(mxP,vec3(0.2126,0.7152,0.0722));
       float hitMin=mnL/max(1e-4,4.0*mxL);
-      float hitMax=(1.0-min(1.0,mxL))/max(1e-4,4.0*mnL-4.0);
-      float lobe=clamp(max(-hitMin,hitMax),-0.1875,0.0)*rcas;
+      float hitMax=(1.0-min(1.0,mxL))/min(-1e-4,4.0*mnL-4.0);
+      float lobe=clamp(max(-hitMin,hitMax),-0.1875,0.0)*(rcas*0.85);
       float rcp=1.0/(4.0*lobe+1.0);
-      vec3 sharpP=clamp((lobe*(pN+pS+pE+pW)+pC)*rcp,mnP,mxP);
+      vec3 sharpP=(lobe*(pN+pS+pE+pW)+pC)*rcp;
+      float rim=0.06*rcas*(1.0-smoothstep(0.75,1.25,mxL));
+      sharpP=clamp(sharpP,max(vec3(0.),mnP-vec3(rim)),mxP+vec3(rim));
       rgb=sharpP*sharpP;
     }
     gl_FragColor=vec4(rgb,1.);

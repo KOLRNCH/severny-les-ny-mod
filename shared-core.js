@@ -46385,13 +46385,13 @@ dialog.wide{width:min(948px,96vw)}
       window.__NYMOD.showLoader(cold ? "Загрузка зимнего леса…" : "Подготовка трассы…", 18);
     } catch {}
     if (cold && !__nyMaps.winter) {
-      __loadChunk("map-winter.js?v=ny3", "Загрузка зимнего леса…")
+      __loadChunk("map-winter.js?v=ny4", "Загрузка зимнего леса…")
         .then(() => __applySceneSwap(true, next))
         .catch(() => __showLoadErr("Ошибка загрузки зимнего леса. Проверьте интернет.", () => replaceScene(next)));
       return;
     }
     if (!cold && !__nyMaps.fire) {
-      __loadChunk("map-fire.js?v=ny3", "Подготовка трассы…")
+      __loadChunk("map-fire.js?v=ny4", "Подготовка трассы…")
         .then(() => __applySceneSwap(false, null))
         .catch(() => __showLoadErr("Ошибка загрузки трассы. Проверьте интернет.", () => replaceScene(null)));
       return;
@@ -46420,6 +46420,6 @@ dialog.wide{width:min(948px,96vw)}
     try { window.__NYMOD.showLoader("Подготовка трассы…", 20); } catch {}
     const run = () => { try { __nyMaps.fire.mount({ fragment: "#sprint", hud: true, finishPreview: false, puddlePreview: false, fieldPreview: false, fireMenu: true, selectWinter }); } catch (err) { console.error("[NYMOD] boot error:", err); __showLoadErr("Ошибка запуска: " + (err?.message || err), () => window.__NY_BOOT()); } };
     if (__nyMaps.fire) run();
-    else __loadChunk("map-fire.js?v=ny3", "Подготовка трассы…").then(run).catch(() => __showLoadErr("Ошибка загрузки трассы.", () => window.__NY_BOOT()));
+    else __loadChunk("map-fire.js?v=ny4", "Подготовка трассы…").then(run).catch(() => __showLoadErr("Ошибка загрузки трассы.", () => window.__NY_BOOT()));
   };
 })();

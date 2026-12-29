@@ -2435,6 +2435,8 @@ html body.north.recordsOpen #intro #driverLayer #records{
 }
 @media(max-width:560px) and (max-height:520px){.north.recordsOpen #records #recordsTitle{display:none}}
 </style><style id="nyModStyle">
+#wraithVignette,#wraithCrack,#wraithOverlay{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;pointer-events:none!important;opacity:0;margin:0!important;z-index:8}
+
 /* === Cabin Decor Mod (Салон и декор) === */
 #decorPanel{position:fixed;right:max(12px,2.4vw,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:7;width:min(344px,92vw);max-height:calc(100dvh - 28px);overflow:auto;padding:18px;border:1px solid #eef5ff22;border-radius:16px;background:var(--sheet,rgba(13,16,22,.82));box-shadow:0 25px 100px #0007;backdrop-filter:blur(20px);color:var(--text,#f4f6fa);scrollbar-width:thin;scrollbar-color:#fff3 transparent;overscroll-behavior:contain;touch-action:pan-y}
 #decorPanel strong{display:block;font:450 19px var(--ui,system-ui,sans-serif);letter-spacing:-.01em;margin:0 0 10px}
@@ -2638,9 +2640,9 @@ body:not(.drive) #carHudTag,.handheld #carHudTag{display:none!important}
 
 </style>
 <script>window.__nyLiteGlass=()=>{try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&typeof g.liteGlass==="boolean")return g.liteGlass;}catch{}return document.documentElement.classList.contains("handheld")||!!window.__ANDROID_APP__;};window.__nyEffectiveDpr=()=>{const raw=window.devicePixelRatio||1;try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");if(g&&g.dpr&&g.dpr!=="auto"){const n=Number(g.dpr);if(n>=0.65&&n<=2)return n;}}catch{}return Math.min(raw,1.5);};window.__nyRcasLevel=()=>{try{const g=JSON.parse(localStorage.getItem("nyMod.gfx.v1")||"null");const r=Number(g?.rcas);if(Number.isFinite(r)&&r>=0)return Math.min(1,r);}catch{}return 0;};</script>
-<link rel="preload" as="script" href="shared-samples.js?v=ny3">
-<link rel="preload" as="script" href="shared-core.js?v=ny3">
-<link rel="preload" as="script" href="map-fire.js?v=ny3">
+<link rel="preload" as="script" href="shared-samples.js?v=ny4">
+<link rel="preload" as="script" href="shared-core.js?v=ny4">
+<link rel="preload" as="script" href="map-fire.js?v=ny4">
 </head>
 <body>
 <dialog class="menu" id="screenHelp" aria-labelledby="screenHeading">
@@ -3916,9 +3918,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
  -->
-<script src="shared-samples.js?v=ny3"></script>
-<script src="shared-core.js?v=ny3"></script>
-<script src="map-fire.js?v=ny3"></script>
+<script src="shared-samples.js?v=ny4"></script>
+<script src="shared-core.js?v=ny4"></script>
+<script src="map-fire.js?v=ny4"></script>
 <script>window.__NY_BOOT?.();</script><style id="nyFfbStyle">
 #nyFfbHomeBtn{
   position:static;
