@@ -69623,12 +69623,11 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         const cvs = document.querySelector("canvas");
         const isMob = handheld || !!window.__ANDROID_APP__;
         const pct = Math.max(35, Math.min(100, Number(g.scale) || 100));
-        if (isMob) {
-          const pw = Math.max(480, Math.min(1440, Math.round(1440 * pct / 100)));
-          try { if (typeof sizeDrive === "function") sizeDrive(pw, Math.round(pw * 9 / 16)); } catch {}
-        } else {
-          try { if (typeof resizeDesktopRender === "function") resizeDesktopRender(pct); } catch {}
-        }
+        // Scale is controlled solely by the real native #renderScale slider (docked in #nyGfxNativeSlot)
+        try {
+          const rs = document.getElementById("renderScale");
+          if (rs && g._forceScale) { rs.value = String(pct); rs.dispatchEvent(new Event("input", { bubbles: true })); }
+        } catch {}
         try {
           const dprVal = g.dpr === "auto" ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.max(0.65, Math.min(2.0, Number(g.dpr) || 1));
           renderer.setPixelRatio(dprVal);
@@ -96647,12 +96646,11 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         const cvs = document.querySelector("canvas");
         const isMob = handheld || !!window.__ANDROID_APP__;
         const pct = Math.max(35, Math.min(100, Number(g.scale) || 100));
-        if (isMob) {
-          const pw = Math.max(480, Math.min(1440, Math.round(1440 * pct / 100)));
-          try { if (typeof sizeDrive === "function") sizeDrive(pw, Math.round(pw * 9 / 16)); } catch {}
-        } else {
-          try { if (typeof resizeDesktopRender === "function") resizeDesktopRender(pct); } catch {}
-        }
+        // Scale is controlled solely by the real native #renderScale slider (docked in #nyGfxNativeSlot)
+        try {
+          const rs = document.getElementById("renderScale");
+          if (rs && g._forceScale) { rs.value = String(pct); rs.dispatchEvent(new Event("input", { bubbles: true })); }
+        } catch {}
         try {
           const dprVal = g.dpr === "auto" ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.max(0.65, Math.min(2.0, Number(g.dpr) || 1));
           renderer.setPixelRatio(dprVal);
@@ -104158,6 +104156,21 @@ body.drive:not(.pause) #nyFfbHomeBtn,body.impact #nyFfbHomeBtn,body.recordsOpen 
 }
 #nyGfxPanel .gfxFoot .gfxDone{background:#ffb574;border-color:#ffb574;color:#1a120a}
 #nyGfxPanel .gfxNote{font-size:11px;color:#939ba9;margin-top:8px;line-height:1.35}
+#nyGfxNativeSlot #quality{display:block!important;margin:0 0 10px;padding:0;border:0;background:none}
+#nyGfxNativeSlot #quality .scaleHead{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;font-size:12.8px;color:#dfe3ea}
+#nyGfxNativeSlot #quality .scaleHead label{font-weight:560;margin-right:auto}
+#nyGfxNativeSlot #quality .scaleHead #renderPx{font-size:11.5px;color:#9ea6b5;font-variant-numeric:tabular-nums}
+#nyGfxNativeSlot #quality .scaleHead #renderPercent{color:#ffcb98;font-weight:650;font-variant-numeric:tabular-nums}
+#nyGfxNativeSlot #quality #renderScale{width:100%;height:18px;appearance:none;-webkit-appearance:none;background:transparent;accent-color:#ffb574;cursor:pointer;margin:2px 0 10px}
+#nyGfxNativeSlot #quality #renderScale::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:rgba(255,255,255,.18)}
+#nyGfxNativeSlot #quality #renderScale::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#ffb574;margin-top:-5px;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+#nyGfxNativeSlot #quality #renderScale::-moz-range-track{height:5px;border-radius:99px;background:rgba(255,255,255,.18)}
+#nyGfxNativeSlot #quality #renderScale::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#ffb574}
+#nyGfxNativeSlot #quality .limitRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:12.8px;color:#dfe3ea}
+#nyGfxNativeSlot #quality .limitRow > div{display:flex;gap:4px;padding:3px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+#nyGfxNativeSlot #quality .limitRow button{height:28px;padding:0 10px;border-radius:7px;border:0;background:transparent;color:#cfd4de;font:600 12px/1 inherit;cursor:pointer}
+#nyGfxNativeSlot #quality .limitRow button[aria-pressed=true]{background:rgba(255,181,116,.24);color:#ffdcb9;box-shadow:inset 0 0 0 1px rgba(255,181,116,.55)}
+#pause #quality{display:none!important}
 #nyFpsHud{
   position:fixed;left:14px;top:72px;z-index:9995;display:none;
   align-items:center;gap:6px;padding:5px 10px;border-radius:8px;
@@ -104179,10 +104192,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
       <h3>Графика</h3>
       <button type="button" class="gfxClose" id="nyGfxClose" aria-label="Закрыть">×</button>
     </div>
-    <div class="gfxRow">
-      <label for="nyGfxScale">Масштаб рендера (разрешение 3D) <span id="nyGfxScaleVal">100%</span></label>
-      <input type="range" id="nyGfxScale" min="35" max="100" step="5" value="100">
-    </div>
+    <div id="nyGfxNativeSlot"></div>
     <div class="gfxRow">
       <label>Плотность пикселей (DPR) <span id="nyGfxDprVal">Авто</span></label>
       <div class="gfxPills" id="nyGfxDpr">
@@ -104285,6 +104295,17 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
   const apply = () => { try { if (window.__applyCustomGfx) window.__applyCustomGfx(cfg); } catch {} syncFpsHud(); };
   window.__applySavedCustomGfx = apply;
 
+  // Move the REAL native #quality block (Render Scale, FPS Limit, Cabin AA) straight inside #nyGfxNativeSlot
+  // preserving 100% of original event listeners & keeping ONE single working Render Scale slider!
+  function dockNativeQuality() {
+    const slot = $('nyGfxNativeSlot');
+    const q = document.getElementById('quality');
+    if (slot && q && q.parentNode !== slot) {
+      slot.innerHTML = '';
+      slot.appendChild(q);
+    }
+  }
+
   function syncUI() {
     if ($('nyGfxScale')) {
       $('nyGfxScale').value = String(cfg.scale);
@@ -104307,7 +104328,7 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     if ($('nyGfxBright')) { $('nyGfxBright').value = String(cfg.brightness); $('nyGfxBrightVal').textContent = cfg.brightness + '%'; }
   }
 
-  const openPanel = () => { syncUI(); $('nyGfxPanel')?.classList.add('open'); };
+  const openPanel = () => { dockNativeQuality(); syncUI(); $('nyGfxPanel')?.classList.add('open'); };
   const closePanel = () => { $('nyGfxPanel')?.classList.remove('open'); };
 
   $('nyGfxClose')?.addEventListener('click', closePanel);
@@ -104343,8 +104364,9 @@ body.pause #pioneer-player,body.pause #pioneer-toggle{opacity:0!important;pointe
     cfg = { ...DEF }; save(); apply(); syncUI();
   });
 
-  // Inject clean native "Графика" row + fix "Руль и Force Feedback" row styling inside Pause -> #preferences
+  // Inject clean native "Графика" row + dock #quality + fix "Руль и Force Feedback" row styling inside Pause -> #preferences
   function mountGfxRow() {
+    dockNativeQuality();
     const prefs = document.getElementById('preferences');
     if (!prefs) return;
     if (!document.getElementById('nyGfxPauseBtn')) {
